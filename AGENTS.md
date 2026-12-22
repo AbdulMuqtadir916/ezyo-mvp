@@ -23,7 +23,18 @@ If two documents disagree and the lines above do not settle it, stop and ask the
 - Supabase in Mumbai: Postgres, row-level security, Realtime, Storage, pg_cron.
 - Firebase: phone OTP login and web push. OpenStreetMap for pins. Sentry and PostHog. Hosted on Vercel.
 
-Commands: the app does not exist yet. The pull request that closes issue #7 (app shell) must replace this paragraph with the exact install, run, type check, lint and test commands. Until then, do not guess them.
+Commands (Node 22, npm):
+
+| Task | Command |
+| --- | --- |
+| Install | `npm ci` |
+| Run at http://localhost:3000 | `npm run dev` |
+| Type check | `npm run typecheck` |
+| Lint | `npm run lint` |
+| Test | `npm test` |
+| Production build | `npm run build` |
+
+The app runs without any environment variables; Sentry and PostHog then stay off. This Next.js version is newer than most training data: read the matching guide in `node_modules/next/dist/docs/` before using a Next.js API.
 
 ## Rules the code must follow
 

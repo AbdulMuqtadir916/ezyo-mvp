@@ -1,0 +1,24 @@
+# dependencies
+/node_modules
+
+# next.js
+/.next/
+/out/
+next-env.d.ts
+*.tsbuildinfo
+
+# testing
+/coverage
+
+# secrets: never commit any env file
+.env*
+
+# vercel
+.vercel
+
+# local tools
+.claude-flow/
+.swarm/
+.DS_Store
+*.pem
+npm-debug.log*
