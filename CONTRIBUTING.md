@@ -14,6 +14,13 @@
 - Database changes come as a new SQL migration file; never edit an applied one.
 - abdul (@AbdulMuqtadir916) reviews and approves every pull request.
 
+## AI coding agents
+
+- Claude Code and Codex both follow [AGENTS.md](AGENTS.md). Codex reads it directly; Claude Code loads it through `CLAUDE.md`.
+- Start the agent in the root of the repo, on the latest `main`, and give it one issue, for example: "Work on issue #10. Read AGENTS.md first and show me your plan."
+- Read the whole diff before you open the pull request. You own the code your agent writes.
+- To change a rule for everyone, change `AGENTS.md` in a pull request. Keep it under 200 lines, and do not add rules to `CLAUDE.md`.
+
 ## Issues
 
 - Each issue has one assignee, one `area:` label, one `type:` label and a milestone.

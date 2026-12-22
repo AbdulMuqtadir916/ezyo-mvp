@@ -5,7 +5,7 @@ Shops deliver themselves and customers pay cash or UPI at the door. Pilot: 10 sh
 
 **Status:** M1 Foundation, due Tue 22 Dec 2026 · 37 issues open, 0 closed · launch Wed 30 Dec 2026
 
-## Documents (14)
+## Documents (16)
 
 | File | What it answers | Owner | Last updated |
 |---|---|---|---|
@@ -18,11 +18,13 @@ Shops deliver themselves and customers pay cash or UPI at the door. Pilot: 10 sh
 | [docs/06-security.md](docs/06-security.md) | Auth, RLS, roles, personal data, secrets | abdul | 2026-12-22 |
 | [docs/07-operations.md](docs/07-operations.md) | Environments, reliability, observability, launch runbook, cut order | abdul | 2026-12-22 |
 | [docs/08-team-and-plan.md](docs/08-team-and-plan.md) | Team, milestones, update channels | abdul | 2026-12-22 |
-| [docs/09-design-system.md](docs/09-design-system.md) | Colours, type, components, screen list, contrast issues | abdul | 2026-12-22 |
+| [docs/09-design-system.md](docs/09-design-system.md) | Colours, type, components, screen list, approved colour fixes | abdul | 2026-12-22 |
 | [docs/design.json](docs/design.json) | The studio project, for importing again | abdul | 2026-12-22 |
-| [docs/decisions/](docs/decisions/) | 16 decision records (ADRs) | abdul | 2026-12-22 |
+| [docs/decisions/](docs/decisions/) | 18 decision records (ADRs) | abdul | 2026-12-22 |
 | [docs/source/](docs/source/) | The two specs and the design system | abdul | 2026-12-22 |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Branches, pull requests, issues | abdul | 2026-12-22 |
+| [AGENTS.md](AGENTS.md) | Rules for AI coding agents (Claude Code, Codex) | abdul | 2026-12-22 |
+| [CLAUDE.md](CLAUDE.md) | One line that loads AGENTS.md in Claude Code | abdul | 2026-12-22 |
 
 ## Team
 
@@ -114,6 +116,9 @@ Shops deliver themselves and customers pay cash or UPI at the door. Pilot: 10 sh
 | [ADR-014](docs/decisions/ADR-014-no-csv-import.md) | Catalogues entered in the app, no CSV import | Accepted |
 | [ADR-015](docs/decisions/ADR-015-block-delete-offer-hide.md) | Block deleting non-empty categories; offer Hide | Accepted |
 | [ADR-016](docs/decisions/ADR-016-pwa-only.md) | Mobile web app (PWA) only | Accepted |
+| [ADR-017](docs/decisions/ADR-017-build-screens-from-components.md) | Build undesigned screens from the design system components | Accepted |
+| [ADR-018](docs/decisions/ADR-018-one-agents-md.md) | One AGENTS.md for all AI coding agents | Accepted |
+
 
 ## Links
 

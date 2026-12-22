@@ -41,13 +41,18 @@
   "deploy_migration": "Go/no-go Tue 29 Dec: every shop completed two real orders (one removed item, one weighed line); push works on each shop phone. Launch Wed 30 Dec: shops share ?shop= links with the first 30 customers, then the rest over 3 days; watch the Super Admin dashboard; start the edge-case log.",
   "team_start": "Tue 22 Dec 2026",
   "team_launch": "Wed 30 Dec 2026 (test day Tue 29 Dec)",
-  "team_repo": "AbdulMuqtadir916/ezyo-mvp (currently public; recommend private)",
-  "team_slack": "GitHub activity to the Slack channel C0CUGL9Q9C6; daily summary in #daily-activity at 8:00 AM IST",
+  "team_repo": "AbdulMuqtadir916/ezyo-mvp (public for now; abdul will make it private later)",
+  "team_slack": "GitHub activity in #ezyo-mvp; daily summary in #daily-action-items at 8:00 AM IST",
   "team_review": "abdul (@AbdulMuqtadir916) approves every pull request",
   "ui_principles": "From the Ezyo Design System: WhatsApp-level simplicity, ordering in under 30 seconds. Test for every decision: does this help users order faster and easier?\nFont: Plus Jakarta Sans (400, 500, 600, 700). Primary green #19E085 for actions; navy #06054B as the app background. Cards are translucent white on navy, not grey.",
   "ui_layout": "Base screen 390px wide, 16px side padding, 8px grid (4px steps).\nSpacing: 4, 8, 12, 16, 20, 24, 32, 40, 48, 64.\nBars: top 56px, bottom nav 64px plus 34px iPhone safe area.\nRadius: chips 8, inputs 12, buttons and cards 16, large cards 20, bottom sheets 28, search bar and status pills full.\nElevation: shadow.sm, md, lg, xl in navy tints; cards on navy use a 1px border instead of a shadow.\nIcons: 16, 20, 24 (navigation), 32px.",
-  "ui_a11y": "Contrast checked against the design system values (target 4.5:1 for normal text).\nGood: white on navy 18.6, green on navy 10.7, navy on green 10.7, secondary text 8.0.\nTo fix before building:\n1. Item card price uses navy #06054B, which is unreadable on the navy card (1.1). Proposed: white.\n2. Default icons and the toast background are also navy, so they disappear on the navy app background. Proposed: white icons and surface.solid with a border for the toast.\n3. Cart badge is white on green (1.7). Proposed: navy on green.\n4. Open badge text (2.9), Closed badge text (3.7) and placeholder text (3.6) are below target. Proposed: primary.800 for Open, neutral.600 for Closed, 55% white for placeholders.\n5. Card and cart dividers are light grey, made for a white background. Proposed: border.surface.\n6. The 28px button is small for touch; use it only in dense admin tables.",
-  "ui_code": "Source files: design-system.md and ezyo-variables.json. Proposed: Samad turns the variables file into CSS variables and the Tailwind theme in the app shell task (M1), and every component uses tokens, never raw hex values."
+  "ui_a11y": "Contrast checked against the design system values (target 4.5:1 for normal text).\nGood: white on navy 18.6, green on navy 10.7, navy on green 10.7, secondary text 8.0.\n\nColour fixes approved by abdul on 22 Dec 2026. They win over the original design system file:\n1. Item card price: white (16.6), not navy.\n2. Default icons: white. Toast: surface.solid background with a border.surface border and white text (16.3).\n3. Cart badge: navy text on green (10.7), not white.\n4. Open badge text: color.primary.800 (4.6). Closed badge text: color.neutral.600 (6.1). Placeholder text: 55% white (5.5).\n5. Card and cart dividers: border.surface.\n6. The 28px button is only for dense admin tables, because it is small for touch.\n\nStill below target: timestamps use text.tertiary, 40% white (3.6).\n\nScreens marked \"Build from components\" have no mock-up. Developers build them from the components and tokens in this step (approved by abdul on 22 Dec 2026).",
+  "ui_code": "Source files: design-system.md and ezyo-variables.json. Samad turns the variables file into CSS variables and the Tailwind theme in the app shell task (M1) and applies the approved colour fixes there. Every component uses tokens, never raw hex values.",
+  "agents_read": "Read only what your task needs, in this order:\n\n1. The GitHub issue you were given: its \"Done when\" list is the target.\n2. `docs/source/developer-spec-catalogue-orders.md` and `docs/source/EZYO_MVP_PLAN.md`: they decide catalogue, variants, orders, delivery and staff permissions.\n3. The design document linked in the issue: `docs/04-data-model.md` for tables, `docs/05-api-and-flows.md` for endpoints and order states, `docs/06-security.md` for access rules.\n4. `docs/09-design-system.md` for any screen. Its approved colour fixes win over `docs/source/design-system.md`.\n5. `docs/decisions/` for why something was chosen. Do not reverse a decision in code.\n\nIf two documents disagree and the lines above do not settle it, stop and ask the person you work for.",
+  "agents_cmds": "- One Next.js app (App Router, TypeScript): `/` customer, `/shop` seller, `/admin` Super Admin.\n- Tailwind and shadcn/ui, themed with the Ezyo tokens.\n- Supabase in Mumbai: Postgres, row-level security, Realtime, Storage, pg_cron.\n- Firebase: phone OTP login and web push. OpenStreetMap for pins. Sentry and PostHog. Hosted on Vercel.\n\nCommands: the app does not exist yet. The pull request that closes issue #7 (app shell) must replace this paragraph with the exact install, run, type check, lint and test commands. Until then, do not guess them.",
+  "agents_rules": "**Data and money**\n- Every id is a UUID. Money is an integer in paise, never a decimal.\n- The server works out every price, fee and total from the database. Never trust an amount sent by the browser.\n- Order lines keep a copy of the item name and price from the moment of ordering.\n- Placing an order needs an idempotency key, so a double tap makes one order.\n\n**Access**\n- Every table has row-level security, added in the same migration that creates the table.\n- Server code checks the permission again and returns 403 when it is missing. Hiding a button is not a permission check.\n- A shop sees only its own orders, and only the customers who ordered from it.\n\n**Catalogue and orders**\n- Rules R1 to R9 are enforced on the server and return the error messages from the spec.\n- Orders move only along the states in `docs/05-api-and-flows.md`. Each change writes its `order_event` row in the same transaction.\n- Timeouts come from `app_setting` (15 and 10 minutes) and are enforced by the database job, not the browser.\n- Actual weight stays within 10% above or below the ordered weight.\n- A failed push never undoes or blocks an order change.\n\n**Screens**\n- Design for a 390px wide phone first. Use the design tokens, never raw colour values.\n- Screens marked \"Build from components\" have no mock-up: build them from the components listed in `docs/09-design-system.md`. Do not invent new colours, fonts or component styles.\n- Every screen has loading, empty and error states.",
+  "agents_never": "**Never**\n- Push to `main`, force-push, or merge or approve a pull request. abdul reviews every one.\n- Put a key, password or token in code, a commit, an issue or a prompt. Secrets live only in Vercel environment variables. The Supabase service key and Firebase admin key never reach the browser.\n- Run commands against the production database, or use real customer phone numbers and addresses as test data.\n- Edit a migration that has already been applied. Add a new one.\n- Turn off row-level security, a type check or a test to make something pass.\n- Build anything on the \"Out of scope for MVP\" list in `docs/source/EZYO_MVP_PLAN.md`.\n\n**Ask the person you work for first**\n- Adding a new package or outside service.\n- Changing a table, an API or an order state that the docs already define.\n- Changing files in an area someone else owns (see the table below), unless your issue covers it.\n- Deleting data or files you did not create.",
+  "agents_task": "1. Take one issue at a time. Read it, then say your plan in a few lines before writing code.\n2. Create a branch from the latest `main`: `<type>/<issue-number>-<short-slug>`, for example `feat/10-tree-api`.\n3. Keep the change to that issue. Note other problems you find; do not fix them in the same branch.\n4. Write tests for server rules: permissions, R1 to R9, totals and order states.\n5. Run the checks and report real results. If something fails or was not tested, say so.\n6. Show the person the diff. They read it before the pull request opens, and they own the code.\n7. Open the pull request with `Closes #<issue-number>`, what changed, how it was tested and anything left undone.\n\nA task is done when every \"Done when\" box in the issue is true, the checks pass, and the screen has been tried at 390px.\n\nIf the docs change because of your work, update them in the same pull request."
  },
  "t": {
   "stake": [
@@ -903,24 +908,24 @@
    },
    {
     "id": "55p526e",
-    "q": "Repo visibility: switch to private?",
+    "q": "When does the repo become private? abdul will do it later.",
     "o": "abdul",
-    "due": "Tue 22 Dec",
+    "due": "Later",
     "st": "Open"
    },
    {
     "id": "lwb85n1",
-    "q": "Who designs the 12 screens marked Not designed yet (customer extras, all seller and admin screens)?",
+    "q": "Who designs the 12 screens marked Not designed yet (customer extras, all seller and admin screens)? Developers build them from the components.",
     "o": "abdul",
-    "due": "Before each is built",
-    "st": "Open"
+    "due": "22 Dec",
+    "st": "Answered"
    },
    {
     "id": "htdu1zs",
-    "q": "Accept the contrast fixes in the design system step?",
+    "q": "Accept the contrast fixes in the design system step? Yes.",
     "o": "abdul",
-    "due": "Before the app shell is built",
-    "st": "Open"
+    "due": "22 Dec",
+    "st": "Answered"
    }
   ],
   "road": [
@@ -1484,7 +1489,7 @@
     "id": "h7l6f1x",
     "name": "text.tertiary",
     "hex": "rgba(255,255,255,0.40)",
-    "use": "Placeholders, timestamps"
+    "use": "Timestamps"
    },
    {
     "id": "klfd4ef",
@@ -1509,6 +1514,24 @@
     "name": "color.neutral.200",
     "hex": "#E4E4E4",
     "use": "Closed badge background"
+   },
+   {
+    "id": "ar3lwb1",
+    "name": "color.primary.800",
+    "hex": "#087A43",
+    "use": "Open badge text"
+   },
+   {
+    "id": "pcgmc89",
+    "name": "color.neutral.600",
+    "hex": "#525252",
+    "use": "Closed badge text"
+   },
+   {
+    "id": "ps3k9hz",
+    "name": "text.placeholder",
+    "hex": "rgba(255,255,255,0.55)",
+    "use": "Placeholder text in inputs and search"
    }
   ],
   "uitype": [
@@ -1704,7 +1727,7 @@
     "name": "OTP login",
     "purpose": "Mobile number and code",
     "comp": "Input field, primary button",
-    "st": "Not designed yet"
+    "st": "Build from components"
    },
    {
     "id": "gwhoa3w",
@@ -1712,7 +1735,7 @@
     "name": "Address and map pin",
     "purpose": "Set where to deliver",
     "comp": "Map, input field, primary button",
-    "st": "Not designed yet"
+    "st": "Build from components"
    },
    {
     "id": "llhzws4",
@@ -1736,7 +1759,7 @@
     "name": "Size and weight pickers",
     "purpose": "Choose a size or weight step",
     "comp": "Bottom sheet, chips, stepper",
-    "st": "Not designed yet"
+    "st": "Build from components"
    },
    {
     "id": "kuq3phr",
@@ -1776,7 +1799,7 @@
     "name": "Changed order",
     "purpose": "Confirm or cancel after items are removed",
     "comp": "Removed-item list, new total, countdown, two buttons",
-    "st": "Not designed yet"
+    "st": "Build from components"
    },
    {
     "id": "npm6j3f",
@@ -1792,7 +1815,7 @@
     "name": "Orders",
     "purpose": "Accept, reject, remove items, update status",
     "comp": "Order cards, countdown, primary and destructive buttons",
-    "st": "Not designed yet"
+    "st": "Build from components"
    },
    {
     "id": "2ugas9d",
@@ -1800,7 +1823,7 @@
     "name": "Manage Products",
     "purpose": "Browse and edit the tree",
     "comp": "Breadcrumb, item rows, action sheet",
-    "st": "Not designed yet"
+    "st": "Build from components"
    },
    {
     "id": "pq42wdi",
@@ -1808,7 +1831,7 @@
     "name": "Add item",
     "purpose": "Category or product, three variant modes",
     "comp": "Inputs, toggle, price grid",
-    "st": "Not designed yet"
+    "st": "Build from components"
    },
    {
     "id": "vomjtuj",
@@ -1816,7 +1839,7 @@
     "name": "Staff",
     "purpose": "Presets and tick boxes",
     "comp": "List rows, checkboxes",
-    "st": "Not designed yet"
+    "st": "Build from components"
    },
    {
     "id": "9x76inl",
@@ -1824,7 +1847,7 @@
     "name": "Delivery settings",
     "purpose": "Hours, radius, fees, payment methods",
     "comp": "Inputs, map",
-    "st": "Not designed yet"
+    "st": "Build from components"
    },
    {
     "id": "hpowpm4",
@@ -1832,7 +1855,7 @@
     "name": "Dashboard, activity log, subscription",
     "purpose": "Numbers, history, payment status",
     "comp": "Stat cards, list rows",
-    "st": "Not designed yet"
+    "st": "Build from components"
    },
    {
     "id": "78pzvby",
@@ -1840,7 +1863,7 @@
     "name": "Shops, categories, size templates, settings",
     "purpose": "Run the platform",
     "comp": "Tables, forms",
-    "st": "Not designed yet"
+    "st": "Build from components"
    },
    {
     "id": "krslol7",
@@ -1848,7 +1871,23 @@
     "name": "Dashboard",
     "purpose": "Subscriptions, payments, orders waiting over 5 minutes",
     "comp": "Stat cards, alert list",
-    "st": "Not designed yet"
+    "st": "Build from components"
+   }
+  ],
+  "agtool": [
+   {
+    "id": "clc3b4q",
+    "who": "Arbaz",
+    "tool": "Claude Code or Codex",
+    "file": "AGENTS.md (Claude Code through CLAUDE.md)",
+    "note": ""
+   },
+   {
+    "id": "k297t3u",
+    "who": "Abdus Samad",
+    "tool": "Claude Code or Codex",
+    "file": "AGENTS.md (Claude Code through CLAUDE.md)",
+    "note": ""
    }
   ]
  },
@@ -1905,7 +1944,9 @@
   "scale_1": true,
   "ui_0": true,
   "ui_2": true,
-  "ui_4": true
+  "ui_4": true,
+  "agents_0": true,
+  "agents_3": true
  },
  "cap": {
   "dau": 100,
@@ -3307,6 +3348,42 @@
    ],
    "dec": "Ship a mobile-first PWA with Add to Home Screen. Native iOS and Android apps come in V1.",
    "cons": "No store review; iPhone push only after home-screen install."
+  },
+  {
+   "id": "a5ipnu",
+   "title": "Build undesigned screens from the design system components",
+   "status": "Accepted",
+   "date": "2026-12-22",
+   "who": "abdul",
+   "ctx": "12 of the 20 screens, including every seller and admin screen, have no mock-up, and the build starts now.",
+   "opts": [
+    {
+     "id": "oj5akh",
+     "name": "Draw every screen before building it",
+     "pros": "Screens agreed before code",
+     "cons": "Delays the build"
+    }
+   ],
+   "dec": "Developers build these screens from the components and tokens in the design system step, with the colour fixes approved on the same day.",
+   "cons": "No waiting for designs. Layouts get reviewed in the pull request instead, so some may need a second pass."
+  },
+  {
+   "id": "ameojh",
+   "title": "One AGENTS.md for all AI coding agents",
+   "status": "Accepted",
+   "date": "2026-12-22",
+   "who": "abdul",
+   "ctx": "The developers build with AI coding agents, Claude or Codex. Agents without shared rules would make different choices.",
+   "opts": [
+    {
+     "id": "oufnm3",
+     "name": "Separate instruction files for Claude and Codex",
+     "pros": "Can be tuned per tool",
+     "cons": "The two files drift apart"
+    }
+   ],
+   "dec": "Keep the shared rules in AGENTS.md at the repo root. CLAUDE.md imports it with one line. The content is step 14 of the design studio.",
+   "cons": "One file to maintain. It must stay short and change when the design changes."
   }
  ],
  "rev": {},

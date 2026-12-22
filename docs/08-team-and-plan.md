@@ -1,6 +1,6 @@
 # 08. Team and plan
 
-Source: studio step 14, the [build plan](https://claude.ai/artifact/QambWP4DpgKWCkNLSc3iXK). Developers work 12 hours a day, Sundays off.
+Source: studio step 15, the [build plan](https://claude.ai/artifact/QambWP4DpgKWCkNLSc3iXK). Developers work 12 hours a day, Sundays off.
 
 ## Team
 

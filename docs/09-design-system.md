@@ -2,7 +2,7 @@
 
 Source: studio step 8 and [design-system.md](source/design-system.md). Token values for code are in [ezyo-variables.json](source/ezyo-variables.json).
 
-The fixes under "Accessibility and open design issues" are proposals waiting for abdul. Screens marked "Not designed yet" have no mock-up.
+abdul approved the colour fixes under "Accessibility and open design issues" on 22 Dec 2026. Where they differ from the source files, this page wins.
 
 ## Design principles and brand
 
@@ -37,11 +37,14 @@ Icons: 16, 20, 24 (navigation), 32px.
 | color.border.primary | rgba(25,224,133,0.50) | Focused input border |
 | text.primary | #FFFFFF | Main text on navy |
 | text.secondary | rgba(255,255,255,0.65) | Descriptions |
-| text.tertiary | rgba(255,255,255,0.40) | Placeholders, timestamps |
+| text.tertiary | rgba(255,255,255,0.40) | Timestamps |
 | color.error.base | #F04438 | Errors and destructive actions |
 | color.warning.base | #F79009 | Out of stock, caution |
 | color.info.base | #2E90FA | Information |
 | color.neutral.200 | #E4E4E4 | Closed badge background |
+| color.primary.800 | #087A43 | Open badge text |
+| color.neutral.600 | #525252 | Closed badge text |
+| text.placeholder | rgba(255,255,255,0.55) | Placeholder text in inputs and search |
 
 ## Type scale
 
@@ -85,38 +88,43 @@ Icons: 16, 20, 24 (navigation), 32px.
 | For | Screen | Purpose | Key components | Design |
 | --- | --- | --- | --- | --- |
 | Customer | Splash / onboarding | Brand intro, location permission | Logo, primary button | Specified |
-| Customer | OTP login | Mobile number and code | Input field, primary button | Not designed yet |
-| Customer | Address and map pin | Set where to deliver | Map, input field, primary button | Not designed yet |
+| Customer | OTP login | Mobile number and code | Input field, primary button | Build from components |
+| Customer | Address and map pin | Set where to deliver | Map, input field, primary button | Build from components |
 | Customer | Home | Find nearby shops | Search bar, category chips, shop cards | Specified |
 | Customer | Shop detail | Browse the catalogue, search | Top bar, chips, item cards, floating cart bar | Specified |
-| Customer | Size and weight pickers | Choose a size or weight step | Bottom sheet, chips, stepper | Not designed yet |
+| Customer | Size and weight pickers | Choose a size or weight step | Bottom sheet, chips, stepper | Build from components |
 | Customer | Cart / order review | Check items before ordering | Cart rows, price summary, primary button | Specified |
 | Customer | Order confirmation | Order placed | Illustration, order ID, status | Specified |
 | Customer | Orders | Active and past orders | Order cards with status badge | Specified |
 | Customer | Order tracking | Live status | Status stepper, shop details | Specified |
-| Customer | Changed order | Confirm or cancel after items are removed | Removed-item list, new total, countdown, two buttons | Not designed yet |
+| Customer | Changed order | Confirm or cancel after items are removed | Removed-item list, new total, countdown, two buttons | Build from components |
 | Customer | Profile | Name, address, saved shops | List rows | Specified |
-| Owner / staff | Orders | Accept, reject, remove items, update status | Order cards, countdown, primary and destructive buttons | Not designed yet |
-| Owner / staff | Manage Products | Browse and edit the tree | Breadcrumb, item rows, action sheet | Not designed yet |
-| Owner / staff | Add item | Category or product, three variant modes | Inputs, toggle, price grid | Not designed yet |
-| Owner | Staff | Presets and tick boxes | List rows, checkboxes | Not designed yet |
-| Owner | Delivery settings | Hours, radius, fees, payment methods | Inputs, map | Not designed yet |
-| Owner | Dashboard, activity log, subscription | Numbers, history, payment status | Stat cards, list rows | Not designed yet |
-| Super Admin | Shops, categories, size templates, settings | Run the platform | Tables, forms | Not designed yet |
-| Super Admin | Dashboard | Subscriptions, payments, orders waiting over 5 minutes | Stat cards, alert list | Not designed yet |
+| Owner / staff | Orders | Accept, reject, remove items, update status | Order cards, countdown, primary and destructive buttons | Build from components |
+| Owner / staff | Manage Products | Browse and edit the tree | Breadcrumb, item rows, action sheet | Build from components |
+| Owner / staff | Add item | Category or product, three variant modes | Inputs, toggle, price grid | Build from components |
+| Owner | Staff | Presets and tick boxes | List rows, checkboxes | Build from components |
+| Owner | Delivery settings | Hours, radius, fees, payment methods | Inputs, map | Build from components |
+| Owner | Dashboard, activity log, subscription | Numbers, history, payment status | Stat cards, list rows | Build from components |
+| Super Admin | Shops, categories, size templates, settings | Run the platform | Tables, forms | Build from components |
+| Super Admin | Dashboard | Subscriptions, payments, orders waiting over 5 minutes | Stat cards, alert list | Build from components |
 
 ## Accessibility and open design issues
 
 Contrast checked against the design system values (target 4.5:1 for normal text).
 Good: white on navy 18.6, green on navy 10.7, navy on green 10.7, secondary text 8.0.
-To fix before building:
-1. Item card price uses navy #06054B, which is unreadable on the navy card (1.1). Proposed: white.
-2. Default icons and the toast background are also navy, so they disappear on the navy app background. Proposed: white icons and surface.solid with a border for the toast.
-3. Cart badge is white on green (1.7). Proposed: navy on green.
-4. Open badge text (2.9), Closed badge text (3.7) and placeholder text (3.6) are below target. Proposed: primary.800 for Open, neutral.600 for Closed, 55% white for placeholders.
-5. Card and cart dividers are light grey, made for a white background. Proposed: border.surface.
-6. The 28px button is small for touch; use it only in dense admin tables.
+
+Colour fixes approved by abdul on 22 Dec 2026. They win over the original design system file:
+1. Item card price: white (16.6), not navy.
+2. Default icons: white. Toast: surface.solid background with a border.surface border and white text (16.3).
+3. Cart badge: navy text on green (10.7), not white.
+4. Open badge text: color.primary.800 (4.6). Closed badge text: color.neutral.600 (6.1). Placeholder text: 55% white (5.5).
+5. Card and cart dividers: border.surface.
+6. The 28px button is only for dense admin tables, because it is small for touch.
+
+Still below target: timestamps use text.tertiary, 40% white (3.6).
+
+Screens marked "Build from components" have no mock-up. Developers build them from the components and tokens in this step (approved by abdul on 22 Dec 2026).
 
 ## How tokens reach the code
 
-Source files: design-system.md and ezyo-variables.json. Proposed: Samad turns the variables file into CSS variables and the Tailwind theme in the app shell task (M1), and every component uses tokens, never raw hex values.
+Source files: design-system.md and ezyo-variables.json. Samad turns the variables file into CSS variables and the Tailwind theme in the app shell task (M1) and applies the approved colour fixes there. Every component uses tokens, never raw hex values.
