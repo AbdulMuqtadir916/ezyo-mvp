@@ -10,6 +10,6 @@ Source: studio step 11.
 | Data isolation | Customers see only non-hidden nodes; a shop sees only its own orders and customers who ordered from it. Editing an id in a URL returns nothing. |
 | Personal data | Phone, name and addresses, stored in Supabase Mumbai (India DPDP Act 2023). Shown to a shop only for its own orders. |
 | Payments | None in the app. No card or UPI credentials stored; only the method recorded. |
-| Secrets | Supabase service key and Firebase admin key only in Vercel environment variables, never in the client or the repo. |
+| Secrets | Supabase service key, Firebase admin key and the database webhook secret only in Vercel environment variables, never in the client or the repo. |
 | Audit | Activity log trigger on every change: who, what, before, after, shop, time. Staff cannot view it. |
 | Abuse | Firebase OTP rate limits; checkout idempotency key; Supabase rate limits on auth. |

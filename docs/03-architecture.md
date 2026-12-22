@@ -66,6 +66,7 @@ flowchart TB
   RT --> PG
   SA --> ST
   CR -->|cancel expired orders| PG
+  PG -.->|database webhook on auto-cancel| SA
   SA -->|async send push| FCM
   FCM --> SW
 ```
@@ -74,7 +75,7 @@ flowchart TB
 
 1. **Order placed:** customer page → server action validates hours, radius, minimum and step rules → inserts order (status New, `accept_deadline` = now + 15 min) with name and price snapshots → push to owner and staff with alerts on → Realtime refreshes the seller screen, which plays a sound.
 2. **Seller acts:** accept, reject with reason, or remove items (→ Awaiting customer, `confirm_deadline` = now + 10 min). Every change writes an `order_event` and an `activity_log` row and pushes the customer.
-3. **Timeout:** `pg_cron` runs every minute and cancels New orders past `accept_deadline` and Awaiting orders past `confirm_deadline`, then pushes both sides.
+3. **Timeout:** `pg_cron` runs every minute and cancels New orders past `accept_deadline` and Awaiting orders past `confirm_deadline`. Postgres cannot call Firebase itself, so a Supabase database webhook on the system `order_event` row calls a Next.js route, which pushes both sides. A failed push never undoes the cancellation.
 
 ## Single points of failure
 

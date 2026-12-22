@@ -31,6 +31,7 @@ Source: studio step 7, the [developer spec](source/developer-spec-catalogue-orde
 | CRUD | `admin/shops`, `admin/shop-categories`, `admin/size-templates`, `admin/settings` | Platform admin | Super Admin | Yes |
 | GET | `activity-log?shop&actor&type` | View-only log | Owner (own shop) / Super Admin | n/a |
 | EVENT | push `order.*` | New order, confirmed, declined, auto-cancel, status changes | Firebase | n/a |
+| WEBHOOK | `hooks/order-cancelled` | Called by the database after an auto-cancel; sends the push to both sides | Shared secret header | Yes (one push per order_event id) |
 | CRON | `cancel_expired_orders()` | Every minute | Database | Yes |
 
 ## Order state machine
@@ -80,6 +81,8 @@ sequenceDiagram
     App->>FCM: notify seller
   end
   Note over DB: pg_cron cancels New after 15 min and Awaiting after 10 min
+  DB->>App: webhook when an order is auto-cancelled
+  App->>FCM: notify customer and seller
 ```
 
 ## Catalogue classes
