@@ -1,0 +1,122 @@
+# 09. Design system and screens
+
+Source: studio step 8 and [design-system.md](source/design-system.md). Token values for code are in [ezyo-variables.json](source/ezyo-variables.json).
+
+The fixes under "Accessibility and open design issues" are proposals waiting for abdul. Screens marked "Not designed yet" have no mock-up.
+
+## Design principles and brand
+
+From the Ezyo Design System: WhatsApp-level simplicity, ordering in under 30 seconds. Test for every decision: does this help users order faster and easier?
+Font: Plus Jakarta Sans (400, 500, 600, 700). Primary green #19E085 for actions; navy #06054B as the app background. Cards are translucent white on navy, not grey.
+
+## Layout, spacing, radius and elevation
+
+Base screen 390px wide, 16px side padding, 8px grid (4px steps).
+Spacing: 4, 8, 12, 16, 20, 24, 32, 40, 48, 64.
+Bars: top 56px, bottom nav 64px plus 34px iPhone safe area.
+Radius: chips 8, inputs 12, buttons and cards 16, large cards 20, bottom sheets 28, search bar and status pills full.
+Elevation: shadow.sm, md, lg, xl in navy tints; cards on navy use a 1px border instead of a shadow.
+Icons: 16, 20, 24 (navigation), 32px.
+
+## Colour tokens
+
+| Token | Value | Usage |
+| --- | --- | --- |
+| color.primary.500 | #19E085 | Brand green: main buttons, active icons, links |
+| color.primary.600 | #12C470 | Pressed green button |
+| color.primary.700 | #0DA058 | Success text on light backgrounds |
+| color.primary.100 | #C3F9E0 | Open badge background |
+| color.primary.50 | #E8FDF3 | Free delivery badge background |
+| color.bg.app | #06054B | App background; also text on green |
+| color.bg.app.alt | #0A0960 | Alternate sections and tabs |
+| color.bg.surface.1 | rgba(255,255,255,0.06) | Default cards and list items |
+| color.bg.surface.2 | rgba(255,255,255,0.10) | Elevated cards, inputs, search |
+| color.bg.surface.3 | rgba(255,255,255,0.16) | Pressed surface |
+| color.bg.surface.solid | #0E0D6B | Bottom sheets, modals, bottom nav |
+| color.border.surface | rgba(255,255,255,0.10) | Card and input border |
+| color.border.primary | rgba(25,224,133,0.50) | Focused input border |
+| text.primary | #FFFFFF | Main text on navy |
+| text.secondary | rgba(255,255,255,0.65) | Descriptions |
+| text.tertiary | rgba(255,255,255,0.40) | Placeholders, timestamps |
+| color.error.base | #F04438 | Errors and destructive actions |
+| color.warning.base | #F79009 | Out of stock, caution |
+| color.info.base | #2E90FA | Information |
+| color.neutral.200 | #E4E4E4 | Closed badge background |
+
+## Type scale
+
+| Token | Size and line height | Weight | Usage |
+| --- | --- | --- | --- |
+| text.display | 32 / 40 | 700 | App name, hero screens |
+| text.heading.xl | 24 / 32 | 700 | Page titles |
+| text.heading.lg | 20 / 28 | 600 | Section headings |
+| text.heading.md | 18 / 26 | 600 | Card titles, shop names |
+| text.heading.sm | 16 / 24 | 600 | Item names, prices |
+| text.body.lg | 16 / 24 | 400 | Primary body text, inputs |
+| text.body.md | 14 / 22 | 400 | Secondary body |
+| text.body.sm | 13 / 20 | 400 | Captions, hints |
+| text.label.lg | 14 / 20 | 500 | Button text, tags |
+| text.label.md | 13 / 18 | 500 | Input labels, small buttons |
+| text.label.sm | 12 / 16 | 500 | Badges, chips, timestamps |
+| text.overline | 11 / 16 | 600 | Uppercase category labels |
+
+## Components
+
+| Component | Key specs | States and variants |
+| --- | --- | --- |
+| Button | Heights 56, 52, 44, 36, 28; radius 16; icon gap 8 | Primary green, gradient glass (hero only), navy, secondary, tertiary, destructive. Default, pressed, focused, disabled, loading |
+| Input field | Height 52, radius 12, surface.2, label above | Default, focused (green border), error (red border and message) |
+| Search bar | Height 48, full radius, 20px leading icon | "Search shops or items…" |
+| Shop card, list | Height 80, thumbnail 56, radius 16 | Open or Closed badge |
+| Shop card, grid | 2 columns, about 172 x 160, image on top | Open or Closed badge over image |
+| Item card | Height 88, image 72, round 32px add button | Add button becomes minus, count, plus once quantity is above 0 |
+| Chip | Heights 38, 32, 26; radius 8; horizontal scroll row | Filter (default, active), tag, removable |
+| Badge | Height 22, full radius | Open, Closed, New, Free delivery, Out of stock |
+| Bottom navigation | Height 64 plus safe area | Home, Orders, Profile; active tab green with a small pill |
+| Top app bar | Height 56, title, back arrow, cart icon | Cart badge with count |
+| Bottom sheet | Top radius 28, drag handle, 24px padding | Opens over a navy scrim |
+| Cart row | Height 44: name, quantity, price |  |
+| Empty state | 80px icon, title, subtitle, primary button |  |
+| Toast | Above bottom nav, radius 12 | Closes after 2.5 seconds |
+| Skeleton loader | Matches the shape it replaces | Shimmer left to right |
+
+## Screens
+
+| For | Screen | Purpose | Key components | Design |
+| --- | --- | --- | --- | --- |
+| Customer | Splash / onboarding | Brand intro, location permission | Logo, primary button | Specified |
+| Customer | OTP login | Mobile number and code | Input field, primary button | Not designed yet |
+| Customer | Address and map pin | Set where to deliver | Map, input field, primary button | Not designed yet |
+| Customer | Home | Find nearby shops | Search bar, category chips, shop cards | Specified |
+| Customer | Shop detail | Browse the catalogue, search | Top bar, chips, item cards, floating cart bar | Specified |
+| Customer | Size and weight pickers | Choose a size or weight step | Bottom sheet, chips, stepper | Not designed yet |
+| Customer | Cart / order review | Check items before ordering | Cart rows, price summary, primary button | Specified |
+| Customer | Order confirmation | Order placed | Illustration, order ID, status | Specified |
+| Customer | Orders | Active and past orders | Order cards with status badge | Specified |
+| Customer | Order tracking | Live status | Status stepper, shop details | Specified |
+| Customer | Changed order | Confirm or cancel after items are removed | Removed-item list, new total, countdown, two buttons | Not designed yet |
+| Customer | Profile | Name, address, saved shops | List rows | Specified |
+| Owner / staff | Orders | Accept, reject, remove items, update status | Order cards, countdown, primary and destructive buttons | Not designed yet |
+| Owner / staff | Manage Products | Browse and edit the tree | Breadcrumb, item rows, action sheet | Not designed yet |
+| Owner / staff | Add item | Category or product, three variant modes | Inputs, toggle, price grid | Not designed yet |
+| Owner | Staff | Presets and tick boxes | List rows, checkboxes | Not designed yet |
+| Owner | Delivery settings | Hours, radius, fees, payment methods | Inputs, map | Not designed yet |
+| Owner | Dashboard, activity log, subscription | Numbers, history, payment status | Stat cards, list rows | Not designed yet |
+| Super Admin | Shops, categories, size templates, settings | Run the platform | Tables, forms | Not designed yet |
+| Super Admin | Dashboard | Subscriptions, payments, orders waiting over 5 minutes | Stat cards, alert list | Not designed yet |
+
+## Accessibility and open design issues
+
+Contrast checked against the design system values (target 4.5:1 for normal text).
+Good: white on navy 18.6, green on navy 10.7, navy on green 10.7, secondary text 8.0.
+To fix before building:
+1. Item card price uses navy #06054B, which is unreadable on the navy card (1.1). Proposed: white.
+2. Default icons and the toast background are also navy, so they disappear on the navy app background. Proposed: white icons and surface.solid with a border for the toast.
+3. Cart badge is white on green (1.7). Proposed: navy on green.
+4. Open badge text (2.9), Closed badge text (3.7) and placeholder text (3.6) are below target. Proposed: primary.800 for Open, neutral.600 for Closed, 55% white for placeholders.
+5. Card and cart dividers are light grey, made for a white background. Proposed: border.surface.
+6. The 28px button is small for touch; use it only in dense admin tables.
+
+## How tokens reach the code
+
+Source files: design-system.md and ezyo-variables.json. Proposed: Samad turns the variables file into CSS variables and the Tailwind theme in the app shell task (M1), and every component uses tokens, never raw hex values.
