@@ -27,5 +27,5 @@ Source: studio step 14, the [build plan](https://claude.ai/artifact/QambWP4DpgKW
 
 ## Updates
 
-- GitHub activity: Slack channel `C0CUGL9Q9C6` through the GitHub app.
-- Daily summary at 8:00 AM IST in #daily-activity and in the Claude project: what moved, what is blocked or overdue, who has nothing assigned, progress per milestone.
+- GitHub activity: #ezyo-mvp through the GitHub app.
+- Daily summary at 8:00 AM IST in #daily-action-items and in the Claude project: what moved, what is blocked or overdue, who has nothing assigned, progress per milestone.
