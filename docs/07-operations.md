@@ -29,7 +29,7 @@ Database changes are SQL migration files in the repo, applied with the Supabase 
 - **Super Admin dashboard** flags orders waiting over 5 minutes, so the team can phone the shop.
 - **Edge-case log** started on launch day; it becomes the V1 backlog.
 
-## Launch runbook (Tue 29 Dec)
+## Launch runbook (Wed 30 Dec)
 
 1. Confirm all 10 shops show as live with catalogues and active subscriptions.
 2. Shops share their `?shop=<code>` links with the first 30 customers, then the rest over 3 days.

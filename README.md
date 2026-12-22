@@ -3,7 +3,7 @@
 A mobile web app where neighbourhood shops list their catalogue and customers order in the app instead of phoning.
 Shops deliver themselves and customers pay cash or UPI at the door. Pilot: 10 shops and 100 customers.
 
-**Status:** M1 Foundation, was due Mon 21 Dec 2026 · 37 issues open, 0 closed · launch Tue 29 Dec 2026
+**Status:** M1 Foundation, due Tue 22 Dec 2026 · 37 issues open, 0 closed · launch Wed 30 Dec 2026
 
 ## Documents (14)
 
@@ -37,14 +37,14 @@ Shops deliver themselves and customers pay cash or UPI at the door. Pilot: 10 sh
 
 | Milestone | Due | Scope | Done |
 |---|---|---|---|
-| M1 Foundation | 2026-12-21 | Accounts, schema, RLS, app shell, OTP login | 0 of 8 |
-| M2 Catalogue core | 2026-12-22 | Tree API with R1-R9, Add item, radius shop list, shop page | 0 of 5 |
-| M3 Catalogue tools and checkout | 2026-12-23 | Manage Products, size templates, product pickers, cart, checkout | 0 of 5 |
-| M4 Order loop | 2026-12-24 | Seller and customer order screens, timeouts, web push | 0 of 6 |
-| M5 Staff, admin and logs | 2026-12-25 | Staff, activity log, dashboards, Super Admin screens | 0 of 6 |
-| M6 Finish and real data | 2026-12-26 | Subscriptions, Recently ordered, delivery settings, PWA, 10 shops loaded | 0 of 5 |
-| M7 Test day | 2026-12-28 | Real test orders in every shop | 0 of 1 |
-| M8 Launch | 2026-12-29 | Pilot launch with 10 shops and 100 customers | 0 of 1 |
+| M1 Foundation | 2026-12-22 | Accounts, schema, RLS, app shell, OTP login | 0 of 8 |
+| M2 Catalogue core | 2026-12-23 | Tree API with R1-R9, Add item, radius shop list, shop page | 0 of 5 |
+| M3 Catalogue tools and checkout | 2026-12-24 | Manage Products, size templates, product pickers, cart, checkout | 0 of 5 |
+| M4 Order loop | 2026-12-25 | Seller and customer order screens, timeouts, web push | 0 of 6 |
+| M5 Staff, admin and logs | 2026-12-26 | Staff, activity log, dashboards, Super Admin screens | 0 of 6 |
+| M6 Finish and real data | 2026-12-28 | Subscriptions, Recently ordered, delivery settings, PWA, 10 shops loaded | 0 of 5 |
+| M7 Test day | 2026-12-29 | Real test orders in every shop | 0 of 1 |
+| M8 Launch | 2026-12-30 | Pilot launch with 10 shops and 100 customers | 0 of 1 |
 
 ## Work by person
 

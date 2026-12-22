@@ -15,15 +15,15 @@ Source: studio step 14, the [build plan](https://claude.ai/artifact/QambWP4DpgKW
 
 | Milestone | Date | Scope |
 |---|---|---|
-| M1 Foundation | Mon 21 Dec | Accounts, schema, RLS, activity log, seed, app shell, OTP login, role landing |
-| M2 Catalogue core | Tue 22 Dec | Tree API R1-R9, Add item, radius shop list, shop page and search, OTP network test |
-| M3 Catalogue tools and checkout | Wed 23 Dec | Manage Products, size templates, product pickers, cart, checkout, place order |
-| M4 Order loop | Thu 24 Dec | Seller order screen, remove items, timeouts, customer order screens, web push, two-phone test |
-| M5 Staff, admin and logs | Fri 25 Dec | Staff, activity log, owner dashboard, Super Admin screens and dashboard, real-phone push test |
-| M6 Finish and real data | Sat 26 Dec | Subscriptions, Recently ordered, delivery settings, PWA, 10 shops loaded |
+| M1 Foundation | Tue 22 Dec | Accounts, schema, RLS, activity log, seed, app shell, OTP login, role landing |
+| M2 Catalogue core | Wed 23 Dec | Tree API R1-R9, Add item, radius shop list, shop page and search, OTP network test |
+| M3 Catalogue tools and checkout | Thu 24 Dec | Manage Products, size templates, product pickers, cart, checkout, place order |
+| M4 Order loop | Fri 25 Dec | Seller order screen, remove items, timeouts, customer order screens, web push, two-phone test |
+| M5 Staff, admin and logs | Sat 26 Dec | Staff, activity log, owner dashboard, Super Admin screens and dashboard, real-phone push test |
 | — | Sun 27 Dec | Off |
-| M7 Test day | Mon 28 Dec | Two real orders per shop on the shop's own phone |
-| M8 Launch | Tue 29 Dec | Pilot launch, edge-case log |
+| M6 Finish and real data | Mon 28 Dec | Subscriptions, Recently ordered, delivery settings, PWA, 10 shops loaded |
+| M7 Test day | Tue 29 Dec | Two real orders per shop on the shop's own phone |
+| M8 Launch | Wed 30 Dec | Pilot launch, edge-case log |
 
 ## Updates
 

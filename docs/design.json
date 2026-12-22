@@ -3,17 +3,17 @@
  "example": false,
  "id": "ezyomvp1",
  "name": "Ezyo MVP",
- "desc": "Neighbourhood shops list their catalogue; customers order in a mobile web app; shops deliver and get paid cash or UPI at the door. Pilot: 10 shops, 100 customers, launch Tue 29 Dec 2026.",
+ "desc": "Neighbourhood shops list their catalogue; customers order in a mobile web app; shops deliver and get paid cash or UPI at the door. Pilot: 10 shops, 100 customers, launch Wed 30 Dec 2026.",
  "f": {
   "frame_problem": "For neighbourhood shops and home businesses (meat shops, grocers, home kitchens) and their regular customers, who today take and place orders by phone and lose orders when the line is busy, Ezyo will let each shop publish its catalogue and receive, adjust and track orders in one mobile web app, unlike phone calls and WhatsApp lists that leave no record and no confirmation.",
   "frame_users": "- Customer: lives in the pilot neighbourhood; orders 1 to 3 times a week on an Android phone (some iPhones); low tolerance for sign-up friction; logs in with mobile OTP.\n- Shop owner: runs one shop; uses a shared Android phone at the counter; needs to hear new orders, accept or adjust them in seconds, and set hours, radius, fees and payment methods.\n- Staff: works the counter or the catalogue; acts only within the permissions the owner ticks (presets: Order handler, Catalogue manager, Manager).\n- Super Admin (Ezyo team): onboards shops and owners, runs shop categories, size templates, timeouts and offline subscriptions, and watches all orders during the pilot.",
-  "frame_goals": "- 10 shops live with real catalogues and prices on launch day (baseline 0, target 10, by Tue 29 Dec 2026).\n- 100 customers signed in, and at least 50 place one order in the first 2 weeks (baseline 0, target 50 ordering, by 12 Jan 2027).\n- Shops answer every order within 10 minutes; no order is lost (hard auto-cancel at 15 minutes).\n- A written edge-case log that becomes the V1 backlog.",
+  "frame_goals": "- 10 shops live with real catalogues and prices on launch day (baseline 0, target 10, by Wed 30 Dec 2026).\n- 100 customers signed in, and at least 50 place one order in the first 2 weeks (baseline 0, target 50 ordering, by 13 Jan 2027).\n- Shops answer every order within 10 minutes; no order is lost (hard auto-cancel at 15 minutes).\n- A written edge-case log that becomes the V1 backlog.",
   "frame_scope": "Admin-owned shop categories; seller-built catalogue tree up to 5 levels with rules R1 to R9; variant modes none, size (templates + custom) and weight (steps, ±10% actual weight); Manage Products (edit, hide, out of stock, move, duplicate, delete, reorder); customer shop list filtered by radius and opening hours, search and Recently ordered; order loop with manual accept, reject with reason, remove items with customer confirmation, 15 and 10 minute auto-cancel, staff cancel with reason, customer cancel while New; delivery settings (hours, radius, minimum order, flat fee, free-delivery threshold, Cash/UPI); staff presets with tick boxes; Firebase web push plus in-app sound; full activity log; owner and Super Admin dashboards; offline subscriptions with a 3-day grace period.",
   "frame_nongoals": "In-app payments, refunds and settlements; delivery partners, delivery slots and pincode areas; native apps (PWA only); microservices (V1); loud repeating alarm and SMS/WhatsApp fallback; size × colour, size charts and stock count screens; businesses with several branches and ownership transfer; free-text chat; activity log export; CSV catalogue import.",
   "req_journeys": "1. Customer: open shop link (?shop=code) → OTP login → add address with map pin → see open shops in radius → browse tree or search → add count/size/weight items → checkout (min order, fee, payment method) → order New → push on every status → Delivered.\n2. Seller: push + sound on new order → open order → accept (adjust weight ±10%) or reject with reason, or remove unavailable items → Preparing → Out for delivery → Delivered with Cash/UPI recorded.\n3. Changed order: seller removes items → customer sees diff, new total and 10-minute countdown → Confirm (Accepted) or Cancel.\n4. Catalogue: owner adds item → \"Mark as category?\" → category or product with variant mode → manage tree.\n5. Onboarding: Super Admin creates shop, category, map pin and owner phone → owner logs in with OTP → sets hours, radius, fees, payment, staff → builds catalogue → shop live once catalogue in and subscription active.",
   "req_admin": "Super Admin screens for shops and owners, shop categories, admin size templates, timeout settings and subscription confirmation; Super Admin dashboard (shops with subscription status, payments to confirm, today's orders, orders waiting over 5 minutes); full activity log for all shops; owner dashboard (today and week orders, delivered value, average accept time, cancellations and rejections with reasons); owner activity log for their shop.",
   "cons_budget": "Free tiers where possible: Supabase, Vercel, Sentry and PostHog free; Firebase Blaze plan only if OTP volume needs it (pay-as-you-go, about ₹0 to a few hundred rupees a month at pilot volume).",
-  "cons_timeline": "Build Mon 21 to Sat 26 Dec 2026 (6 days), Sun 27 off, test with real shops Mon 28 Dec, launch Tue 29 Dec. Daily deploy to the live Vercel URL.",
+  "cons_timeline": "Build Tue 22 to Mon 28 Dec 2026 (6 working days, Sun 27 off), test with real shops Tue 29 Dec, launch Wed 30 Dec. Daily deploy to the live Vercel URL.",
   "cons_team": "abdul (lead: setup, data, testing, sole PR approver); Arbaz, Dev A (database, permissions, seller side, catalogue); Abdus Samad, Dev B (login, customer side, admin screens); field member (shop visits, catalogue entry, training). Developers work 12 hours a day, Sundays off.",
   "cons_tech": "Next.js (App Router) + TypeScript, Tailwind + shadcn/ui with Ezyo design tokens (Plus Jakarta Sans, #19E085, #06054B, 390px mobile-first), Supabase (Postgres, RLS, Storage, Realtime, cron) in Mumbai, Firebase Phone Auth and web push, OpenStreetMap, Vercel, Sentry, PostHog. No existing code.",
   "cons_compliance": "India DPDP Act 2023 for customer phone numbers and addresses; data hosted in Mumbai. No payments pass through the app, so no PCI DSS. Firebase OTP avoids DLT registration.",
@@ -38,9 +38,9 @@
   "deploy_cicd": "GitHub -> Vercel: build and type check on every PR, preview deploy, abdul approves, merge to main deploys production. SQL migrations applied with the Supabase CLI before the deploy that needs them.",
   "deploy_release": "Ship daily. Roll back by promoting the previous Vercel deployment (under a minute). Migrations are additive only during the pilot, so rollback never needs a down migration. Cut order if a day slips: custom size templates, Duplicate, drag to reorder, Recently ordered, then subscriptions.",
   "deploy_runbooks": "Order stuck over 5 minutes: phone the shop, then cancel from Super Admin if needed. OTP failing: check Firebase quota and Blaze billing, use the admin test number. Push failing on a phone: re-allow notifications, reinstall the home-screen app. abdul is on call during opening hours at launch.",
-  "deploy_migration": "Go/no-go Mon 28 Dec: every shop completed two real orders (one removed item, one weighed line); push works on each shop phone. Launch Tue 29 Dec: shops share ?shop= links with the first 30 customers, then the rest over 3 days; watch the Super Admin dashboard; start the edge-case log.",
-  "team_start": "Mon 21 Dec 2026",
-  "team_launch": "Tue 29 Dec 2026 (test day Mon 28 Dec)",
+  "deploy_migration": "Go/no-go Tue 29 Dec: every shop completed two real orders (one removed item, one weighed line); push works on each shop phone. Launch Wed 30 Dec: shops share ?shop= links with the first 30 customers, then the rest over 3 days; watch the Super Admin dashboard; start the edge-case log.",
+  "team_start": "Tue 22 Dec 2026",
+  "team_launch": "Wed 30 Dec 2026 (test day Tue 29 Dec)",
   "team_repo": "AbdulMuqtadir916/ezyo-mvp (currently public; recommend private)",
   "team_slack": "GitHub activity to the Slack channel C0CUGL9Q9C6; daily summary in #daily-activity at 8:00 AM IST",
   "team_review": "abdul (@AbdulMuqtadir916) approves every pull request",
@@ -56,7 +56,7 @@
     "who": "abdul",
     "role": "Lead, product owner",
     "raci": "A",
-    "concern": "Launch on 29 Dec with 10 live shops"
+    "concern": "Launch on 30 Dec with 10 live shops"
    },
    {
     "id": "6sxb6zp",
@@ -282,7 +282,7 @@
     "id": "ei8v9g1",
     "a": "Shop phones get web push reliably",
     "wrong": "Missed orders",
-    "how": "Test on a real shop Android phone and an iPhone with app on home screen (Fri 25 Dec)",
+    "how": "Test on a real shop Android phone and an iPhone with app on home screen (Sat 26 Dec)",
     "st": "Open"
    },
    {
@@ -295,7 +295,7 @@
    {
     "id": "8iz8ara",
     "a": "Two developers fit 16 to 18 dev-days into 6 days",
-    "wrong": "Slip past 29 Dec",
+    "wrong": "Slip past 30 Dec",
     "how": "Daily deploy; cut order agreed in advance",
     "st": "Open"
    }
@@ -891,21 +891,21 @@
     "id": "8tuh2p5",
     "q": "Firebase Blaze plan needed for OTP volume?",
     "o": "abdul",
-    "due": "Tue 22 Dec",
+    "due": "Wed 23 Dec",
     "st": "Open"
    },
    {
     "id": "qwdujzk",
     "q": "Does push reach a locked shop Android phone and an iPhone home-screen app reliably?",
     "o": "abdul",
-    "due": "Fri 25 Dec",
+    "due": "Sat 26 Dec",
     "st": "Open"
    },
    {
     "id": "55p526e",
     "q": "Repo visibility: switch to private?",
     "o": "abdul",
-    "due": "Mon 21 Dec",
+    "due": "Tue 22 Dec",
     "st": "Open"
    },
    {
@@ -992,64 +992,64 @@
    {
     "id": "cv7ohad",
     "name": "M1 Foundation",
-    "start": "2026-12-21",
-    "end": "2026-12-21",
+    "start": "2026-12-22",
+    "end": "2026-12-22",
     "scope": "Accounts, schema, RLS, app shell, OTP login",
     "owner": "Abdul Muqtadir"
    },
    {
     "id": "fvdxtx4",
     "name": "M2 Catalogue core",
-    "start": "2026-12-22",
-    "end": "2026-12-22",
+    "start": "2026-12-23",
+    "end": "2026-12-23",
     "scope": "Tree API with R1-R9, Add item, radius shop list, shop page",
     "owner": "Arbaz"
    },
    {
     "id": "8tmt79i",
     "name": "M3 Catalogue tools and checkout",
-    "start": "2026-12-23",
-    "end": "2026-12-23",
+    "start": "2026-12-24",
+    "end": "2026-12-24",
     "scope": "Manage Products, size templates, product pickers, cart, checkout",
     "owner": "Arbaz"
    },
    {
     "id": "0cvdq9q",
     "name": "M4 Order loop",
-    "start": "2026-12-24",
-    "end": "2026-12-24",
+    "start": "2026-12-25",
+    "end": "2026-12-25",
     "scope": "Seller and customer order screens, timeouts, web push",
     "owner": "Arbaz"
    },
    {
     "id": "boic86l",
     "name": "M5 Staff, admin and logs",
-    "start": "2026-12-25",
-    "end": "2026-12-25",
+    "start": "2026-12-26",
+    "end": "2026-12-26",
     "scope": "Staff, activity log, dashboards, Super Admin screens",
     "owner": "Abdus Samad"
    },
    {
     "id": "sdl1a55",
     "name": "M6 Finish and real data",
-    "start": "2026-12-26",
-    "end": "2026-12-26",
+    "start": "2026-12-28",
+    "end": "2026-12-28",
     "scope": "Subscriptions, Recently ordered, delivery settings, PWA, 10 shops loaded",
     "owner": "Abdus Samad"
    },
    {
     "id": "diw2v0a",
     "name": "M7 Test day",
-    "start": "2026-12-28",
-    "end": "2026-12-28",
+    "start": "2026-12-29",
+    "end": "2026-12-29",
     "scope": "Real test orders in every shop",
     "owner": "Abdul Muqtadir"
    },
    {
     "id": "co3vgkq",
     "name": "M8 Launch",
-    "start": "2026-12-29",
-    "end": "2026-12-29",
+    "start": "2026-12-30",
+    "end": "2026-12-30",
     "scope": "Pilot launch with 10 shops and 100 customers",
     "owner": "Abdul Muqtadir"
    }
