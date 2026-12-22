@@ -120,6 +120,40 @@ Shops deliver themselves and customers pay cash or UPI at the door. Pilot: 10 sh
 | [ADR-018](docs/decisions/ADR-018-one-agents-md.md) | One AGENTS.md for all AI coding agents | Accepted |
 
 
+## Environment variables
+
+Names only. Values live in Vercel; never put them in git, an issue, Slack or a prompt.
+
+**One environment for now:** Production, previews and laptops all use the same Supabase and Firebase projects. Use only test data, and clear it before the pilot launch.
+
+**Public:** readable in the browser. The `NEXT_PUBLIC_` prefix is required.
+
+| Name | Used for |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase access from the browser, limited by row-level security |
+| `NEXT_PUBLIC_FIREBASE_API_KEY` | Firebase web config |
+| `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` | Firebase web config |
+| `NEXT_PUBLIC_FIREBASE_PROJECT_ID` | Firebase web config; also used by the Admin SDK on the server |
+| `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID` | Firebase web config |
+| `NEXT_PUBLIC_FIREBASE_APP_ID` | Firebase web config |
+| `NEXT_PUBLIC_FIREBASE_VAPID_KEY` | Web push |
+| `NEXT_PUBLIC_SENTRY_DSN` | Error reporting |
+| `NEXT_PUBLIC_POSTHOG_KEY` | Analytics |
+| `NEXT_PUBLIC_POSTHOG_HOST` | Analytics |
+
+**Secret:** server only. Never add `NEXT_PUBLIC_` to these.
+
+| Name | Used for |
+|---|---|
+| `SUPABASE_SECRET_KEY` | Server access to Supabase; bypasses row-level security |
+| `FIREBASE_CLIENT_EMAIL` | Firebase Admin SDK |
+| `FIREBASE_PRIVATE_KEY` | Firebase Admin SDK |
+| `DATABASE_WEBHOOK_SECRET` | Checks that webhook calls come from our database |
+| `SENTRY_AUTH_TOKEN` | Uploading source maps during the build |
+
+After changing a variable in Vercel, redeploy; existing deployments keep the old value.
+
 ## Links
 
 - Studio project: [System design studio](https://claude.ai/artifact/U7N7tbtkWMfX7wbK9NNZ2k) (project "Ezyo MVP")

@@ -55,7 +55,8 @@ Commands: the app does not exist yet. The pull request that closes issue #7 (app
 **Never**
 - Push to `main`, force-push, or merge or approve a pull request. abdul reviews every one.
 - Put a key, password or token in code, a commit, an issue or a prompt. Secrets live only in Vercel environment variables. The Supabase service key and Firebase admin key never reach the browser.
-- Run commands against the production database, or use real customer phone numbers and addresses as test data.
+- Run commands against the production database. Exception until launch (Wed 30 Dec 2026): there is one shared database, so you may apply migration files from the repo and load test data. Ask before resetting it or dropping anything. The exception ends when real customers are on it.
+- Use real customer phone numbers and addresses as test data.
 - Edit a migration that has already been applied. Add a new one.
 - Turn off row-level security, a type check or a test to make something pass.
 - Build anything on the "Out of scope for MVP" list in `docs/source/EZYO_MVP_PLAN.md`.
