@@ -1,0 +1,292 @@
+{
+  "color": {
+    "primitives": {
+      "green": {
+        "50":  { "$value": "#E8FDF3", "$type": "color" },
+        "100": { "$value": "#C3F9E0", "$type": "color" },
+        "200": { "$value": "#90F3C6", "$type": "color" },
+        "300": { "$value": "#56EBA9", "$type": "color" },
+        "400": { "$value": "#2EE494", "$type": "color" },
+        "500": { "$value": "#19E085", "$type": "color", "$description": "Brand primary" },
+        "600": { "$value": "#12C470", "$type": "color" },
+        "700": { "$value": "#0DA058", "$type": "color" },
+        "800": { "$value": "#087A43", "$type": "color" },
+        "900": { "$value": "#044D29", "$type": "color" }
+      },
+      "navy": {
+        "50":  { "$value": "#EBEBF5", "$type": "color" },
+        "100": { "$value": "#C4C3E3", "$type": "color" },
+        "200": { "$value": "#9D9BD0", "$type": "color" },
+        "300": { "$value": "#6B6AAF", "$type": "color" },
+        "400": { "$value": "#3C3A8D", "$type": "color" },
+        "500": { "$value": "#19186B", "$type": "color" },
+        "600": { "$value": "#0E0D5A", "$type": "color" },
+        "700": { "$value": "#06054B", "$type": "color", "$description": "Brand secondary" },
+        "800": { "$value": "#040339", "$type": "color" },
+        "900": { "$value": "#020228", "$type": "color" }
+      },
+      "gray": {
+        "0":   { "$value": "#FFFFFF", "$type": "color", "$description": "Pure white" },
+        "50":  { "$value": "#F8F8FA", "$type": "color", "$description": "Navy-tinted — 3% navy" },
+        "100": { "$value": "#F3F3F6", "$type": "color", "$description": "Navy-tinted — 5% navy" },
+        "200": { "$value": "#E6E6ED", "$type": "color", "$description": "Navy-tinted — 10% navy" },
+        "300": { "$value": "#CDCDDB", "$type": "color", "$description": "Navy-tinted — 20% navy" },
+        "400": { "$value": "#9B9BB7", "$type": "color", "$description": "Navy-tinted — 40% navy" },
+        "500": { "$value": "#76769C", "$type": "color", "$description": "Navy-tinted — 55% navy" },
+        "600": { "$value": "#515081", "$type": "color", "$description": "Navy-tinted — 70% navy" },
+        "700": { "$value": "#38376F", "$type": "color", "$description": "Navy-tinted — 80% navy" },
+        "800": { "$value": "#1F1E5D", "$type": "color", "$description": "Navy-tinted — 90% navy" },
+        "900": { "$value": "#121254", "$type": "color", "$description": "Navy-tinted — 95% navy" }
+      },
+      "red":   { "light": { "$value": "#FFF0EE", "$type": "color" }, "base": { "$value": "#F04438", "$type": "color" }, "dark": { "$value": "#B42318", "$type": "color" } },
+      "amber": { "light": { "$value": "#FFFAEB", "$type": "color" }, "base": { "$value": "#F79009", "$type": "color" }, "dark": { "$value": "#B54708", "$type": "color" } },
+      "blue":  { "light": { "$value": "#EFF8FF", "$type": "color" }, "base": { "$value": "#2E90FA", "$type": "color" }, "dark": { "$value": "#1570EF", "$type": "color" } }
+    },
+
+    "semantic": {
+      "bg": {
+        "page":          { "$value": "#FFFFFF", "$type": "color", "$description": "App page background", "$extensions": { "com.figma": { "scopes": ["FRAME_FILL", "SHAPE_FILL"] } } },
+        "card":          { "$value": "#F3F3F6", "$type": "color", "$description": "Soft navy-tinted card", "$extensions": { "com.figma": { "scopes": ["FRAME_FILL", "SHAPE_FILL"] } } },
+        "cardPressed":   { "$value": "#E6E6ED", "$type": "color", "$extensions": { "com.figma": { "scopes": ["FRAME_FILL", "SHAPE_FILL"] } } },
+        "sheet":         { "$value": "#FFFFFF", "$type": "color", "$description": "Bottom sheet, modal", "$extensions": { "com.figma": { "scopes": ["FRAME_FILL", "SHAPE_FILL"] } } },
+        "hero":          { "$value": "#06054B", "$type": "color", "$description": "Dark navy hero section", "$extensions": { "com.figma": { "scopes": ["FRAME_FILL", "SHAPE_FILL"] } } },
+        "heroAlt":       { "$value": "#0E0D5A", "$type": "color", "$extensions": { "com.figma": { "scopes": ["FRAME_FILL", "SHAPE_FILL"] } } },
+        "nav":           { "$value": "#06054B", "$type": "color", "$description": "Solid bottom nav bar", "$extensions": { "com.figma": { "scopes": ["FRAME_FILL", "SHAPE_FILL"] } } },
+        "navGlass":      { "$value": "rgba(6, 5, 75, 0.65)", "$type": "color", "$description": "Frosted glass nav — pair with effect/blur/nav (24px)", "$extensions": { "com.figma": { "scopes": ["FRAME_FILL", "SHAPE_FILL"] } } },
+        "navGlassLight": { "$value": "rgba(255, 255, 255, 0.70)", "$type": "color", "$description": "Glass nav over light/image content", "$extensions": { "com.figma": { "scopes": ["FRAME_FILL", "SHAPE_FILL"] } } },
+        "brand":         { "$value": "#19E085", "$type": "color", "$description": "Solid green CTA", "$extensions": { "com.figma": { "scopes": ["FRAME_FILL", "SHAPE_FILL"] } } },
+        "brandSubtle":   { "$value": "#E8FDF3", "$type": "color", "$extensions": { "com.figma": { "scopes": ["FRAME_FILL", "SHAPE_FILL"] } } },
+        "input":         { "$value": "#FFFFFF", "$type": "color", "$extensions": { "com.figma": { "scopes": ["FRAME_FILL", "SHAPE_FILL"] } } },
+        "overlay":       { "$value": "rgba(6, 5, 75, 0.55)", "$type": "color", "$description": "Modal scrim", "$extensions": { "com.figma": { "scopes": ["FRAME_FILL", "SHAPE_FILL"] } } },
+        "disabled":      { "$value": "#F3F3F6", "$type": "color", "$extensions": { "com.figma": { "scopes": ["FRAME_FILL", "SHAPE_FILL"] } } },
+        "skeleton":      { "$value": "#E6E6ED", "$type": "color", "$extensions": { "com.figma": { "scopes": ["FRAME_FILL", "SHAPE_FILL"] } } }
+      },
+      "content": {
+        "primary":      { "$value": "#06054B", "$type": "color", "$description": "Main text & icons", "$extensions": { "com.figma": { "scopes": ["TEXT_FILL", "SHAPE_FILL"] } } },
+        "secondary":    { "$value": "#515081", "$type": "color", "$extensions": { "com.figma": { "scopes": ["TEXT_FILL", "SHAPE_FILL"] } } },
+        "muted":        { "$value": "#9B9BB7", "$type": "color", "$extensions": { "com.figma": { "scopes": ["TEXT_FILL", "SHAPE_FILL"] } } },
+        "disabled":     { "$value": "#CDCDDB", "$type": "color", "$extensions": { "com.figma": { "scopes": ["TEXT_FILL", "SHAPE_FILL"] } } },
+        "onHero":       { "$value": "#FFFFFF", "$type": "color", "$extensions": { "com.figma": { "scopes": ["TEXT_FILL", "SHAPE_FILL"] } } },
+        "onHeroSubtle": { "$value": "rgba(255, 255, 255, 0.65)", "$type": "color", "$extensions": { "com.figma": { "scopes": ["TEXT_FILL", "SHAPE_FILL"] } } },
+        "onHeroMuted":  { "$value": "rgba(255, 255, 255, 0.40)", "$type": "color", "$extensions": { "com.figma": { "scopes": ["TEXT_FILL", "SHAPE_FILL"] } } },
+        "onBrand":      { "$value": "#06054B", "$type": "color", "$extensions": { "com.figma": { "scopes": ["TEXT_FILL", "SHAPE_FILL"] } } },
+        "brand":        { "$value": "#19E085", "$type": "color", "$extensions": { "com.figma": { "scopes": ["TEXT_FILL", "SHAPE_FILL"] } } },
+        "link":         { "$value": "#0DA058", "$type": "color", "$extensions": { "com.figma": { "scopes": ["TEXT_FILL", "SHAPE_FILL"] } } },
+        "success":      { "$value": "#0DA058", "$type": "color", "$extensions": { "com.figma": { "scopes": ["TEXT_FILL", "SHAPE_FILL"] } } },
+        "warning":      { "$value": "#B54708", "$type": "color", "$extensions": { "com.figma": { "scopes": ["TEXT_FILL", "SHAPE_FILL"] } } },
+        "error":        { "$value": "#B42318", "$type": "color", "$extensions": { "com.figma": { "scopes": ["TEXT_FILL", "SHAPE_FILL"] } } }
+      },
+      "border": {
+        "default": { "$value": "#E6E6ED", "$type": "color", "$extensions": { "com.figma": { "scopes": ["STROKE_COLOR"] } } },
+        "subtle":  { "$value": "#F3F3F6", "$type": "color", "$extensions": { "com.figma": { "scopes": ["STROKE_COLOR"] } } },
+        "strong":  { "$value": "#CDCDDB", "$type": "color", "$extensions": { "com.figma": { "scopes": ["STROKE_COLOR"] } } },
+        "focus":   { "$value": "#19E085", "$type": "color", "$extensions": { "com.figma": { "scopes": ["STROKE_COLOR"] } } },
+        "error":   { "$value": "#F04438", "$type": "color", "$extensions": { "com.figma": { "scopes": ["STROKE_COLOR"] } } },
+        "onHero":  { "$value": "rgba(255, 255, 255, 0.15)", "$type": "color", "$extensions": { "com.figma": { "scopes": ["STROKE_COLOR"] } } },
+        "glass":   { "$value": "rgba(255, 255, 255, 0.18)", "$type": "color", "$description": "Top hairline border for glass nav", "$extensions": { "com.figma": { "scopes": ["STROKE_COLOR"] } } }
+      },
+      "action": {
+        "primaryBg":         { "$value": "#19E085", "$type": "color", "$extensions": { "com.figma": { "scopes": ["FRAME_FILL", "SHAPE_FILL"] } } },
+        "primaryBgPress":    { "$value": "#12C470", "$type": "color", "$extensions": { "com.figma": { "scopes": ["FRAME_FILL", "SHAPE_FILL"] } } },
+        "primaryBgDisabled": { "$value": "#C3F9E0", "$type": "color", "$extensions": { "com.figma": { "scopes": ["FRAME_FILL", "SHAPE_FILL"] } } },
+        "primaryText":       { "$value": "#06054B", "$type": "color", "$extensions": { "com.figma": { "scopes": ["TEXT_FILL", "SHAPE_FILL"] } } },
+        "secondaryBg":       { "$value": "#06054B", "$type": "color", "$extensions": { "com.figma": { "scopes": ["FRAME_FILL", "SHAPE_FILL"] } } },
+        "secondaryBgPress":  { "$value": "#040339", "$type": "color", "$extensions": { "com.figma": { "scopes": ["FRAME_FILL", "SHAPE_FILL"] } } },
+        "secondaryText":     { "$value": "#FFFFFF", "$type": "color", "$extensions": { "com.figma": { "scopes": ["TEXT_FILL", "SHAPE_FILL"] } } },
+        "ghostText":         { "$value": "#19E085", "$type": "color", "$extensions": { "com.figma": { "scopes": ["TEXT_FILL", "SHAPE_FILL"] } } },
+        "ghostBgHover":      { "$value": "#E8FDF3", "$type": "color", "$extensions": { "com.figma": { "scopes": ["FRAME_FILL", "SHAPE_FILL"] } } },
+        "destructiveBg":     { "$value": "#FFF0EE", "$type": "color", "$extensions": { "com.figma": { "scopes": ["FRAME_FILL", "SHAPE_FILL"] } } },
+        "destructiveText":   { "$value": "#B42318", "$type": "color", "$extensions": { "com.figma": { "scopes": ["TEXT_FILL", "SHAPE_FILL"] } } },
+        "destructiveBorder": { "$value": "#F04438", "$type": "color", "$extensions": { "com.figma": { "scopes": ["STROKE_COLOR"] } } }
+      },
+      "status": {
+        "successBg":     { "$value": "#E8FDF3", "$type": "color", "$extensions": { "com.figma": { "scopes": ["FRAME_FILL", "SHAPE_FILL"] } } },
+        "successText":   { "$value": "#0DA058", "$type": "color", "$extensions": { "com.figma": { "scopes": ["TEXT_FILL", "SHAPE_FILL"] } } },
+        "successBorder": { "$value": "rgba(13, 160, 88, 0.25)", "$type": "color", "$extensions": { "com.figma": { "scopes": ["STROKE_COLOR"] } } },
+        "errorBg":       { "$value": "#FFF0EE", "$type": "color", "$extensions": { "com.figma": { "scopes": ["FRAME_FILL", "SHAPE_FILL"] } } },
+        "errorText":     { "$value": "#B42318", "$type": "color", "$extensions": { "com.figma": { "scopes": ["TEXT_FILL", "SHAPE_FILL"] } } },
+        "errorBorder":   { "$value": "rgba(240, 68, 56, 0.25)", "$type": "color", "$extensions": { "com.figma": { "scopes": ["STROKE_COLOR"] } } },
+        "warningBg":     { "$value": "#FFFAEB", "$type": "color", "$extensions": { "com.figma": { "scopes": ["FRAME_FILL", "SHAPE_FILL"] } } },
+        "warningText":   { "$value": "#B54708", "$type": "color", "$extensions": { "com.figma": { "scopes": ["TEXT_FILL", "SHAPE_FILL"] } } },
+        "warningBorder": { "$value": "rgba(247, 144, 9, 0.25)", "$type": "color", "$extensions": { "com.figma": { "scopes": ["STROKE_COLOR"] } } },
+        "infoBg":        { "$value": "#EFF8FF", "$type": "color", "$extensions": { "com.figma": { "scopes": ["FRAME_FILL", "SHAPE_FILL"] } } },
+        "infoText":      { "$value": "#1570EF", "$type": "color", "$extensions": { "com.figma": { "scopes": ["TEXT_FILL", "SHAPE_FILL"] } } },
+        "infoBorder":    { "$value": "rgba(46, 144, 250, 0.25)", "$type": "color", "$extensions": { "com.figma": { "scopes": ["STROKE_COLOR"] } } }
+      }
+    },
+
+    "component": {
+      "button": {
+        "primaryBg":      { "$value": "#19E085", "$type": "color", "$extensions": { "com.figma": { "scopes": ["FRAME_FILL", "SHAPE_FILL"] } } },
+        "primaryText":    { "$value": "#06054B", "$type": "color", "$extensions": { "com.figma": { "scopes": ["TEXT_FILL", "SHAPE_FILL"] } } },
+        "secondaryBg":    { "$value": "#06054B", "$type": "color", "$extensions": { "com.figma": { "scopes": ["FRAME_FILL", "SHAPE_FILL"] } } },
+        "secondaryText":  { "$value": "#FFFFFF", "$type": "color", "$extensions": { "com.figma": { "scopes": ["TEXT_FILL", "SHAPE_FILL"] } } },
+        "ghostText":      { "$value": "#19E085", "$type": "color", "$extensions": { "com.figma": { "scopes": ["TEXT_FILL", "SHAPE_FILL"] } } }
+      },
+      "card": {
+        "bg":     { "$value": "#F3F3F6", "$type": "color", "$extensions": { "com.figma": { "scopes": ["FRAME_FILL", "SHAPE_FILL"] } } },
+        "border": { "$value": "transparent", "$type": "color", "$extensions": { "com.figma": { "scopes": ["STROKE_COLOR"] } } }
+      },
+      "input": {
+        "bg":          { "$value": "#FFFFFF", "$type": "color", "$extensions": { "com.figma": { "scopes": ["FRAME_FILL", "SHAPE_FILL"] } } },
+        "border":      { "$value": "#CDCDDB", "$type": "color", "$extensions": { "com.figma": { "scopes": ["STROKE_COLOR"] } } },
+        "borderFocus": { "$value": "#19E085", "$type": "color", "$extensions": { "com.figma": { "scopes": ["STROKE_COLOR"] } } },
+        "text":        { "$value": "#06054B", "$type": "color", "$extensions": { "com.figma": { "scopes": ["TEXT_FILL"] } } },
+        "placeholder": { "$value": "#9B9BB7", "$type": "color", "$extensions": { "com.figma": { "scopes": ["TEXT_FILL"] } } }
+      },
+      "nav": {
+        "bg":            { "$value": "#06054B", "$type": "color", "$description": "Solid nav bg", "$extensions": { "com.figma": { "scopes": ["FRAME_FILL", "SHAPE_FILL"] } } },
+        "bgGlass":       { "$value": "rgba(6, 5, 75, 0.65)", "$type": "color", "$description": "Glass nav bg — pair with effect/blur/nav (24px) and border/glass on top edge", "$extensions": { "com.figma": { "scopes": ["FRAME_FILL", "SHAPE_FILL"] } } },
+        "iconActive":    { "$value": "#19E085", "$type": "color", "$extensions": { "com.figma": { "scopes": ["SHAPE_FILL"] } } },
+        "iconInactive":  { "$value": "rgba(255, 255, 255, 0.45)", "$type": "color", "$extensions": { "com.figma": { "scopes": ["SHAPE_FILL"] } } },
+        "labelActive":   { "$value": "#19E085", "$type": "color", "$extensions": { "com.figma": { "scopes": ["TEXT_FILL"] } } },
+        "labelInactive": { "$value": "rgba(255, 255, 255, 0.45)", "$type": "color", "$extensions": { "com.figma": { "scopes": ["TEXT_FILL"] } } }
+      },
+      "topbar": {
+        "bg":    { "$value": "#06054B", "$type": "color", "$extensions": { "com.figma": { "scopes": ["FRAME_FILL", "SHAPE_FILL"] } } },
+        "title": { "$value": "#FFFFFF", "$type": "color", "$extensions": { "com.figma": { "scopes": ["TEXT_FILL"] } } },
+        "icon":  { "$value": "#FFFFFF", "$type": "color", "$extensions": { "com.figma": { "scopes": ["SHAPE_FILL"] } } }
+      },
+      "badge": {
+        "bgBrand":     { "$value": "#E8FDF3", "$type": "color", "$extensions": { "com.figma": { "scopes": ["FRAME_FILL", "SHAPE_FILL"] } } },
+        "textBrand":   { "$value": "#0DA058", "$type": "color", "$extensions": { "com.figma": { "scopes": ["TEXT_FILL", "SHAPE_FILL"] } } },
+        "bgError":     { "$value": "#FFF0EE", "$type": "color", "$extensions": { "com.figma": { "scopes": ["FRAME_FILL", "SHAPE_FILL"] } } },
+        "textError":   { "$value": "#B42318", "$type": "color", "$extensions": { "com.figma": { "scopes": ["TEXT_FILL", "SHAPE_FILL"] } } },
+        "bgWarning":   { "$value": "#FFFAEB", "$type": "color", "$extensions": { "com.figma": { "scopes": ["FRAME_FILL", "SHAPE_FILL"] } } },
+        "textWarning": { "$value": "#B54708", "$type": "color", "$extensions": { "com.figma": { "scopes": ["TEXT_FILL", "SHAPE_FILL"] } } },
+        "bgNeutral":   { "$value": "#E6E6ED", "$type": "color", "$extensions": { "com.figma": { "scopes": ["FRAME_FILL", "SHAPE_FILL"] } } },
+        "textNeutral": { "$value": "#515081", "$type": "color", "$extensions": { "com.figma": { "scopes": ["TEXT_FILL", "SHAPE_FILL"] } } }
+      },
+      "hero": {
+        "bg":       { "$value": "#06054B", "$type": "color", "$extensions": { "com.figma": { "scopes": ["FRAME_FILL", "SHAPE_FILL"] } } },
+        "title":    { "$value": "#FFFFFF", "$type": "color", "$extensions": { "com.figma": { "scopes": ["TEXT_FILL"] } } },
+        "subtitle": { "$value": "rgba(255, 255, 255, 0.70)", "$type": "color", "$extensions": { "com.figma": { "scopes": ["TEXT_FILL"] } } }
+      }
+    }
+  },
+
+  "spacing": {
+    "primitives": {
+      "1":  { "$value": "4px",  "$type": "dimension", "$description": "Micro gaps" },
+      "2":  { "$value": "8px",  "$type": "dimension", "$description": "Tight padding" },
+      "3":  { "$value": "12px", "$type": "dimension" },
+      "4":  { "$value": "16px", "$type": "dimension", "$description": "Standard padding" },
+      "5":  { "$value": "20px", "$type": "dimension" },
+      "6":  { "$value": "24px", "$type": "dimension", "$description": "Section gap" },
+      "8":  { "$value": "32px", "$type": "dimension" },
+      "10": { "$value": "40px", "$type": "dimension" },
+      "12": { "$value": "48px", "$type": "dimension" },
+      "16": { "$value": "64px", "$type": "dimension", "$description": "Bottom nav clearance" }
+    },
+    "component": {
+      "buttonPaddingXL": { "$value": "28px", "$type": "dimension" },
+      "buttonPaddingLG": { "$value": "24px", "$type": "dimension" },
+      "buttonPaddingMD": { "$value": "20px", "$type": "dimension" },
+      "buttonPaddingSM": { "$value": "16px", "$type": "dimension" },
+      "buttonPaddingXS": { "$value": "12px", "$type": "dimension" },
+      "cardPadding":     { "$value": "16px", "$type": "dimension" },
+      "inputPaddingH":   { "$value": "16px", "$type": "dimension" },
+      "badgePaddingH":   { "$value": "8px",  "$type": "dimension" },
+      "pageMarginX":     { "$value": "16px", "$type": "dimension", "$description": "Horizontal page margin" }
+    }
+  },
+
+  "radius": {
+    "primitives": {
+      "none": { "$value": "0px",    "$type": "dimension" },
+      "xs":   { "$value": "4px",    "$type": "dimension" },
+      "sm":   { "$value": "8px",    "$type": "dimension" },
+      "md":   { "$value": "12px",   "$type": "dimension" },
+      "lg":   { "$value": "16px",   "$type": "dimension" },
+      "xl":   { "$value": "20px",   "$type": "dimension" },
+      "2xl":  { "$value": "28px",   "$type": "dimension" },
+      "full": { "$value": "9999px", "$type": "dimension" }
+    },
+    "component": {
+      "button":    { "$value": "16px",   "$type": "dimension", "$description": "Square-rounded — never pill" },
+      "card":      { "$value": "16px",   "$type": "dimension" },
+      "input":     { "$value": "12px",   "$type": "dimension" },
+      "badge":     { "$value": "8px",    "$type": "dimension" },
+      "searchBar": { "$value": "9999px", "$type": "dimension" },
+      "sheet":     { "$value": "28px",   "$type": "dimension", "$description": "Bottom sheet top corners" }
+    }
+  },
+
+  "size": {
+    "button": {
+      "heightXL": { "$value": "56px", "$type": "dimension" },
+      "heightLG": { "$value": "52px", "$type": "dimension" },
+      "heightMD": { "$value": "44px", "$type": "dimension" },
+      "heightSM": { "$value": "36px", "$type": "dimension" },
+      "heightXS": { "$value": "28px", "$type": "dimension" }
+    },
+    "input":     { "height": { "$value": "52px", "$type": "dimension" } },
+    "searchBar": { "height": { "$value": "48px", "$type": "dimension" } },
+    "badge":     { "height": { "$value": "22px", "$type": "dimension" } },
+    "nav":       { "height": { "$value": "64px", "$type": "dimension" } },
+    "topbar":    { "height": { "$value": "56px", "$type": "dimension" } },
+    "icon": {
+      "sm": { "$value": "16px", "$type": "dimension" },
+      "md": { "$value": "20px", "$type": "dimension" },
+      "lg": { "$value": "24px", "$type": "dimension" },
+      "xl": { "$value": "32px", "$type": "dimension" }
+    }
+  },
+
+  "typography": {
+    "fontFamily": {
+      "brand": { "$value": "Plus Jakarta Sans", "$type": "string", "$description": "Use this string value when setting font family on text styles" }
+    },
+    "fontWeight": {
+      "regular":  { "$value": 400, "$type": "number" },
+      "medium":   { "$value": 500, "$type": "number" },
+      "semibold": { "$value": 600, "$type": "number" },
+      "bold":     { "$value": 700, "$type": "number" }
+    },
+    "fontSize": {
+      "11": { "$value": "11px", "$type": "dimension", "$description": "overline" },
+      "12": { "$value": "12px", "$type": "dimension", "$description": "labelSM / badge" },
+      "13": { "$value": "13px", "$type": "dimension", "$description": "labelMD / bodySM" },
+      "14": { "$value": "14px", "$type": "dimension", "$description": "bodyMD / labelLG" },
+      "16": { "$value": "16px", "$type": "dimension", "$description": "bodyLG / headingSM" },
+      "18": { "$value": "18px", "$type": "dimension", "$description": "headingMD" },
+      "20": { "$value": "20px", "$type": "dimension", "$description": "headingLG" },
+      "24": { "$value": "24px", "$type": "dimension", "$description": "headingXL" },
+      "32": { "$value": "32px", "$type": "dimension", "$description": "display" }
+    },
+    "lineHeight": {
+      "16": { "$value": "16px", "$type": "dimension" },
+      "18": { "$value": "18px", "$type": "dimension" },
+      "20": { "$value": "20px", "$type": "dimension" },
+      "22": { "$value": "22px", "$type": "dimension" },
+      "24": { "$value": "24px", "$type": "dimension" },
+      "26": { "$value": "26px", "$type": "dimension" },
+      "28": { "$value": "28px", "$type": "dimension" },
+      "32": { "$value": "32px", "$type": "dimension" },
+      "40": { "$value": "40px", "$type": "dimension" }
+    }
+  },
+
+  "shadow": {
+    "card":     { "$value": "0 2px 8px rgba(6, 5, 75, 0.06)",   "$type": "string", "$description": "Card elevation — copy CSS value into Figma drop shadow effect" },
+    "sm":       { "$value": "0 1px 3px rgba(6, 5, 75, 0.08)",   "$type": "string" },
+    "md":       { "$value": "0 4px 12px rgba(6, 5, 75, 0.10)",  "$type": "string" },
+    "lg":       { "$value": "0 8px 24px rgba(6, 5, 75, 0.12)",  "$type": "string", "$description": "Bottom sheet, sticky bar" },
+    "xl":       { "$value": "0 16px 40px rgba(6, 5, 75, 0.16)", "$type": "string", "$description": "Modals, overlays" },
+    "navUp":    { "$value": "0 -4px 16px rgba(6, 5, 75, 0.10)", "$type": "string", "$description": "Upward lift under bottom nav" },
+    "ctaGreen": { "$value": "0 4px 12px rgba(25, 224, 133, 0.30)", "$type": "string", "$description": "Green glow under primary CTA" }
+  },
+
+  "effect": {
+    "blur": {
+      "nav":   { "$value": "24px", "$type": "dimension", "$description": "Background blur for glass bottom nav" },
+      "modal": { "$value": "16px", "$type": "dimension", "$description": "Background blur for modals" },
+      "subtle":{ "$value": "8px",  "$type": "dimension" }
+    },
+    "opacity": {
+      "disabled": { "$value": 0.4, "$type": "number" },
+      "pressed":  { "$value": 0.8, "$type": "number" },
+      "loading":  { "$value": 0.7, "$type": "number" }
+    }
+  }
+}

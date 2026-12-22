@@ -1,0 +1,3391 @@
+{
+ "v": 1,
+ "example": false,
+ "id": "ezyomvp1",
+ "name": "Ezyo MVP",
+ "desc": "Neighbourhood shops list their catalogue; customers order in a mobile web app; shops deliver and get paid cash or UPI at the door. Pilot: 10 shops, 100 customers, launch Wed 30 Dec 2026.",
+ "f": {
+  "frame_problem": "For neighbourhood shops and home businesses (meat shops, grocers, home kitchens) and their regular customers, who today take and place orders by phone and lose orders when the line is busy, Ezyo will let each shop publish its catalogue and receive, adjust and track orders in one mobile web app, unlike phone calls and WhatsApp lists that leave no record and no confirmation.",
+  "frame_users": "- Customer: lives in the pilot neighbourhood; orders 1 to 3 times a week on an Android phone (some iPhones); low tolerance for sign-up friction; logs in with mobile OTP.\n- Shop owner: runs one shop; uses a shared Android phone at the counter; needs to hear new orders, accept or adjust them in seconds, and set hours, radius, fees and payment methods.\n- Staff: works the counter or the catalogue; acts only within the permissions the owner ticks (presets: Order handler, Catalogue manager, Manager).\n- Super Admin (Ezyo team): onboards shops and owners, runs shop categories, size templates, timeouts and offline subscriptions, and watches all orders during the pilot.",
+  "frame_goals": "- 10 shops live with real catalogues and prices on launch day (baseline 0, target 10, by Wed 30 Dec 2026).\n- 100 customers signed in, and at least 50 place one order in the first 2 weeks (baseline 0, target 50 ordering, by 13 Jan 2027).\n- Shops answer every order within 10 minutes; no order is lost (hard auto-cancel at 15 minutes).\n- A written edge-case log that becomes the V1 backlog.",
+  "frame_scope": "Admin-owned shop categories; seller-built catalogue tree up to 5 levels with rules R1 to R9; variant modes none, size (templates + custom) and weight (steps, ±10% actual weight); Manage Products (edit, hide, out of stock, move, duplicate, delete, reorder); customer shop list filtered by radius and opening hours, search and Recently ordered; order loop with manual accept, reject with reason, remove items with customer confirmation, 15 and 10 minute auto-cancel, staff cancel with reason, customer cancel while New; delivery settings (hours, radius, minimum order, flat fee, free-delivery threshold, Cash/UPI); staff presets with tick boxes; Firebase web push plus in-app sound; full activity log; owner and Super Admin dashboards; offline subscriptions with a 3-day grace period.",
+  "frame_nongoals": "In-app payments, refunds and settlements; delivery partners, delivery slots and pincode areas; native apps (PWA only); microservices (V1); loud repeating alarm and SMS/WhatsApp fallback; size × colour, size charts and stock count screens; businesses with several branches and ownership transfer; free-text chat; activity log export; CSV catalogue import.",
+  "req_journeys": "1. Customer: open shop link (?shop=code) → OTP login → add address with map pin → see open shops in radius → browse tree or search → add count/size/weight items → checkout (min order, fee, payment method) → order New → push on every status → Delivered.\n2. Seller: push + sound on new order → open order → accept (adjust weight ±10%) or reject with reason, or remove unavailable items → Preparing → Out for delivery → Delivered with Cash/UPI recorded.\n3. Changed order: seller removes items → customer sees diff, new total and 10-minute countdown → Confirm (Accepted) or Cancel.\n4. Catalogue: owner adds item → \"Mark as category?\" → category or product with variant mode → manage tree.\n5. Onboarding: Super Admin creates shop, category, map pin and owner phone → owner logs in with OTP → sets hours, radius, fees, payment, staff → builds catalogue → shop live once catalogue in and subscription active.",
+  "req_admin": "Super Admin screens for shops and owners, shop categories, admin size templates, timeout settings and subscription confirmation; Super Admin dashboard (shops with subscription status, payments to confirm, today's orders, orders waiting over 5 minutes); full activity log for all shops; owner dashboard (today and week orders, delivered value, average accept time, cancellations and rejections with reasons); owner activity log for their shop.",
+  "cons_budget": "Free tiers where possible: Supabase, Vercel, Sentry and PostHog free; Firebase Blaze plan only if OTP volume needs it (pay-as-you-go, about ₹0 to a few hundred rupees a month at pilot volume).",
+  "cons_timeline": "Build Tue 22 to Mon 28 Dec 2026 (6 working days, Sun 27 off), test with real shops Tue 29 Dec, launch Wed 30 Dec. Daily deploy to the live Vercel URL.",
+  "cons_team": "abdul (lead: setup, data, testing, sole PR approver); Arbaz, Dev A (database, permissions, seller side, catalogue); Abdus Samad, Dev B (login, customer side, admin screens); field member (shop visits, catalogue entry, training). Developers work 12 hours a day, Sundays off.",
+  "cons_tech": "Next.js (App Router) + TypeScript, Tailwind + shadcn/ui with Ezyo design tokens (Plus Jakarta Sans, #19E085, #06054B, 390px mobile-first), Supabase (Postgres, RLS, Storage, Realtime, cron) in Mumbai, Firebase Phone Auth and web push, OpenStreetMap, Vercel, Sentry, PostHog. No existing code.",
+  "cons_compliance": "India DPDP Act 2023 for customer phone numbers and addresses; data hosted in Mumbai. No payments pass through the app, so no PCI DSS. Firebase OTP avoids DLT registration.",
+  "cap_tenx": "At 10x (100 shops, 1,000 customers, ~500 orders a day) Postgres and Vercel are still idle. What breaks first: push reliability on shop phones (missed orders) and manual Super Admin follow-up of orders waiting over 5 minutes. Next: the loud alarm, then SMS/WhatsApp fallback, then a dedicated ops view.",
+  "hld_style": "Modular monolith: one Next.js app (App Router, TypeScript) with route groups / (customer), /shop (seller) and /admin, on Vercel, backed by Supabase (Mumbai). Row-level security does most authorisation. Chosen so two developers ship in 6 days; V1 splits into services once the pilot shows where load and edge cases are.",
+  "hld_flows": "Order placed: customer page -> server action validates hours, radius, minimum and steps -> inserts order (New, accept_deadline = now + 15 min) with snapshots -> Firebase push to owner and staff with alerts on -> Realtime refreshes the seller screen, which plays a sound.\nSeller acts: accept / reject with reason / remove items (Awaiting customer, confirm_deadline = now + 10 min). Each change writes order_event + activity_log and pushes the customer.\nTimeout: pg_cron every minute cancels expired New and Awaiting orders and pushes both sides.",
+  "hld_spof": "Firebase OTP: nobody can log in -> test on Jio, Airtel, Vi on day 2; Blaze plan; admin test number.\nPush to shop phone: shop misses an order -> sound while screen open, Super Admin flags orders over 5 min and phones the shop, 15-min auto-cancel.\nSupabase project: app down -> managed service, daily backups.\nTimeout job: orders wait forever -> oldest-New-order age on the Super Admin dashboard.",
+  "data_partition": "No sharding at pilot scale. Indexes: catalog_node(shop_id, parent_id, sort_order); trigram on catalog_node(name); order(shop_id, status, created_at); order(status, accept_deadline); order(status, confirm_deadline); order(customer_id, shop_id, created_at); shop(lat, lng).",
+  "data_consistency": "Strong consistency everywhere (one Postgres primary). Every order state change runs in one transaction with its order_event and activity_log rows. Push and Realtime are best-effort after commit; a failed push never blocks a state change.",
+  "data_caching": "No cache layer in the MVP; Next.js caches static assets only. Images in Supabase Storage via its CDN. Supabase daily backups. SQL migrations in the repo, applied in order with the Supabase CLI. Activity log kept for the whole pilot, no export.",
+  "lld_errors": "Rule violations return 422 with the spec's seller-facing message (R1-R9). Missing permission returns 403; RLS returns no rows, never another shop's data. Checkout uses an idempotency key so a double tap makes one order. Push sends retry twice with backoff. Timeouts are enforced by the database job, not the client.",
+  "scale_scaling": "Pilot load (under 1 order a minute) needs no scaling. Vercel scales the app automatically; Supabase can move up a compute tier. Next bottleneck after 100 shops: Realtime connections and push fan-out.",
+  "scale_dr": "RPO 24 hours (Supabase daily backups), RTO 4 hours (restore to a new project, repoint Vercel env vars). During the pilot, orders can fall back to phone calls.",
+  "sec_authn": "Mobile OTP via Firebase Phone Auth; Supabase accepts the Firebase JWT (third-party auth); no passwords. Roles: Super Admin, owner (every permission for their shop), staff (preset Order handler / Catalogue manager / Manager plus tick boxes), customer. RLS on every table checks is_super_admin, shop.owner_user_id and staff_member.permissions; server actions re-check and return 403.",
+  "sec_dataclass": "Public: shop names, catalogues, prices. Personal: customer phone, name, addresses (shown to a shop only for its own orders; Super Admin sees all). Internal: activity log, subscriptions. Secret: Supabase service key, Firebase admin key. All in Supabase Mumbai, encrypted at rest and TLS in transit. India DPDP Act 2023.",
+  "sec_secrets": "Secrets only in Vercel environment variables, never in the client or the repo. Activity log triggers record who, what, before, after, shop and time for every change. Abuse: Firebase OTP rate limits, Supabase auth rate limits, checkout idempotency key.",
+  "obs_metrics": "Business: orders per shop per day, accept time (p50, p90), auto-cancels, rejections by reason, sign-in -> first order -> repeat order funnel (PostHog). System: Vercel function errors and latency, Supabase CPU and connections, push send failures.",
+  "obs_logs": "Sentry for front-end and server errors with user and shop tags. order_event gives each order's full timeline. activity_log for every change.",
+  "obs_dashboards": "Super Admin dashboard: shops with subscription status, payments to confirm, today's orders, orders waiting over 5 minutes (highlighted). Owner dashboard: today and week orders, delivered value, average accept time, cancellations and rejections with reasons. Sentry alert on new error types to abdul.",
+  "obs_costplan": "Pilot month: Supabase, Vercel, Sentry and PostHog on free tiers; Firebase Blaze pay-as-you-go for OTP (about a few hundred rupees). Target under Rs 2,000 a month. Budget alert on Firebase billing.",
+  "deploy_envs": "Preview: a Vercel preview URL per pull request (against the shared dev Supabase project). Production: Vercel production + Supabase Mumbai, deployed on merge to main.",
+  "deploy_cicd": "GitHub -> Vercel: build and type check on every PR, preview deploy, abdul approves, merge to main deploys production. SQL migrations applied with the Supabase CLI before the deploy that needs them.",
+  "deploy_release": "Ship daily. Roll back by promoting the previous Vercel deployment (under a minute). Migrations are additive only during the pilot, so rollback never needs a down migration. Cut order if a day slips: custom size templates, Duplicate, drag to reorder, Recently ordered, then subscriptions.",
+  "deploy_runbooks": "Order stuck over 5 minutes: phone the shop, then cancel from Super Admin if needed. OTP failing: check Firebase quota and Blaze billing, use the admin test number. Push failing on a phone: re-allow notifications, reinstall the home-screen app. abdul is on call during opening hours at launch.",
+  "deploy_migration": "Go/no-go Tue 29 Dec: every shop completed two real orders (one removed item, one weighed line); push works on each shop phone. Launch Wed 30 Dec: shops share ?shop= links with the first 30 customers, then the rest over 3 days; watch the Super Admin dashboard; start the edge-case log.",
+  "team_start": "Tue 22 Dec 2026",
+  "team_launch": "Wed 30 Dec 2026 (test day Tue 29 Dec)",
+  "team_repo": "AbdulMuqtadir916/ezyo-mvp (public for now; abdul will make it private later)",
+  "team_slack": "GitHub activity in #ezyo-mvp; daily summary in #daily-action-items at 8:00 AM IST",
+  "team_review": "abdul (@AbdulMuqtadir916) approves every pull request",
+  "ui_principles": "From the Ezyo Design System: WhatsApp-level simplicity, ordering in under 30 seconds. Test for every decision: does this help users order faster and easier?\nFont: Plus Jakarta Sans (400, 500, 600, 700). Primary green #19E085 for actions; navy #06054B as the app background. Cards are translucent white on navy, not grey.",
+  "ui_layout": "Base screen 390px wide, 16px side padding, 8px grid (4px steps).\nSpacing: 4, 8, 12, 16, 20, 24, 32, 40, 48, 64.\nBars: top 56px, bottom nav 64px plus 34px iPhone safe area.\nRadius: chips 8, inputs 12, buttons and cards 16, large cards 20, bottom sheets 28, search bar and status pills full.\nElevation: shadow.sm, md, lg, xl in navy tints; cards on navy use a 1px border instead of a shadow.\nIcons: 16, 20, 24 (navigation), 32px.",
+  "ui_a11y": "Contrast checked against the design system values (target 4.5:1 for normal text).\nGood: white on navy 18.6, green on navy 10.7, navy on green 10.7, secondary text 8.0.\n\nColour fixes approved by abdul on 22 Dec 2026. They win over the original design system file:\n1. Item card price: white (16.6), not navy.\n2. Default icons: white. Toast: surface.solid background with a border.surface border and white text (16.3).\n3. Cart badge: navy text on green (10.7), not white.\n4. Open badge text: color.primary.800 (4.6). Closed badge text: color.neutral.600 (6.1). Placeholder text: 55% white (5.5).\n5. Card and cart dividers: border.surface.\n6. The 28px button is only for dense admin tables, because it is small for touch.\n\nStill below target: timestamps use text.tertiary, 40% white (3.6).\n\nScreens marked \"Build from components\" have no mock-up. Developers build them from the components and tokens in this step (approved by abdul on 22 Dec 2026).",
+  "ui_code": "Source files: design-system.md and ezyo-variables.json. Samad turns the variables file into CSS variables and the Tailwind theme in the app shell task (M1) and applies the approved colour fixes there. Every component uses tokens, never raw hex values.",
+  "agents_read": "Read only what your task needs, in this order:\n\n1. The GitHub issue you were given: its \"Done when\" list is the target.\n2. `docs/source/developer-spec-catalogue-orders.md` and `docs/source/EZYO_MVP_PLAN.md`: they decide catalogue, variants, orders, delivery and staff permissions.\n3. The design document linked in the issue: `docs/04-data-model.md` for tables, `docs/05-api-and-flows.md` for endpoints and order states, `docs/06-security.md` for access rules.\n4. `docs/09-design-system.md` for any screen. Its approved colour fixes win over `docs/source/design-system.md`.\n5. `docs/decisions/` for why something was chosen. Do not reverse a decision in code.\n\nIf two documents disagree and the lines above do not settle it, stop and ask the person you work for.",
+  "agents_cmds": "- One Next.js app (App Router, TypeScript): `/` customer, `/shop` seller, `/admin` Super Admin.\n- Tailwind and shadcn/ui, themed with the Ezyo tokens.\n- Supabase in Mumbai: Postgres, row-level security, Realtime, Storage, pg_cron.\n- Firebase: phone OTP login and web push. OpenStreetMap for pins. Sentry and PostHog. Hosted on Vercel.\n\nCommands: the app does not exist yet. The pull request that closes issue #7 (app shell) must replace this paragraph with the exact install, run, type check, lint and test commands. Until then, do not guess them.",
+  "agents_rules": "**Data and money**\n- Every id is a UUID. Money is an integer in paise, never a decimal.\n- The server works out every price, fee and total from the database. Never trust an amount sent by the browser.\n- Order lines keep a copy of the item name and price from the moment of ordering.\n- Placing an order needs an idempotency key, so a double tap makes one order.\n\n**Access**\n- Every table has row-level security, added in the same migration that creates the table.\n- Server code checks the permission again and returns 403 when it is missing. Hiding a button is not a permission check.\n- A shop sees only its own orders, and only the customers who ordered from it.\n\n**Catalogue and orders**\n- Rules R1 to R9 are enforced on the server and return the error messages from the spec.\n- Orders move only along the states in `docs/05-api-and-flows.md`. Each change writes its `order_event` row in the same transaction.\n- Timeouts come from `app_setting` (15 and 10 minutes) and are enforced by the database job, not the browser.\n- Actual weight stays within 10% above or below the ordered weight.\n- A failed push never undoes or blocks an order change.\n\n**Screens**\n- Design for a 390px wide phone first. Use the design tokens, never raw colour values.\n- Screens marked \"Build from components\" have no mock-up: build them from the components listed in `docs/09-design-system.md`. Do not invent new colours, fonts or component styles.\n- Every screen has loading, empty and error states.",
+  "agents_never": "**Never**\n- Push to `main`, force-push, or merge or approve a pull request. abdul reviews every one.\n- Put a key, password or token in code, a commit, an issue or a prompt. Secrets live only in Vercel environment variables. The Supabase service key and Firebase admin key never reach the browser.\n- Run commands against the production database, or use real customer phone numbers and addresses as test data.\n- Edit a migration that has already been applied. Add a new one.\n- Turn off row-level security, a type check or a test to make something pass.\n- Build anything on the \"Out of scope for MVP\" list in `docs/source/EZYO_MVP_PLAN.md`.\n\n**Ask the person you work for first**\n- Adding a new package or outside service.\n- Changing a table, an API or an order state that the docs already define.\n- Changing files in an area someone else owns (see the table below), unless your issue covers it.\n- Deleting data or files you did not create.",
+  "agents_task": "1. Take one issue at a time. Read it, then say your plan in a few lines before writing code.\n2. Create a branch from the latest `main`: `<type>/<issue-number>-<short-slug>`, for example `feat/10-tree-api`.\n3. Keep the change to that issue. Note other problems you find; do not fix them in the same branch.\n4. Write tests for server rules: permissions, R1 to R9, totals and order states.\n5. Run the checks and report real results. If something fails or was not tested, say so.\n6. Show the person the diff. They read it before the pull request opens, and they own the code.\n7. Open the pull request with `Closes #<issue-number>`, what changed, how it was tested and anything left undone.\n\nA task is done when every \"Done when\" box in the issue is true, the checks pass, and the screen has been tried at 390px.\n\nIf the docs change because of your work, update them in the same pull request."
+ },
+ "t": {
+  "stake": [
+   {
+    "id": "6owb0vu",
+    "who": "abdul",
+    "role": "Lead, product owner",
+    "raci": "A",
+    "concern": "Launch on 30 Dec with 10 live shops"
+   },
+   {
+    "id": "6sxb6zp",
+    "who": "Arbaz (Dev A)",
+    "role": "Database, permissions, seller side, catalogue",
+    "raci": "R",
+    "concern": "Server-side rules and RLS correct"
+   },
+   {
+    "id": "5964utc",
+    "who": "Samad (Dev B)",
+    "role": "Login, customer side, admin screens",
+    "raci": "R",
+    "concern": "OTP and push work on real phones"
+   },
+   {
+    "id": "xm4egt3",
+    "who": "Field member",
+    "role": "Shop visits, catalogue entry, owner training",
+    "raci": "R",
+    "concern": "Shops ready and trained before launch"
+   },
+   {
+    "id": "97udcqv",
+    "who": "Shop owners (10)",
+    "role": "Pilot sellers",
+    "raci": "C",
+    "concern": "Never miss an order; simple catalogue entry"
+   },
+   {
+    "id": "i1j8m8q",
+    "who": "Pilot customers (100)",
+    "role": "Buyers",
+    "raci": "I",
+    "concern": "Fast ordering, clear changed-order confirmation"
+   }
+  ],
+  "fr": [
+   {
+    "id": "FR1",
+    "story": "As anyone, I log in with my mobile number and an OTP",
+    "pri": "Must",
+    "acc": "Firebase OTP accepted by Supabase; works on Jio, Airtel and Vi; session lasts weeks"
+   },
+   {
+    "id": "FR2",
+    "story": "As an owner, I build a catalogue tree with \"Mark as category?\"",
+    "pri": "Must",
+    "acc": "API refuses R1 to R9 violations (mixed children, depth 6, delete non-empty category)"
+   },
+   {
+    "id": "FR3",
+    "story": "As an owner, I sell by count, size or weight",
+    "pri": "Must",
+    "acc": "Size price grid with \"same price for all\"; custom size list reusable; weight lines refuse off-step or out-of-range amounts"
+   },
+   {
+    "id": "FR4",
+    "story": "As an owner, I manage products (hide, out of stock, move, duplicate, reorder)",
+    "pri": "Must",
+    "acc": "Hide removes subtree from customer APIs; Move lists only valid targets incl. subtree depth"
+   },
+   {
+    "id": "FR5",
+    "story": "As a customer, I see only open shops within the delivery radius",
+    "pri": "Must",
+    "acc": "Straight-line distance from map pins; checkout blocked when closed, outside radius or below minimum"
+   },
+   {
+    "id": "FR6",
+    "story": "As a customer, I search a shop and reorder recent items",
+    "pri": "Should",
+    "acc": "Search and Recently ordered on every shop page"
+   },
+   {
+    "id": "FR7",
+    "story": "As a seller, I accept, reject with reason, or remove unavailable items",
+    "pri": "Must",
+    "acc": "Reject without reason refused; removal moves order to Awaiting confirmation with recalculated totals"
+   },
+   {
+    "id": "FR8",
+    "story": "As a customer, I confirm or cancel a changed order",
+    "pri": "Must",
+    "acc": "Diff, new total, countdown; no answer in 10 min → Cancelled and seller notified"
+   },
+   {
+    "id": "FR9",
+    "story": "As the system, I auto-cancel orders the seller ignores",
+    "pri": "Must",
+    "acc": "New order cancelled at order_accept_timeout_min (15)"
+   },
+   {
+    "id": "FR10",
+    "story": "As a seller, I adjust weighed lines within ±10%",
+    "pri": "Must",
+    "acc": "Outside ±10% refused; totals recalculate; customer sees new amount"
+   },
+   {
+    "id": "FR11",
+    "story": "As a seller, I move the order to Delivered and record payment",
+    "pri": "Must",
+    "acc": "Delivered requires Cash or UPI recorded"
+   },
+   {
+    "id": "FR12",
+    "story": "As staff, I cancel an accepted order with a reason; as a customer, I cancel only while New",
+    "pri": "Must",
+    "acc": "Reason required; customer cancel refused after New"
+   },
+   {
+    "id": "FR13",
+    "story": "As an owner, I add staff with presets and tick boxes",
+    "pri": "Must",
+    "acc": "Staff without a permission get 403; alerts go only to owner and staff with alerts on"
+   },
+   {
+    "id": "FR14",
+    "story": "As sellers and customers, we get push notifications",
+    "pri": "Must",
+    "acc": "Firebase web push for new order, confirm/decline, auto-cancel and every status change; sound while orders screen open"
+   },
+   {
+    "id": "FR15",
+    "story": "As an owner and Super Admin, I view the activity log",
+    "pri": "Should",
+    "acc": "Every change logged with who, what, before, after, shop, time; staff cannot view"
+   },
+   {
+    "id": "FR16",
+    "story": "As Super Admin, I manage offline subscriptions",
+    "pri": "Could",
+    "acc": "Owner taps \"Paid, notify Ezyo\"; confirm adds a month; reminders 5 days before and on lapse; hidden after 3-day grace"
+   },
+   {
+    "id": "FR17",
+    "story": "As owner and Super Admin, I see dashboards",
+    "pri": "Should",
+    "acc": "Metrics listed under admin needs"
+   }
+  ],
+  "nfr": [
+   {
+    "id": "0mqcvua",
+    "attr": "Availability",
+    "scn": "A customer places an order during opening hours",
+    "target": "Order loop works 99.5% of pilot hours",
+    "pri": "High"
+   },
+   {
+    "id": "aji80uj",
+    "attr": "Performance",
+    "scn": "Seller receives a new order",
+    "target": "Push arrives within 10 seconds; shop list loads in under 2 s on 4G",
+    "pri": "High"
+   },
+   {
+    "id": "xz9qkoo",
+    "attr": "Security",
+    "scn": "Staff member or customer edits an id in a URL",
+    "target": "RLS denies access to other shops' data; 403 on missing permission",
+    "pri": "High"
+   },
+   {
+    "id": "fkgpgyc",
+    "attr": "Usability",
+    "scn": "Owner on a 390px Android phone",
+    "target": "Accept an order in 2 taps; catalogue item added in under 1 minute",
+    "pri": "High"
+   },
+   {
+    "id": "8trbv19",
+    "attr": "Durability",
+    "scn": "Order placed",
+    "target": "No order lost; name and price snapshot on every line",
+    "pri": "High"
+   },
+   {
+    "id": "ap4s6kr",
+    "attr": "Observability",
+    "scn": "Something breaks in production",
+    "target": "Errors in Sentry, events in PostHog, full activity log",
+    "pri": "Medium"
+   },
+   {
+    "id": "yz5i2ze",
+    "attr": "Cost",
+    "scn": "Pilot month",
+    "target": "Under ₹2,000 a month on free tiers plus OTP",
+    "pri": "Medium"
+   },
+   {
+    "id": "dbkc9h8",
+    "attr": "Privacy",
+    "scn": "Customer phone and address stored",
+    "target": "Visible only to the shop they ordered from and Super Admin; data in Mumbai region (DPDP)",
+    "pri": "Medium"
+   },
+   {
+    "id": "08yjqe0",
+    "attr": "Scalability",
+    "scn": "Pilot load",
+    "target": "10 shops, 100 customers, under 1 order a minute; no tuning needed",
+    "pri": "Low"
+   }
+  ],
+  "assume": [
+   {
+    "id": "ju580h0",
+    "a": "10 shops will sign up before launch",
+    "wrong": "Launch with empty shops",
+    "how": "Field member signs 12 shops; track daily",
+    "st": "Open"
+   },
+   {
+    "id": "9f8mglh",
+    "a": "Firebase OTP arrives on Jio, Airtel and Vi",
+    "wrong": "Nobody can log in",
+    "how": "Test on Day 2 on all three networks",
+    "st": "Open"
+   },
+   {
+    "id": "ei8v9g1",
+    "a": "Shop phones get web push reliably",
+    "wrong": "Missed orders",
+    "how": "Test on a real shop Android phone and an iPhone with app on home screen (Sat 26 Dec)",
+    "st": "Open"
+   },
+   {
+    "id": "vve049n",
+    "a": "Owners can enter their own catalogue in the app",
+    "wrong": "Catalogues not ready",
+    "how": "Field member helps during training; cap at top 30 to 50 items",
+    "st": "Open"
+   },
+   {
+    "id": "8iz8ara",
+    "a": "Two developers fit 16 to 18 dev-days into 6 days",
+    "wrong": "Slip past 30 Dec",
+    "how": "Daily deploy; cut order agreed in advance",
+    "st": "Open"
+   }
+  ],
+  "risks": [
+   {
+    "id": "1nbowf2",
+    "r": "Shop misses a new order (phone locked, tab closed)",
+    "l": "High",
+    "i": "High",
+    "m": "Push + sound; Super Admin flags orders over 5 minutes and phones the shop; 15-min auto-cancel",
+    "o": "abdul"
+   },
+   {
+    "id": "ddoh7c2",
+    "r": "OTP not delivered or Firebase limits hit",
+    "l": "Medium",
+    "i": "High",
+    "m": "Test early; enable Blaze; admin test number as last resort",
+    "o": "Samad (Dev B)"
+   },
+   {
+    "id": "es20wiw",
+    "r": "Weighed items differ from cart amount",
+    "l": "High",
+    "i": "Medium",
+    "m": "Checkout shows estimate; seller sets actual weight within ±10%",
+    "o": "Arbaz (Dev A)"
+   },
+   {
+    "id": "pl2dnph",
+    "r": "Catalogues not ready by launch",
+    "l": "Medium",
+    "i": "High",
+    "m": "Collect from Day 1; top 30 items per shop",
+    "o": "Field member"
+   },
+   {
+    "id": "i22t8ud",
+    "r": "Fatigue bugs late in the build",
+    "l": "High",
+    "i": "Medium",
+    "m": "Fixed test day; cut order: custom size templates, Duplicate, reorder, Recently ordered, then subscriptions",
+    "o": "abdul"
+   },
+   {
+    "id": "5m64nnu",
+    "r": "Shop runs out of an item after the order",
+    "l": "Medium",
+    "i": "Medium",
+    "m": "Remove item → customer confirms; \"also mark out of stock\" ticked by default",
+    "o": "Arbaz (Dev A)"
+   }
+  ],
+  "cost": [
+   {
+    "id": "xrx22pj",
+    "item": "Firebase Phone Auth OTP (Blaze)",
+    "units": 20,
+    "unit": 0.01,
+    "note": "Approximate; most logins reuse a session for weeks"
+   },
+   {
+    "id": "3vblq24",
+    "item": "Firebase Cloud Messaging push",
+    "units": 300,
+    "unit": 0,
+    "note": "Free"
+   },
+   {
+    "id": "g2whgox",
+    "item": "Supabase (Postgres, Storage, Realtime)",
+    "units": 1,
+    "unit": 0,
+    "note": "Free tier at pilot scale"
+   },
+   {
+    "id": "0szen7s",
+    "item": "Vercel hosting",
+    "units": 1,
+    "unit": 0,
+    "note": "Hobby or Pro; Pro is about $20/month if needed"
+   },
+   {
+    "id": "o4x17w5",
+    "item": "Sentry and PostHog",
+    "units": 1,
+    "unit": 0,
+    "note": "Free tiers"
+   }
+  ],
+  "bc": [
+   {
+    "id": "4opj3jr",
+    "ctx": "Identity",
+    "resp": "OTP login, profiles, Shopping / My shop switch",
+    "owns": "profiles, customer_address",
+    "ev": "UserSignedIn"
+   },
+   {
+    "id": "1ywyvnx",
+    "ctx": "Shops",
+    "resp": "Shop setup, delivery settings, staff, subscriptions",
+    "owns": "shop, staff_member, subscription",
+    "ev": "ShopWentLive, SubscriptionLapsed"
+   },
+   {
+    "id": "bc5ai0v",
+    "ctx": "Catalogue",
+    "resp": "Tree, variants, size templates, stock",
+    "owns": "catalog_node, product_details, size_template, size_variant, weight_config",
+    "ev": "ItemHidden, OutOfStock"
+   },
+   {
+    "id": "28ttggq",
+    "ctx": "Ordering",
+    "resp": "Cart, checkout, lifecycle, timeouts",
+    "owns": "order, order_item, order_event",
+    "ev": "OrderStatusChanged"
+   },
+   {
+    "id": "e2mmcry",
+    "ctx": "Platform admin",
+    "resp": "Shop categories, settings, activity log",
+    "owns": "shop_category, app_setting, activity_log",
+    "ev": "SettingChanged"
+   }
+  ],
+  "gloss": [
+   {
+    "id": "wh3o7ta",
+    "term": "Shop Category",
+    "mean": "Top-level type of shop (Grocery, Clothing, Meat). Owned by the platform admin."
+   },
+   {
+    "id": "ca5ub53",
+    "term": "Shop",
+    "mean": "One seller's store; exactly one Shop Category."
+   },
+   {
+    "id": "5terbaz",
+    "term": "Node",
+    "mean": "Any item in a shop's catalogue tree: a category or a product."
+   },
+   {
+    "id": "nb8k9dm",
+    "term": "Category",
+    "mean": "A node that holds other nodes, either all categories or all products (R2)."
+   },
+   {
+    "id": "azdiw4k",
+    "term": "Product",
+    "mean": "A leaf node that can be ordered."
+   },
+   {
+    "id": "fdz7pfr",
+    "term": "Variant mode",
+    "mean": "How a product is bought: none, size or weight."
+   },
+   {
+    "id": "oy2vhu9",
+    "term": "Size Template",
+    "mean": "A reusable list of size labels (S/M/L, 500g/1kg packs)."
+   },
+   {
+    "id": "ybrw95j",
+    "term": "Owner",
+    "mean": "The shop's main account; every permission."
+   },
+   {
+    "id": "d3gg86b",
+    "term": "Staff",
+    "mean": "Accounts the owner adds, with a preset and tick boxes."
+   },
+   {
+    "id": "72f7rjo",
+    "term": "Awaiting customer",
+    "mean": "Order state after the seller removes items; customer confirms within 10 minutes."
+   },
+   {
+    "id": "vghqrfc",
+    "term": "Actual weight",
+    "mean": "Seller-set weight within ±10% of ordered weight."
+   }
+  ],
+  "store": [
+   {
+    "id": "x4alhl0",
+    "data": "All relational data (shops, catalogue, orders, staff, logs)",
+    "store": "Supabase Postgres (Mumbai)",
+    "why": "Joins, transactions, RLS, triggers, pg_cron",
+    "ap": "By shop, by parent node, by order status and deadline",
+    "ret": "Pilot lifetime"
+   },
+   {
+    "id": "hl066bm",
+    "data": "Product and category images, UPI QR",
+    "store": "Supabase Storage",
+    "why": "Cheap blobs with CDN",
+    "ap": "By key",
+    "ret": "Until deleted"
+   },
+   {
+    "id": "pzzigt4",
+    "data": "Push tokens",
+    "store": "Postgres (device table)",
+    "why": "Fan-out to owner and staff with alerts",
+    "ap": "By user",
+    "ret": "Until token invalid"
+   },
+   {
+    "id": "r8jc5hd",
+    "data": "Auth identities",
+    "store": "Firebase Auth",
+    "why": "Phone OTP without DLT",
+    "ap": "By phone",
+    "ret": "Account lifetime"
+   }
+  ],
+  "api": [
+   {
+    "id": "i1pb6db",
+    "m": "POST",
+    "path": "auth/session",
+    "purpose": "Exchange Firebase ID token for a Supabase session",
+    "auth": "Firebase token",
+    "idem": "Yes",
+    "notes": ""
+   },
+   {
+    "id": "jf3405r",
+    "m": "GET",
+    "path": "shops?lat&lng",
+    "purpose": "Open shops within radius",
+    "auth": "Customer",
+    "idem": "n/a",
+    "notes": "Straight-line distance"
+   },
+   {
+    "id": "uti0iqh",
+    "m": "GET",
+    "path": "shops/:id/tree?parent",
+    "purpose": "Children of a node; hidden excluded for customers",
+    "auth": "Any",
+    "idem": "n/a",
+    "notes": ""
+   },
+   {
+    "id": "zs1ybf9",
+    "m": "GET",
+    "path": "shops/:id/search?q",
+    "purpose": "Product search",
+    "auth": "Any",
+    "idem": "n/a",
+    "notes": "Trigram"
+   },
+   {
+    "id": "zlnryjh",
+    "m": "GET",
+    "path": "shops/:id/recent",
+    "purpose": "Recently ordered",
+    "auth": "Customer",
+    "idem": "n/a",
+    "notes": ""
+   },
+   {
+    "id": "6hstb5u",
+    "m": "POST",
+    "path": "nodes",
+    "purpose": "Add category or product (R1-R4)",
+    "auth": "catalogue.edit",
+    "idem": "No",
+    "notes": "422 with spec message"
+   },
+   {
+    "id": "llklvof",
+    "m": "PATCH",
+    "path": "nodes/:id",
+    "purpose": "Edit, hide, stock, convert (R5, R6, R8)",
+    "auth": "catalogue.edit / stock.edit",
+    "idem": "Yes",
+    "notes": ""
+   },
+   {
+    "id": "ik95nay",
+    "m": "POST",
+    "path": "nodes/:id/move",
+    "purpose": "Move to a valid target (R9)",
+    "auth": "catalogue.edit",
+    "idem": "Yes",
+    "notes": "GET move-targets lists valid ones"
+   },
+   {
+    "id": "k8hxedj",
+    "m": "POST",
+    "path": "nodes/:id/duplicate",
+    "purpose": "Copy with variants",
+    "auth": "catalogue.edit",
+    "idem": "No",
+    "notes": "Adds \" (copy)\""
+   },
+   {
+    "id": "s2sm0uw",
+    "m": "DELETE",
+    "path": "nodes/:id",
+    "purpose": "Refused if category has children (R7)",
+    "auth": "catalogue.edit",
+    "idem": "Yes",
+    "notes": "Offer Hide"
+   },
+   {
+    "id": "7if19k3",
+    "m": "POST",
+    "path": "nodes/reorder",
+    "purpose": "Save sort_order within a level",
+    "auth": "catalogue.edit",
+    "idem": "Yes",
+    "notes": ""
+   },
+   {
+    "id": "bzbo5fu",
+    "m": "POST",
+    "path": "size-templates",
+    "purpose": "Add custom size list",
+    "auth": "catalogue.edit",
+    "idem": "No",
+    "notes": "Shop-owned"
+   },
+   {
+    "id": "ggd2ahj",
+    "m": "POST",
+    "path": "orders",
+    "purpose": "Checkout with snapshots",
+    "auth": "Customer",
+    "idem": "Yes",
+    "notes": "Idempotency key; hours, radius, minimum, steps"
+   },
+   {
+    "id": "hogrdhg",
+    "m": "POST",
+    "path": "orders/:id/accept",
+    "purpose": "Accept, optional actual weights ±10%",
+    "auth": "orders.accept",
+    "idem": "Yes",
+    "notes": ""
+   },
+   {
+    "id": "gkj97gh",
+    "m": "POST",
+    "path": "orders/:id/reject",
+    "purpose": "Reject with reason",
+    "auth": "orders.accept",
+    "idem": "Yes",
+    "notes": "Reason required"
+   },
+   {
+    "id": "qwgtvd8",
+    "m": "POST",
+    "path": "orders/:id/remove-items",
+    "purpose": "Remove lines -> Awaiting customer",
+    "auth": "orders.accept",
+    "idem": "Yes",
+    "notes": "Also mark out of stock by default"
+   },
+   {
+    "id": "4byg7gz",
+    "m": "POST",
+    "path": "orders/:id/confirm",
+    "purpose": "Customer confirms or declines changed order",
+    "auth": "Customer (own)",
+    "idem": "Yes",
+    "notes": ""
+   },
+   {
+    "id": "xtq9vd6",
+    "m": "POST",
+    "path": "orders/:id/status",
+    "purpose": "Preparing, Out for delivery, Delivered",
+    "auth": "orders.update",
+    "idem": "Yes",
+    "notes": "Payment method required on Delivered"
+   },
+   {
+    "id": "6ui4e5w",
+    "m": "POST",
+    "path": "orders/:id/cancel",
+    "purpose": "Staff after accept (reason) or customer while New",
+    "auth": "orders.update / customer",
+    "idem": "Yes",
+    "notes": ""
+   },
+   {
+    "id": "jzg21wg",
+    "m": "PUT",
+    "path": "shop/settings",
+    "purpose": "Hours, radius, fees, payment methods, pin",
+    "auth": "Owner",
+    "idem": "Yes",
+    "notes": ""
+   },
+   {
+    "id": "qum1hox",
+    "m": "POST",
+    "path": "shop/staff",
+    "purpose": "Add staff with preset and tick boxes",
+    "auth": "Owner",
+    "idem": "No",
+    "notes": ""
+   },
+   {
+    "id": "6odvyc3",
+    "m": "POST",
+    "path": "subscription/mark-paid",
+    "purpose": "Owner notifies payment; Super Admin confirms",
+    "auth": "Owner / Super Admin",
+    "idem": "Yes",
+    "notes": "+1 month on confirm"
+   },
+   {
+    "id": "nsxxjdr",
+    "m": "POST",
+    "path": "admin/shops",
+    "purpose": "Create shop, category, pin, owner phone",
+    "auth": "Super Admin",
+    "idem": "No",
+    "notes": ""
+   },
+   {
+    "id": "eqtovbr",
+    "m": "PUT",
+    "path": "admin/settings",
+    "purpose": "Timeouts and other app settings",
+    "auth": "Super Admin",
+    "idem": "Yes",
+    "notes": ""
+   },
+   {
+    "id": "fzp3as7",
+    "m": "GET",
+    "path": "activity-log",
+    "purpose": "View-only log, filter by person and type",
+    "auth": "Owner (own shop) / Super Admin",
+    "idem": "n/a",
+    "notes": "Staff 403"
+   },
+   {
+    "id": "8wh9yk8",
+    "m": "EVENT",
+    "path": "push order.*",
+    "purpose": "New order, confirmed, declined, auto-cancel, status changes",
+    "auth": "Firebase",
+    "idem": "n/a",
+    "notes": ""
+   },
+   {
+    "id": "rsqiedj",
+    "m": "EVENT",
+    "path": "cron cancel_expired_orders",
+    "purpose": "Every minute",
+    "auth": "Database",
+    "idem": "Yes",
+    "notes": "pg_cron"
+   }
+  ],
+  "slo": [
+   {
+    "id": "mhwevra",
+    "j": "Place an order",
+    "sli": "Checkouts that succeed",
+    "target": "99.5%",
+    "win": "Pilot opening hours, 7 days",
+    "alert": "3 failures in 10 minutes"
+   },
+   {
+    "id": "dw0sxrr",
+    "j": "Seller alerted",
+    "sli": "New-order push delivered within 10 s",
+    "target": "95%",
+    "win": "7 days",
+    "alert": "Any order waiting over 5 minutes"
+   },
+   {
+    "id": "hghy1u1",
+    "j": "Order answered",
+    "sli": "Orders accepted or rejected within 10 minutes",
+    "target": "90%",
+    "win": "7 days",
+    "alert": "Any auto-cancel"
+   },
+   {
+    "id": "kxlnscy",
+    "j": "Login",
+    "sli": "OTP logins that succeed",
+    "target": "98%",
+    "win": "7 days",
+    "alert": "3 failures in 10 minutes"
+   }
+  ],
+  "fmea": [
+   {
+    "id": "h414rfz",
+    "c": "Firebase Auth",
+    "f": "OTP not delivered or quota hit",
+    "e": "Nobody can log in",
+    "d": "Login failure rate in Sentry",
+    "m": "Blaze plan, test networks early, admin test number"
+   },
+   {
+    "id": "yklw52t",
+    "c": "Firebase push",
+    "f": "Push not shown on locked shop phone",
+    "e": "Missed order, auto-cancel",
+    "d": "Orders waiting over 5 min on dashboard",
+    "m": "Sound while open, phone the shop, train owners on notification settings"
+   },
+   {
+    "id": "h7mbz1b",
+    "c": "pg_cron timeout job",
+    "f": "Job stops running",
+    "e": "Orders never auto-cancel",
+    "d": "Oldest New order age on Super Admin dashboard",
+    "m": "Re-enable job; manual cancel from admin"
+   },
+   {
+    "id": "n7b8kmw",
+    "c": "Supabase",
+    "f": "Project down",
+    "e": "App down",
+    "d": "Vercel and Sentry errors",
+    "m": "Managed service; orders by phone meanwhile"
+   },
+   {
+    "id": "27b6bmf",
+    "c": "Vercel",
+    "f": "Bad deploy",
+    "e": "Broken pages",
+    "d": "Sentry new errors after deploy",
+    "m": "Promote previous deployment"
+   }
+  ],
+  "threats": [
+   {
+    "id": "dbzntbt",
+    "s": "Elevation of privilege",
+    "asset": "Staff permissions",
+    "threat": "Staff calls an action they were not given",
+    "mit": "RLS + server re-check, 403",
+    "st": "Mitigated"
+   },
+   {
+    "id": "1uhpzn1",
+    "s": "Information disclosure",
+    "asset": "Other shops' orders and customers",
+    "threat": "Editing an id in a URL reveals another shop's data",
+    "mit": "RLS on every table; ids are UUIDs",
+    "st": "Mitigated"
+   },
+   {
+    "id": "3hzm4ks",
+    "s": "Spoofing",
+    "asset": "Login",
+    "threat": "Someone logs in as another phone number",
+    "mit": "Firebase OTP; Supabase verifies the Firebase JWT",
+    "st": "Mitigated"
+   },
+   {
+    "id": "l9am4j5",
+    "s": "Tampering",
+    "asset": "Prices at checkout",
+    "threat": "Client sends a lower price",
+    "mit": "Server computes totals from the database; snapshots stored server-side",
+    "st": "Mitigated"
+   },
+   {
+    "id": "guvvqxa",
+    "s": "Repudiation",
+    "asset": "Order and catalogue changes",
+    "threat": "Staff denies a change",
+    "mit": "Activity log triggers record actor, before and after",
+    "st": "Mitigated"
+   },
+   {
+    "id": "q35symk",
+    "s": "Denial of service",
+    "asset": "Checkout",
+    "threat": "Spam orders to a shop",
+    "mit": "Login required; idempotency key; Super Admin can block a user",
+    "st": "Accepted"
+   }
+  ],
+  "openq": [
+   {
+    "id": "8tuh2p5",
+    "q": "Firebase Blaze plan needed for OTP volume?",
+    "o": "abdul",
+    "due": "Wed 23 Dec",
+    "st": "Open"
+   },
+   {
+    "id": "qwdujzk",
+    "q": "Does push reach a locked shop Android phone and an iPhone home-screen app reliably?",
+    "o": "abdul",
+    "due": "Sat 26 Dec",
+    "st": "Open"
+   },
+   {
+    "id": "55p526e",
+    "q": "When does the repo become private? abdul will do it later.",
+    "o": "abdul",
+    "due": "Later",
+    "st": "Open"
+   },
+   {
+    "id": "lwb85n1",
+    "q": "Who designs the 12 screens marked Not designed yet (customer extras, all seller and admin screens)? Developers build them from the components.",
+    "o": "abdul",
+    "due": "22 Dec",
+    "st": "Answered"
+   },
+   {
+    "id": "htdu1zs",
+    "q": "Accept the contrast fixes in the design system step? Yes.",
+    "o": "abdul",
+    "due": "22 Dec",
+    "st": "Answered"
+   }
+  ],
+  "road": [
+   {
+    "id": "hk5rikp",
+    "h": "Now",
+    "c": "Modular monolith: Next.js + Supabase + Vercel, PWA",
+    "trig": ""
+   },
+   {
+    "id": "deahn4u",
+    "h": "Next",
+    "c": "Loud repeating alarm, then lower accept timeout to 10 minutes; SMS/WhatsApp fallback",
+    "trig": "Missed orders in the pilot"
+   },
+   {
+    "id": "28a0fmf",
+    "h": "Next",
+    "c": "Native apps; in-app payments; delivery partners (Rapido, Uber, Ola)",
+    "trig": "Pilot proves repeat ordering"
+   },
+   {
+    "id": "vscw7xu",
+    "h": "Later",
+    "c": "V1 microservices, businesses with branches, size x colour",
+    "trig": "More than one neighbourhood or 100+ shops"
+   }
+  ],
+  "reviews": [],
+  "team": [
+   {
+    "id": "wdrfm2z",
+    "name": "Abdul Muqtadir",
+    "role": "Lead, sole PR approver",
+    "areas": "ops, launch, testing",
+    "gh": "AbdulMuqtadir916",
+    "slack": "muqtadir",
+    "hours": 40
+   },
+   {
+    "id": "wp7a7va",
+    "name": "Arbaz",
+    "role": "Dev A",
+    "areas": "database, catalogue, seller, orders (server)",
+    "gh": "arbaztrunkq",
+    "slack": "arbaz",
+    "hours": 72
+   },
+   {
+    "id": "khkyns0",
+    "name": "Abdus Samad",
+    "role": "Dev B",
+    "areas": "auth, customer, admin, notifications",
+    "gh": "samad-012",
+    "slack": "samad",
+    "hours": 72
+   },
+   {
+    "id": "vvyfs3p",
+    "name": "Field member",
+    "role": "Shop visits, catalogue entry, training",
+    "areas": "shops",
+    "gh": "",
+    "slack": "",
+    "hours": 0
+   }
+  ],
+  "miles": [
+   {
+    "id": "cv7ohad",
+    "name": "M1 Foundation",
+    "start": "2026-12-22",
+    "end": "2026-12-22",
+    "scope": "Accounts, schema, RLS, app shell, OTP login",
+    "owner": "Abdul Muqtadir"
+   },
+   {
+    "id": "fvdxtx4",
+    "name": "M2 Catalogue core",
+    "start": "2026-12-23",
+    "end": "2026-12-23",
+    "scope": "Tree API with R1-R9, Add item, radius shop list, shop page",
+    "owner": "Arbaz"
+   },
+   {
+    "id": "8tmt79i",
+    "name": "M3 Catalogue tools and checkout",
+    "start": "2026-12-24",
+    "end": "2026-12-24",
+    "scope": "Manage Products, size templates, product pickers, cart, checkout",
+    "owner": "Arbaz"
+   },
+   {
+    "id": "0cvdq9q",
+    "name": "M4 Order loop",
+    "start": "2026-12-25",
+    "end": "2026-12-25",
+    "scope": "Seller and customer order screens, timeouts, web push",
+    "owner": "Arbaz"
+   },
+   {
+    "id": "boic86l",
+    "name": "M5 Staff, admin and logs",
+    "start": "2026-12-26",
+    "end": "2026-12-26",
+    "scope": "Staff, activity log, dashboards, Super Admin screens",
+    "owner": "Abdus Samad"
+   },
+   {
+    "id": "sdl1a55",
+    "name": "M6 Finish and real data",
+    "start": "2026-12-28",
+    "end": "2026-12-28",
+    "scope": "Subscriptions, Recently ordered, delivery settings, PWA, 10 shops loaded",
+    "owner": "Abdus Samad"
+   },
+   {
+    "id": "diw2v0a",
+    "name": "M7 Test day",
+    "start": "2026-12-29",
+    "end": "2026-12-29",
+    "scope": "Real test orders in every shop",
+    "owner": "Abdul Muqtadir"
+   },
+   {
+    "id": "co3vgkq",
+    "name": "M8 Launch",
+    "start": "2026-12-30",
+    "end": "2026-12-30",
+    "scope": "Pilot launch with 10 shops and 100 customers",
+    "owner": "Abdul Muqtadir"
+   }
+  ],
+  "work": [
+   {
+    "id": "odputiy",
+    "task": "Set up Supabase, Firebase, Vercel and access for both developers",
+    "area": "ops",
+    "owner": "Abdul Muqtadir",
+    "mile": "M1 Foundation",
+    "est": 1,
+    "src": "docs/07-operations.md"
+   },
+   {
+    "id": "91z46vz",
+    "task": "Create all tables and migrations",
+    "area": "database",
+    "owner": "Arbaz",
+    "mile": "M1 Foundation",
+    "est": 1,
+    "src": "docs/04-data-model.md"
+   },
+   {
+    "id": "1yijc7u",
+    "task": "Row-level security per role and permission",
+    "area": "database",
+    "owner": "Arbaz",
+    "mile": "M1 Foundation",
+    "est": 1,
+    "src": "docs/06-security.md"
+   },
+   {
+    "id": "rbx5d2p",
+    "task": "Activity log triggers",
+    "area": "database",
+    "owner": "Arbaz",
+    "mile": "M1 Foundation",
+    "est": 1,
+    "src": "docs/04-data-model.md"
+   },
+   {
+    "id": "56sme6i",
+    "task": "Seed data for development",
+    "area": "database",
+    "owner": "Arbaz",
+    "mile": "M1 Foundation",
+    "est": 1,
+    "src": "docs/04-data-model.md"
+   },
+   {
+    "id": "22bvado",
+    "task": "Next.js app shell with Ezyo design tokens, Sentry and PostHog",
+    "area": "customer",
+    "owner": "Abdus Samad",
+    "mile": "M1 Foundation",
+    "est": 1,
+    "src": "docs/03-architecture.md"
+   },
+   {
+    "id": "labxmkp",
+    "task": "Mobile OTP login with Firebase into Supabase",
+    "area": "auth",
+    "owner": "Abdus Samad",
+    "mile": "M1 Foundation",
+    "est": 1,
+    "src": "docs/06-security.md"
+   },
+   {
+    "id": "5skvbss",
+    "task": "Role-aware landing and Shopping / My shop switch",
+    "area": "auth",
+    "owner": "Abdus Samad",
+    "mile": "M1 Foundation",
+    "est": 1,
+    "src": "docs/03-architecture.md"
+   },
+   {
+    "id": "ehj3v12",
+    "task": "Catalogue tree API enforcing R1 to R9",
+    "area": "catalogue",
+    "owner": "Arbaz",
+    "mile": "M2 Catalogue core",
+    "est": 1,
+    "src": "docs/05-api-and-flows.md"
+   },
+   {
+    "id": "r5454m6",
+    "task": "Add item with Mark as category and three variant modes",
+    "area": "catalogue",
+    "owner": "Arbaz",
+    "mile": "M2 Catalogue core",
+    "est": 1,
+    "src": "docs/05-api-and-flows.md"
+   },
+   {
+    "id": "cj82r2a",
+    "task": "Shop list by radius and opening hours, address with map pin",
+    "area": "customer",
+    "owner": "Abdus Samad",
+    "mile": "M2 Catalogue core",
+    "est": 1,
+    "src": "docs/05-api-and-flows.md"
+   },
+   {
+    "id": "08dh6o9",
+    "task": "Shop page tree browsing with search",
+    "area": "customer",
+    "owner": "Abdus Samad",
+    "mile": "M2 Catalogue core",
+    "est": 1,
+    "src": "docs/05-api-and-flows.md"
+   },
+   {
+    "id": "wkus9o8",
+    "task": "Test OTP on Jio, Airtel and Vi and check the Firebase plan",
+    "area": "ops",
+    "owner": "Abdul Muqtadir",
+    "mile": "M2 Catalogue core",
+    "est": 1,
+    "src": "docs/07-operations.md"
+   },
+   {
+    "id": "ebhmini",
+    "task": "Manage Products actions",
+    "area": "catalogue",
+    "owner": "Arbaz",
+    "mile": "M3 Catalogue tools and checkout",
+    "est": 1,
+    "src": "docs/05-api-and-flows.md"
+   },
+   {
+    "id": "vcyn9dq",
+    "task": "Size templates with + Custom",
+    "area": "catalogue",
+    "owner": "Arbaz",
+    "mile": "M3 Catalogue tools and checkout",
+    "est": 1,
+    "src": "docs/05-api-and-flows.md"
+   },
+   {
+    "id": "911htiv",
+    "task": "Product pickers for size chips and weight steps",
+    "area": "customer",
+    "owner": "Abdus Samad",
+    "mile": "M3 Catalogue tools and checkout",
+    "est": 1,
+    "src": "docs/05-api-and-flows.md"
+   },
+   {
+    "id": "xinleos",
+    "task": "Cart and checkout rules",
+    "area": "customer",
+    "owner": "Abdus Samad",
+    "mile": "M3 Catalogue tools and checkout",
+    "est": 1,
+    "src": "docs/05-api-and-flows.md"
+   },
+   {
+    "id": "6uufteb",
+    "task": "Place order with snapshots, deadline and idempotency",
+    "area": "orders",
+    "owner": "Abdus Samad",
+    "mile": "M3 Catalogue tools and checkout",
+    "est": 1,
+    "src": "docs/05-api-and-flows.md"
+   },
+   {
+    "id": "glh5tqz",
+    "task": "Seller orders screen with accept and reject",
+    "area": "seller",
+    "owner": "Arbaz",
+    "mile": "M4 Order loop",
+    "est": 1,
+    "src": "docs/05-api-and-flows.md"
+   },
+   {
+    "id": "1jz11yv",
+    "task": "Remove items, status updates, staff cancel and payment on Delivered",
+    "area": "seller",
+    "owner": "Arbaz",
+    "mile": "M4 Order loop",
+    "est": 1,
+    "src": "docs/05-api-and-flows.md"
+   },
+   {
+    "id": "m1k1cdi",
+    "task": "Timeout job for auto-cancel",
+    "area": "orders",
+    "owner": "Arbaz",
+    "mile": "M4 Order loop",
+    "est": 1,
+    "src": "docs/05-api-and-flows.md"
+   },
+   {
+    "id": "7uw2bhu",
+    "task": "Customer order status, changed-order confirmation and cancel while New",
+    "area": "customer",
+    "owner": "Abdus Samad",
+    "mile": "M4 Order loop",
+    "est": 1,
+    "src": "docs/05-api-and-flows.md"
+   },
+   {
+    "id": "noqq8jq",
+    "task": "Firebase web push for sellers and customers",
+    "area": "notifications",
+    "owner": "Abdus Samad",
+    "mile": "M4 Order loop",
+    "est": 1,
+    "src": "docs/03-architecture.md"
+   },
+   {
+    "id": "o2jbfh4",
+    "task": "Run a full order on two phones",
+    "area": "ops",
+    "owner": "Abdul Muqtadir",
+    "mile": "M4 Order loop",
+    "est": 1,
+    "src": "docs/07-operations.md"
+   },
+   {
+    "id": "ssdw2yu",
+    "task": "Staff screen with presets and tick boxes",
+    "area": "seller",
+    "owner": "Arbaz",
+    "mile": "M5 Staff, admin and logs",
+    "est": 1,
+    "src": "docs/06-security.md"
+   },
+   {
+    "id": "chcqql4",
+    "task": "Activity log screen",
+    "area": "seller",
+    "owner": "Arbaz",
+    "mile": "M5 Staff, admin and logs",
+    "est": 1,
+    "src": "docs/04-data-model.md"
+   },
+   {
+    "id": "367jab0",
+    "task": "Owner dashboard",
+    "area": "seller",
+    "owner": "Arbaz",
+    "mile": "M5 Staff, admin and logs",
+    "est": 1,
+    "src": "docs/02-requirements.md"
+   },
+   {
+    "id": "xxnbmim",
+    "task": "Super Admin screens for shops, owners, categories, size templates and settings",
+    "area": "admin",
+    "owner": "Abdus Samad",
+    "mile": "M5 Staff, admin and logs",
+    "est": 1,
+    "src": "docs/05-api-and-flows.md"
+   },
+   {
+    "id": "15utokt",
+    "task": "Subscription confirmation and Super Admin dashboard",
+    "area": "admin",
+    "owner": "Abdus Samad",
+    "mile": "M5 Staff, admin and logs",
+    "est": 1,
+    "src": "docs/07-operations.md"
+   },
+   {
+    "id": "eb4jye9",
+    "task": "Test push on a real shop Android phone and an iPhone",
+    "area": "ops",
+    "owner": "Abdul Muqtadir",
+    "mile": "M5 Staff, admin and logs",
+    "est": 1,
+    "src": "docs/07-operations.md"
+   },
+   {
+    "id": "f6dq9j7",
+    "task": "Owner subscription screen, reminders and hiding after grace",
+    "area": "seller",
+    "owner": "Arbaz",
+    "mile": "M6 Finish and real data",
+    "est": 1,
+    "src": "docs/02-requirements.md"
+   },
+   {
+    "id": "mmcaea3",
+    "task": "Recently ordered on the shop page",
+    "area": "customer",
+    "owner": "Arbaz",
+    "mile": "M6 Finish and real data",
+    "est": 1,
+    "src": "docs/05-api-and-flows.md"
+   },
+   {
+    "id": "j6hdwbc",
+    "task": "Delivery settings screen",
+    "area": "seller",
+    "owner": "Abdus Samad",
+    "mile": "M6 Finish and real data",
+    "est": 1,
+    "src": "docs/02-requirements.md"
+   },
+   {
+    "id": "g26e6kw",
+    "task": "Empty and error states and PWA install prompt",
+    "area": "customer",
+    "owner": "Abdus Samad",
+    "mile": "M6 Finish and real data",
+    "est": 1,
+    "src": "docs/03-architecture.md"
+   },
+   {
+    "id": "b0e2tfk",
+    "task": "Create the 10 pilot shops and get catalogues entered",
+    "area": "ops",
+    "owner": "Abdul Muqtadir",
+    "mile": "M6 Finish and real data",
+    "est": 1,
+    "src": "docs/01-problem-and-scope.md"
+   },
+   {
+    "id": "eczwudf",
+    "task": "Test day: two real orders per shop",
+    "area": "launch",
+    "owner": "Abdul Muqtadir",
+    "mile": "M7 Test day",
+    "est": 1,
+    "src": "docs/07-operations.md"
+   },
+   {
+    "id": "bq7yxe0",
+    "task": "Launch the pilot and start the edge-case log",
+    "area": "launch",
+    "owner": "Abdul Muqtadir",
+    "mile": "M8 Launch",
+    "est": 1,
+    "src": "docs/07-operations.md"
+   }
+  ],
+  "uicol": [
+   {
+    "id": "nzya5be",
+    "name": "color.primary.500",
+    "hex": "#19E085",
+    "use": "Brand green: main buttons, active icons, links"
+   },
+   {
+    "id": "ejn7zem",
+    "name": "color.primary.600",
+    "hex": "#12C470",
+    "use": "Pressed green button"
+   },
+   {
+    "id": "fx5objo",
+    "name": "color.primary.700",
+    "hex": "#0DA058",
+    "use": "Success text on light backgrounds"
+   },
+   {
+    "id": "zyw96z5",
+    "name": "color.primary.100",
+    "hex": "#C3F9E0",
+    "use": "Open badge background"
+   },
+   {
+    "id": "kx2gzsz",
+    "name": "color.primary.50",
+    "hex": "#E8FDF3",
+    "use": "Free delivery badge background"
+   },
+   {
+    "id": "gz81f55",
+    "name": "color.bg.app",
+    "hex": "#06054B",
+    "use": "App background; also text on green"
+   },
+   {
+    "id": "h5b5g4i",
+    "name": "color.bg.app.alt",
+    "hex": "#0A0960",
+    "use": "Alternate sections and tabs"
+   },
+   {
+    "id": "joo9sut",
+    "name": "color.bg.surface.1",
+    "hex": "rgba(255,255,255,0.06)",
+    "use": "Default cards and list items"
+   },
+   {
+    "id": "1nniomq",
+    "name": "color.bg.surface.2",
+    "hex": "rgba(255,255,255,0.10)",
+    "use": "Elevated cards, inputs, search"
+   },
+   {
+    "id": "4zewygu",
+    "name": "color.bg.surface.3",
+    "hex": "rgba(255,255,255,0.16)",
+    "use": "Pressed surface"
+   },
+   {
+    "id": "mnpr8sd",
+    "name": "color.bg.surface.solid",
+    "hex": "#0E0D6B",
+    "use": "Bottom sheets, modals, bottom nav"
+   },
+   {
+    "id": "a6c4rqj",
+    "name": "color.border.surface",
+    "hex": "rgba(255,255,255,0.10)",
+    "use": "Card and input border"
+   },
+   {
+    "id": "b9ggcvt",
+    "name": "color.border.primary",
+    "hex": "rgba(25,224,133,0.50)",
+    "use": "Focused input border"
+   },
+   {
+    "id": "u6uzj7g",
+    "name": "text.primary",
+    "hex": "#FFFFFF",
+    "use": "Main text on navy"
+   },
+   {
+    "id": "j0rxrc6",
+    "name": "text.secondary",
+    "hex": "rgba(255,255,255,0.65)",
+    "use": "Descriptions"
+   },
+   {
+    "id": "h7l6f1x",
+    "name": "text.tertiary",
+    "hex": "rgba(255,255,255,0.40)",
+    "use": "Timestamps"
+   },
+   {
+    "id": "klfd4ef",
+    "name": "color.error.base",
+    "hex": "#F04438",
+    "use": "Errors and destructive actions"
+   },
+   {
+    "id": "x4k7vw6",
+    "name": "color.warning.base",
+    "hex": "#F79009",
+    "use": "Out of stock, caution"
+   },
+   {
+    "id": "oq8ls7y",
+    "name": "color.info.base",
+    "hex": "#2E90FA",
+    "use": "Information"
+   },
+   {
+    "id": "k7e0kic",
+    "name": "color.neutral.200",
+    "hex": "#E4E4E4",
+    "use": "Closed badge background"
+   },
+   {
+    "id": "ar3lwb1",
+    "name": "color.primary.800",
+    "hex": "#087A43",
+    "use": "Open badge text"
+   },
+   {
+    "id": "pcgmc89",
+    "name": "color.neutral.600",
+    "hex": "#525252",
+    "use": "Closed badge text"
+   },
+   {
+    "id": "ps3k9hz",
+    "name": "text.placeholder",
+    "hex": "rgba(255,255,255,0.55)",
+    "use": "Placeholder text in inputs and search"
+   }
+  ],
+  "uitype": [
+   {
+    "id": "6sscgnq",
+    "name": "text.display",
+    "size": "32 / 40",
+    "wt": "700",
+    "use": "App name, hero screens"
+   },
+   {
+    "id": "35udafk",
+    "name": "text.heading.xl",
+    "size": "24 / 32",
+    "wt": "700",
+    "use": "Page titles"
+   },
+   {
+    "id": "5ma4w5e",
+    "name": "text.heading.lg",
+    "size": "20 / 28",
+    "wt": "600",
+    "use": "Section headings"
+   },
+   {
+    "id": "nccwszr",
+    "name": "text.heading.md",
+    "size": "18 / 26",
+    "wt": "600",
+    "use": "Card titles, shop names"
+   },
+   {
+    "id": "zqj1gu4",
+    "name": "text.heading.sm",
+    "size": "16 / 24",
+    "wt": "600",
+    "use": "Item names, prices"
+   },
+   {
+    "id": "9fssunb",
+    "name": "text.body.lg",
+    "size": "16 / 24",
+    "wt": "400",
+    "use": "Primary body text, inputs"
+   },
+   {
+    "id": "5omtv6v",
+    "name": "text.body.md",
+    "size": "14 / 22",
+    "wt": "400",
+    "use": "Secondary body"
+   },
+   {
+    "id": "nkfwpqx",
+    "name": "text.body.sm",
+    "size": "13 / 20",
+    "wt": "400",
+    "use": "Captions, hints"
+   },
+   {
+    "id": "san9h7t",
+    "name": "text.label.lg",
+    "size": "14 / 20",
+    "wt": "500",
+    "use": "Button text, tags"
+   },
+   {
+    "id": "r6b31s3",
+    "name": "text.label.md",
+    "size": "13 / 18",
+    "wt": "500",
+    "use": "Input labels, small buttons"
+   },
+   {
+    "id": "cgi84g0",
+    "name": "text.label.sm",
+    "size": "12 / 16",
+    "wt": "500",
+    "use": "Badges, chips, timestamps"
+   },
+   {
+    "id": "rdrootm",
+    "name": "text.overline",
+    "size": "11 / 16",
+    "wt": "600",
+    "use": "Uppercase category labels"
+   }
+  ],
+  "uicomp": [
+   {
+    "id": "k91bo3b",
+    "name": "Button",
+    "spec": "Heights 56, 52, 44, 36, 28; radius 16; icon gap 8",
+    "states": "Primary green, gradient glass (hero only), navy, secondary, tertiary, destructive. Default, pressed, focused, disabled, loading"
+   },
+   {
+    "id": "l8vhai1",
+    "name": "Input field",
+    "spec": "Height 52, radius 12, surface.2, label above",
+    "states": "Default, focused (green border), error (red border and message)"
+   },
+   {
+    "id": "afdyxjv",
+    "name": "Search bar",
+    "spec": "Height 48, full radius, 20px leading icon",
+    "states": "\"Search shops or items…\""
+   },
+   {
+    "id": "m332s8d",
+    "name": "Shop card, list",
+    "spec": "Height 80, thumbnail 56, radius 16",
+    "states": "Open or Closed badge"
+   },
+   {
+    "id": "xbdn1br",
+    "name": "Shop card, grid",
+    "spec": "2 columns, about 172 x 160, image on top",
+    "states": "Open or Closed badge over image"
+   },
+   {
+    "id": "oyjt5h4",
+    "name": "Item card",
+    "spec": "Height 88, image 72, round 32px add button",
+    "states": "Add button becomes minus, count, plus once quantity is above 0"
+   },
+   {
+    "id": "n9vb9j8",
+    "name": "Chip",
+    "spec": "Heights 38, 32, 26; radius 8; horizontal scroll row",
+    "states": "Filter (default, active), tag, removable"
+   },
+   {
+    "id": "vuasqus",
+    "name": "Badge",
+    "spec": "Height 22, full radius",
+    "states": "Open, Closed, New, Free delivery, Out of stock"
+   },
+   {
+    "id": "392u9lo",
+    "name": "Bottom navigation",
+    "spec": "Height 64 plus safe area",
+    "states": "Home, Orders, Profile; active tab green with a small pill"
+   },
+   {
+    "id": "meujr15",
+    "name": "Top app bar",
+    "spec": "Height 56, title, back arrow, cart icon",
+    "states": "Cart badge with count"
+   },
+   {
+    "id": "mhq5573",
+    "name": "Bottom sheet",
+    "spec": "Top radius 28, drag handle, 24px padding",
+    "states": "Opens over a navy scrim"
+   },
+   {
+    "id": "792bvlr",
+    "name": "Cart row",
+    "spec": "Height 44: name, quantity, price",
+    "states": ""
+   },
+   {
+    "id": "27n6weo",
+    "name": "Empty state",
+    "spec": "80px icon, title, subtitle, primary button",
+    "states": ""
+   },
+   {
+    "id": "1tn21gg",
+    "name": "Toast",
+    "spec": "Above bottom nav, radius 12",
+    "states": "Closes after 2.5 seconds"
+   },
+   {
+    "id": "oy4wdgy",
+    "name": "Skeleton loader",
+    "spec": "Matches the shape it replaces",
+    "states": "Shimmer left to right"
+   }
+  ],
+  "uiscr": [
+   {
+    "id": "yasq7ll",
+    "role": "Customer",
+    "name": "Splash / onboarding",
+    "purpose": "Brand intro, location permission",
+    "comp": "Logo, primary button",
+    "st": "Specified"
+   },
+   {
+    "id": "fkhhyhd",
+    "role": "Customer",
+    "name": "OTP login",
+    "purpose": "Mobile number and code",
+    "comp": "Input field, primary button",
+    "st": "Build from components"
+   },
+   {
+    "id": "gwhoa3w",
+    "role": "Customer",
+    "name": "Address and map pin",
+    "purpose": "Set where to deliver",
+    "comp": "Map, input field, primary button",
+    "st": "Build from components"
+   },
+   {
+    "id": "llhzws4",
+    "role": "Customer",
+    "name": "Home",
+    "purpose": "Find nearby shops",
+    "comp": "Search bar, category chips, shop cards",
+    "st": "Specified"
+   },
+   {
+    "id": "m6v62nb",
+    "role": "Customer",
+    "name": "Shop detail",
+    "purpose": "Browse the catalogue, search",
+    "comp": "Top bar, chips, item cards, floating cart bar",
+    "st": "Specified"
+   },
+   {
+    "id": "cjin35y",
+    "role": "Customer",
+    "name": "Size and weight pickers",
+    "purpose": "Choose a size or weight step",
+    "comp": "Bottom sheet, chips, stepper",
+    "st": "Build from components"
+   },
+   {
+    "id": "kuq3phr",
+    "role": "Customer",
+    "name": "Cart / order review",
+    "purpose": "Check items before ordering",
+    "comp": "Cart rows, price summary, primary button",
+    "st": "Specified"
+   },
+   {
+    "id": "ekse315",
+    "role": "Customer",
+    "name": "Order confirmation",
+    "purpose": "Order placed",
+    "comp": "Illustration, order ID, status",
+    "st": "Specified"
+   },
+   {
+    "id": "iu0k4pc",
+    "role": "Customer",
+    "name": "Orders",
+    "purpose": "Active and past orders",
+    "comp": "Order cards with status badge",
+    "st": "Specified"
+   },
+   {
+    "id": "cn70cvp",
+    "role": "Customer",
+    "name": "Order tracking",
+    "purpose": "Live status",
+    "comp": "Status stepper, shop details",
+    "st": "Specified"
+   },
+   {
+    "id": "rxsfezn",
+    "role": "Customer",
+    "name": "Changed order",
+    "purpose": "Confirm or cancel after items are removed",
+    "comp": "Removed-item list, new total, countdown, two buttons",
+    "st": "Build from components"
+   },
+   {
+    "id": "npm6j3f",
+    "role": "Customer",
+    "name": "Profile",
+    "purpose": "Name, address, saved shops",
+    "comp": "List rows",
+    "st": "Specified"
+   },
+   {
+    "id": "26bucrk",
+    "role": "Owner / staff",
+    "name": "Orders",
+    "purpose": "Accept, reject, remove items, update status",
+    "comp": "Order cards, countdown, primary and destructive buttons",
+    "st": "Build from components"
+   },
+   {
+    "id": "2ugas9d",
+    "role": "Owner / staff",
+    "name": "Manage Products",
+    "purpose": "Browse and edit the tree",
+    "comp": "Breadcrumb, item rows, action sheet",
+    "st": "Build from components"
+   },
+   {
+    "id": "pq42wdi",
+    "role": "Owner / staff",
+    "name": "Add item",
+    "purpose": "Category or product, three variant modes",
+    "comp": "Inputs, toggle, price grid",
+    "st": "Build from components"
+   },
+   {
+    "id": "vomjtuj",
+    "role": "Owner",
+    "name": "Staff",
+    "purpose": "Presets and tick boxes",
+    "comp": "List rows, checkboxes",
+    "st": "Build from components"
+   },
+   {
+    "id": "9x76inl",
+    "role": "Owner",
+    "name": "Delivery settings",
+    "purpose": "Hours, radius, fees, payment methods",
+    "comp": "Inputs, map",
+    "st": "Build from components"
+   },
+   {
+    "id": "hpowpm4",
+    "role": "Owner",
+    "name": "Dashboard, activity log, subscription",
+    "purpose": "Numbers, history, payment status",
+    "comp": "Stat cards, list rows",
+    "st": "Build from components"
+   },
+   {
+    "id": "78pzvby",
+    "role": "Super Admin",
+    "name": "Shops, categories, size templates, settings",
+    "purpose": "Run the platform",
+    "comp": "Tables, forms",
+    "st": "Build from components"
+   },
+   {
+    "id": "krslol7",
+    "role": "Super Admin",
+    "name": "Dashboard",
+    "purpose": "Subscriptions, payments, orders waiting over 5 minutes",
+    "comp": "Stat cards, alert list",
+    "st": "Build from components"
+   }
+  ],
+  "agtool": [
+   {
+    "id": "clc3b4q",
+    "who": "Arbaz",
+    "tool": "Claude Code or Codex",
+    "file": "AGENTS.md (Claude Code through CLAUDE.md)",
+    "note": ""
+   },
+   {
+    "id": "k297t3u",
+    "who": "Abdus Samad",
+    "tool": "Claude Code or Codex",
+    "file": "AGENTS.md (Claude Code through CLAUDE.md)",
+    "note": ""
+   }
+  ]
+ },
+ "c": {
+  "frame_1": true,
+  "frame_2": true,
+  "frame_3": true,
+  "req_0": true,
+  "req_1": true,
+  "req_2": true,
+  "req_3": true,
+  "req_4": true,
+  "cons_0": true,
+  "cons_1": true,
+  "cons_3": true,
+  "cons_4": true,
+  "cap_0": true,
+  "cap_1": true,
+  "cap_2": true,
+  "ctx_0": true,
+  "ctx_1": true,
+  "ctx_2": true,
+  "ctx_3": true,
+  "hld_0": true,
+  "hld_1": true,
+  "hld_2": true,
+  "hld_3": true,
+  "hld_4": true,
+  "data_0": true,
+  "data_1": true,
+  "data_2": true,
+  "data_3": true,
+  "data_4": true,
+  "lld_0": true,
+  "lld_1": true,
+  "lld_2": true,
+  "lld_3": true,
+  "lld_4": true,
+  "adr_0": true,
+  "adr_2": true,
+  "sec_0": true,
+  "sec_2": true,
+  "sec_3": true,
+  "sec_4": true,
+  "obs_2": true,
+  "deploy_1": true,
+  "deploy_2": true,
+  "deploy_4": true,
+  "team_0": true,
+  "team_1": true,
+  "team_2": true,
+  "team_3": true,
+  "scale_0": true,
+  "scale_1": true,
+  "ui_0": true,
+  "ui_2": true,
+  "ui_4": true,
+  "agents_0": true,
+  "agents_3": true
+ },
+ "cap": {
+  "dau": 100,
+  "wpu": 10,
+  "rpw": 20,
+  "kb": 2,
+  "ret": 365,
+  "peak": 4,
+  "repl": 1,
+  "hot": 20,
+  "srv": 500,
+  "slo": 99.5,
+  "chain": "99.95, 99.9, 99.9"
+ },
+ "wa": {
+  "ops": {
+   "s": 3,
+   "n": "Daily deploys, rollback by promoting previous Vercel build, launch runbook; no formal on-call beyond abdul"
+  },
+  "sec": {
+   "s": 4,
+   "n": "RLS on every table, OTP auth, activity log; repo currently public"
+  },
+  "rel": {
+   "s": 3,
+   "n": "Managed services; push to shop phones is the weak link, covered by 15-min auto-cancel and 5-min admin flag"
+  },
+  "perf": {
+   "s": 4,
+   "n": "Pilot load is tiny"
+  },
+  "cost": {
+   "s": 4,
+   "n": "Free tiers plus pay-as-you-go OTP"
+  },
+  "sus": {
+   "s": 4,
+   "n": "Serverless, scales to zero"
+  }
+ },
+ "d": {
+  "context": {
+   "n": [
+    {
+     "id": "cust",
+     "t": "person",
+     "x": 40,
+     "y": 40,
+     "title": "Customer",
+     "body": "Browses, orders, confirms changes, pays at door"
+    },
+    {
+     "id": "seller",
+     "t": "person",
+     "x": 40,
+     "y": 260,
+     "title": "Shop owner / staff",
+     "body": "Catalogue, accept, deliver"
+    },
+    {
+     "id": "adm",
+     "t": "person",
+     "x": 40,
+     "y": 480,
+     "title": "Super Admin (Ezyo team)",
+     "body": "Shops, settings, subscriptions, all orders"
+    },
+    {
+     "id": "ezyo",
+     "t": "system",
+     "x": 380,
+     "y": 250,
+     "title": "Ezyo web app (PWA)",
+     "body": "Catalogue, ordering, shops, admin",
+     "w": 240
+    },
+    {
+     "id": "fb",
+     "t": "external",
+     "x": 780,
+     "y": 60,
+     "title": "Firebase",
+     "body": "Phone OTP, web push (FCM)"
+    },
+    {
+     "id": "osm",
+     "t": "external",
+     "x": 780,
+     "y": 200,
+     "title": "OpenStreetMap",
+     "body": "Map tiles and pins"
+    },
+    {
+     "id": "sn",
+     "t": "external",
+     "x": 780,
+     "y": 340,
+     "title": "Sentry",
+     "body": "Errors"
+    },
+    {
+     "id": "ph",
+     "t": "external",
+     "x": 780,
+     "y": 460,
+     "title": "PostHog",
+     "body": "Product analytics"
+    },
+    {
+     "id": "note",
+     "t": "note",
+     "x": 380,
+     "y": 470,
+     "title": "Payment",
+     "body": "Cash or UPI paid directly to the shop at the door"
+    }
+   ],
+   "e": [
+    {
+     "id": "el6k2ip",
+     "a": "cust",
+     "b": "ezyo",
+     "label": "Browse, order, confirm",
+     "st": "sync"
+    },
+    {
+     "id": "e45gevb",
+     "a": "seller",
+     "b": "ezyo",
+     "label": "Catalogue, orders, settings",
+     "st": "sync"
+    },
+    {
+     "id": "ew9an1m",
+     "a": "adm",
+     "b": "ezyo",
+     "label": "Onboarding, settings, ops",
+     "st": "sync"
+    },
+    {
+     "id": "errt4qd",
+     "a": "ezyo",
+     "b": "fb",
+     "label": "OTP, push",
+     "st": "async"
+    },
+    {
+     "id": "egyzipu",
+     "a": "ezyo",
+     "b": "osm",
+     "label": "Tiles, pins",
+     "st": "sync"
+    },
+    {
+     "id": "eud0ynv",
+     "a": "ezyo",
+     "b": "sn",
+     "label": "Errors",
+     "st": "async"
+    },
+    {
+     "id": "ez31l10",
+     "a": "ezyo",
+     "b": "ph",
+     "label": "Events",
+     "st": "async"
+    }
+   ]
+  },
+  "hld": {
+   "n": [
+    {
+     "id": "g1",
+     "t": "group",
+     "x": 260,
+     "y": 20,
+     "title": "Vercel",
+     "body": "",
+     "w": 260,
+     "h": 200
+    },
+    {
+     "id": "g2",
+     "t": "group",
+     "x": 260,
+     "y": 260,
+     "title": "Supabase (Mumbai)",
+     "body": "",
+     "w": 560,
+     "h": 420
+    },
+    {
+     "id": "pwa",
+     "t": "client",
+     "x": 30,
+     "y": 60,
+     "title": "PWA on phone",
+     "body": "/ customer, /shop seller, /admin"
+    },
+    {
+     "id": "sw",
+     "t": "client",
+     "x": 30,
+     "y": 260,
+     "title": "Service worker",
+     "body": "Receives web push"
+    },
+    {
+     "id": "app",
+     "t": "service",
+     "x": 290,
+     "y": 70,
+     "title": "Next.js server",
+     "body": "Server actions, route handlers"
+    },
+    {
+     "id": "pg",
+     "t": "sql",
+     "x": 290,
+     "y": 300,
+     "title": "Postgres",
+     "body": "RLS, triggers, activity log"
+    },
+    {
+     "id": "rt",
+     "t": "service",
+     "x": 560,
+     "y": 300,
+     "title": "Realtime",
+     "body": "Order updates to seller screen"
+    },
+    {
+     "id": "st",
+     "t": "blob",
+     "x": 290,
+     "y": 480,
+     "title": "Storage",
+     "body": "Images, UPI QR"
+    },
+    {
+     "id": "cron",
+     "t": "scheduler",
+     "x": 560,
+     "y": 480,
+     "title": "pg_cron",
+     "body": "Cancel expired orders every minute"
+    },
+    {
+     "id": "fba",
+     "t": "external",
+     "x": 880,
+     "y": 60,
+     "title": "Firebase Auth",
+     "body": "Phone OTP"
+    },
+    {
+     "id": "fcm",
+     "t": "external",
+     "x": 880,
+     "y": 240,
+     "title": "Firebase Cloud Messaging",
+     "body": "Web push"
+    },
+    {
+     "id": "osm",
+     "t": "external",
+     "x": 880,
+     "y": 420,
+     "title": "OpenStreetMap",
+     "body": "Tiles"
+    }
+   ],
+   "e": [
+    {
+     "id": "e2h0u50",
+     "a": "pwa",
+     "b": "app",
+     "label": "HTTPS",
+     "st": "sync"
+    },
+    {
+     "id": "es4wxvy",
+     "a": "pwa",
+     "b": "fba",
+     "label": "OTP",
+     "st": "sync"
+    },
+    {
+     "id": "ex38d2n",
+     "a": "app",
+     "b": "pg",
+     "label": "SQL with user JWT",
+     "st": "sync"
+    },
+    {
+     "id": "eves1jb",
+     "a": "pwa",
+     "b": "rt",
+     "label": "Subscribe",
+     "st": "async"
+    },
+    {
+     "id": "epeqbg3",
+     "a": "rt",
+     "b": "pg",
+     "label": "Changes",
+     "st": "async"
+    },
+    {
+     "id": "ey9rsdz",
+     "a": "app",
+     "b": "st",
+     "label": "Upload",
+     "st": "sync"
+    },
+    {
+     "id": "e026ihh",
+     "a": "cron",
+     "b": "pg",
+     "label": "Cancel expired",
+     "st": "sync"
+    },
+    {
+     "id": "e9akpj7",
+     "a": "app",
+     "b": "fcm",
+     "label": "Send push",
+     "st": "async"
+    },
+    {
+     "id": "envo8al",
+     "a": "fcm",
+     "b": "sw",
+     "label": "Deliver",
+     "st": "async"
+    },
+    {
+     "id": "ezwjwf2",
+     "a": "pwa",
+     "b": "osm",
+     "label": "Tiles",
+     "st": "sync"
+    }
+   ]
+  },
+  "erd": {
+   "n": [
+    {
+     "id": "profiles",
+     "t": "entity",
+     "x": 40,
+     "y": 40,
+     "title": "profiles",
+     "body": "id uuid PK\nphone text\nname text\nis_super_admin bool\nreferred_by_shop uuid FK"
+    },
+    {
+     "id": "customer_address",
+     "t": "entity",
+     "x": 330,
+     "y": 40,
+     "title": "customer_address",
+     "body": "id uuid PK\nuser_id uuid FK\nlabel text\nlat float\nlng float"
+    },
+    {
+     "id": "shop_category",
+     "t": "entity",
+     "x": 620,
+     "y": 40,
+     "title": "shop_category",
+     "body": "id uuid PK\nname text\nicon text"
+    },
+    {
+     "id": "shop",
+     "t": "entity",
+     "x": 910,
+     "y": 40,
+     "title": "shop",
+     "body": "id uuid PK\nowner_user_id uuid FK\nshop_category_id uuid FK\nlat float\nlng float\ndelivery_radius_km num\nmin_order_value int\ndelivery_fee int"
+    },
+    {
+     "id": "catalog_node",
+     "t": "entity",
+     "x": 40,
+     "y": 300,
+     "title": "catalog_node",
+     "body": "id uuid PK\nshop_id uuid FK\nparent_id uuid FK\nnode_type text\ndepth int\nis_hidden bool\nsort_order int"
+    },
+    {
+     "id": "product_details",
+     "t": "entity",
+     "x": 330,
+     "y": 300,
+     "title": "product_details",
+     "body": "node_id uuid PK FK\nunit text\nmrp int\nselling_price int\nin_stock bool\nvariant_mode text"
+    },
+    {
+     "id": "size_variant",
+     "t": "entity",
+     "x": 620,
+     "y": 300,
+     "title": "size_variant",
+     "body": "id uuid PK\nproduct_node_id uuid FK\nsize_template_id uuid FK\nlabel text\nselling_price int\nin_stock bool"
+    },
+    {
+     "id": "weight_config",
+     "t": "entity",
+     "x": 910,
+     "y": 300,
+     "title": "weight_config",
+     "body": "product_node_id uuid PK FK\nunit text\nprice_per_unit int\nmin_qty num\nmax_qty num\nstep num"
+    },
+    {
+     "id": "size_template",
+     "t": "entity",
+     "x": 40,
+     "y": 560,
+     "title": "size_template",
+     "body": "id uuid PK\nname text\nvalues text[]\nowner text"
+    },
+    {
+     "id": "order",
+     "t": "entity",
+     "x": 330,
+     "y": 560,
+     "title": "order",
+     "body": "id uuid PK\nshop_id uuid FK\ncustomer_id uuid FK\nstatus text\ngrand_total int\naccept_deadline ts\nconfirm_deadline ts"
+    },
+    {
+     "id": "order_item",
+     "t": "entity",
+     "x": 620,
+     "y": 560,
+     "title": "order_item",
+     "body": "id uuid PK\norder_id uuid FK\nnode_id uuid FK\nquantity int\nordered_weight num\nactual_weight num\nname_snapshot text\nline_total int"
+    },
+    {
+     "id": "order_event",
+     "t": "entity",
+     "x": 910,
+     "y": 560,
+     "title": "order_event",
+     "body": "id uuid PK\norder_id uuid FK\nfrom_status text\nto_status text\nactor_id uuid FK"
+    },
+    {
+     "id": "staff_member",
+     "t": "entity",
+     "x": 40,
+     "y": 820,
+     "title": "staff_member",
+     "body": "id uuid PK\nshop_id uuid FK\nuser_id uuid FK\nrole_preset text\npermissions json\nreceives_order_alerts bool"
+    },
+    {
+     "id": "subscription",
+     "t": "entity",
+     "x": 330,
+     "y": 820,
+     "title": "subscription",
+     "body": "shop_id uuid PK FK\nstatus text\npaid_until date\nmonthly_amount int"
+    },
+    {
+     "id": "activity_log",
+     "t": "entity",
+     "x": 620,
+     "y": 820,
+     "title": "activity_log",
+     "body": "id uuid PK\nshop_id uuid FK\nactor_id uuid FK\nentity text\naction text\nbefore json\nafter json"
+    },
+    {
+     "id": "app_setting",
+     "t": "entity",
+     "x": 910,
+     "y": 820,
+     "title": "app_setting",
+     "body": "key text PK\nvalue text"
+    }
+   ],
+   "e": [
+    {
+     "id": "emt54i1",
+     "a": "profiles",
+     "b": "customer_address",
+     "label": "1:N",
+     "st": "line"
+    },
+    {
+     "id": "elsl98a",
+     "a": "profiles",
+     "b": "shop",
+     "label": "1:N",
+     "st": "line"
+    },
+    {
+     "id": "e77b194",
+     "a": "shop_category",
+     "b": "shop",
+     "label": "1:N",
+     "st": "line"
+    },
+    {
+     "id": "e381t3m",
+     "a": "shop",
+     "b": "catalog_node",
+     "label": "1:N",
+     "st": "line"
+    },
+    {
+     "id": "ehar96t",
+     "a": "catalog_node",
+     "b": "product_details",
+     "label": "1:1",
+     "st": "line"
+    },
+    {
+     "id": "eskf5lw",
+     "a": "catalog_node",
+     "b": "size_variant",
+     "label": "1:N",
+     "st": "line"
+    },
+    {
+     "id": "emaw2en",
+     "a": "catalog_node",
+     "b": "weight_config",
+     "label": "1:1",
+     "st": "line"
+    },
+    {
+     "id": "ewvfo66",
+     "a": "size_template",
+     "b": "size_variant",
+     "label": "1:N",
+     "st": "line"
+    },
+    {
+     "id": "e03mfte",
+     "a": "shop",
+     "b": "order",
+     "label": "1:N",
+     "st": "line"
+    },
+    {
+     "id": "eh8xo7t",
+     "a": "profiles",
+     "b": "order",
+     "label": "1:N",
+     "st": "line"
+    },
+    {
+     "id": "e9ouqzp",
+     "a": "order",
+     "b": "order_item",
+     "label": "1:N",
+     "st": "line"
+    },
+    {
+     "id": "ei9pyvc",
+     "a": "order",
+     "b": "order_event",
+     "label": "1:N",
+     "st": "line"
+    },
+    {
+     "id": "eoltpol",
+     "a": "shop",
+     "b": "staff_member",
+     "label": "1:N",
+     "st": "line"
+    },
+    {
+     "id": "ehg55id",
+     "a": "profiles",
+     "b": "staff_member",
+     "label": "1:N",
+     "st": "line"
+    },
+    {
+     "id": "ebf792l",
+     "a": "shop",
+     "b": "subscription",
+     "label": "1:1",
+     "st": "line"
+    },
+    {
+     "id": "e1zgepp",
+     "a": "shop",
+     "b": "activity_log",
+     "label": "1:N",
+     "st": "line"
+    }
+   ]
+  },
+  "class": {
+   "n": [
+    {
+     "id": "node",
+     "t": "class",
+     "x": 40,
+     "y": 40,
+     "title": "CatalogNode",
+     "body": "id\nparentId\nnodeType\ndepth\nchildKind\nisHidden\n--\n+children()"
+    },
+    {
+     "id": "rules",
+     "t": "class",
+     "x": 360,
+     "y": 40,
+     "title": "TreeRules",
+     "body": "--\n+canAddChild(parent, type)\n+validMoveTargets(node)\n+canConvert(node)\n+canDelete(node)"
+    },
+    {
+     "id": "pd",
+     "t": "class",
+     "x": 40,
+     "y": 300,
+     "title": "ProductDetails",
+     "body": "variantMode\nunit\nmrp\nsellingPrice\ninStock"
+    },
+    {
+     "id": "sv",
+     "t": "class",
+     "x": 360,
+     "y": 300,
+     "title": "SizeVariant",
+     "body": "label\nsellingPrice\ninStock"
+    },
+    {
+     "id": "wc",
+     "t": "class",
+     "x": 680,
+     "y": 300,
+     "title": "WeightConfig",
+     "body": "unit\npricePerUnit\nminQty\nmaxQty\nstep\n--\n+isValid(qty)\n+withinTenPercent(actual, ordered)"
+    },
+    {
+     "id": "osm",
+     "t": "class",
+     "x": 680,
+     "y": 40,
+     "title": "OrderService",
+     "body": "--\n+place(cart)\n+accept(order, weights)\n+reject(order, reason)\n+removeItems(order, lines)\n+confirm(order)\n+cancelExpired()"
+    },
+    {
+     "id": "notif",
+     "t": "iface",
+     "x": 680,
+     "y": 560,
+     "title": "Notifier",
+     "body": "+notifySeller(order, event)\n+notifyCustomer(order, event)"
+    }
+   ],
+   "e": [
+    {
+     "id": "ewybatp",
+     "a": "rules",
+     "b": "node",
+     "label": "checks",
+     "st": "sync"
+    },
+    {
+     "id": "epcsd3t",
+     "a": "node",
+     "b": "pd",
+     "label": "product",
+     "st": "sync"
+    },
+    {
+     "id": "eshw34t",
+     "a": "pd",
+     "b": "sv",
+     "label": "size mode",
+     "st": "sync"
+    },
+    {
+     "id": "es01f9f",
+     "a": "pd",
+     "b": "wc",
+     "label": "weight mode",
+     "st": "sync"
+    },
+    {
+     "id": "eirjaik",
+     "a": "osm",
+     "b": "wc",
+     "label": "validates",
+     "st": "sync"
+    },
+    {
+     "id": "e2cen8e",
+     "a": "osm",
+     "b": "notif",
+     "label": "uses",
+     "st": "sync"
+    }
+   ]
+  },
+  "state": {
+   "n": [
+    {
+     "id": "s0",
+     "t": "start",
+     "x": 20,
+     "y": 160,
+     "title": "",
+     "body": ""
+    },
+    {
+     "id": "new",
+     "t": "state",
+     "x": 140,
+     "y": 150,
+     "title": "New",
+     "body": ""
+    },
+    {
+     "id": "acc",
+     "t": "state",
+     "x": 400,
+     "y": 40,
+     "title": "Accepted",
+     "body": ""
+    },
+    {
+     "id": "aw",
+     "t": "state",
+     "x": 400,
+     "y": 260,
+     "title": "Awaiting customer",
+     "body": ""
+    },
+    {
+     "id": "rej",
+     "t": "state",
+     "x": 140,
+     "y": 360,
+     "title": "Rejected",
+     "body": ""
+    },
+    {
+     "id": "prep",
+     "t": "state",
+     "x": 640,
+     "y": 40,
+     "title": "Preparing",
+     "body": ""
+    },
+    {
+     "id": "ofd",
+     "t": "state",
+     "x": 880,
+     "y": 40,
+     "title": "Out for delivery",
+     "body": ""
+    },
+    {
+     "id": "del",
+     "t": "state",
+     "x": 880,
+     "y": 200,
+     "title": "Delivered",
+     "body": ""
+    },
+    {
+     "id": "can",
+     "t": "state",
+     "x": 640,
+     "y": 360,
+     "title": "Cancelled",
+     "body": ""
+    },
+    {
+     "id": "s1",
+     "t": "end",
+     "x": 1080,
+     "y": 330,
+     "title": "",
+     "body": ""
+    }
+   ],
+   "e": [
+    {
+     "id": "elkbks1",
+     "a": "s0",
+     "b": "new",
+     "label": "order placed",
+     "st": "sync"
+    },
+    {
+     "id": "e065rvq",
+     "a": "new",
+     "b": "acc",
+     "label": "seller accepts",
+     "st": "sync"
+    },
+    {
+     "id": "etcr3h7",
+     "a": "new",
+     "b": "rej",
+     "label": "reject + reason",
+     "st": "sync"
+    },
+    {
+     "id": "ewrbepf",
+     "a": "new",
+     "b": "aw",
+     "label": "seller removes items",
+     "st": "sync"
+    },
+    {
+     "id": "e58ic4v",
+     "a": "new",
+     "b": "can",
+     "label": "15 min no reply / customer cancels",
+     "st": "sync"
+    },
+    {
+     "id": "e405s1i",
+     "a": "aw",
+     "b": "acc",
+     "label": "customer confirms",
+     "st": "sync"
+    },
+    {
+     "id": "e9jx25o",
+     "a": "aw",
+     "b": "can",
+     "label": "declines / 10 min",
+     "st": "sync"
+    },
+    {
+     "id": "e0py5f8",
+     "a": "acc",
+     "b": "prep",
+     "label": "preparing",
+     "st": "sync"
+    },
+    {
+     "id": "eqfncqh",
+     "a": "acc",
+     "b": "ofd",
+     "label": "skip preparing",
+     "st": "sync"
+    },
+    {
+     "id": "eaejlm6",
+     "a": "prep",
+     "b": "ofd",
+     "label": "dispatched",
+     "st": "sync"
+    },
+    {
+     "id": "et8gqav",
+     "a": "acc",
+     "b": "can",
+     "label": "staff cancel + reason",
+     "st": "sync"
+    },
+    {
+     "id": "edbnaro",
+     "a": "prep",
+     "b": "can",
+     "label": "staff cancel + reason",
+     "st": "sync"
+    },
+    {
+     "id": "e69ircr",
+     "a": "ofd",
+     "b": "del",
+     "label": "payment recorded",
+     "st": "sync"
+    },
+    {
+     "id": "eosvnsg",
+     "a": "del",
+     "b": "s1",
+     "label": "",
+     "st": "sync"
+    },
+    {
+     "id": "eixdv8o",
+     "a": "rej",
+     "b": "s1",
+     "label": "",
+     "st": "sync"
+    },
+    {
+     "id": "e2ruiv5",
+     "a": "can",
+     "b": "s1",
+     "label": "",
+     "st": "sync"
+    }
+   ]
+  },
+  "deploy": {
+   "n": [
+    {
+     "id": "r1",
+     "t": "region",
+     "x": 40,
+     "y": 40,
+     "title": "Vercel (global edge)",
+     "body": "",
+     "w": 380,
+     "h": 240
+    },
+    {
+     "id": "r2",
+     "t": "region",
+     "x": 460,
+     "y": 40,
+     "title": "Supabase ap-south-1 (Mumbai)",
+     "body": "",
+     "w": 420,
+     "h": 420
+    },
+    {
+     "id": "fn",
+     "t": "host",
+     "x": 80,
+     "y": 110,
+     "title": "Next.js functions",
+     "body": "Server actions, route handlers"
+    },
+    {
+     "id": "pg",
+     "t": "sql",
+     "x": 500,
+     "y": 110,
+     "title": "Postgres",
+     "body": "RLS, triggers, pg_cron"
+    },
+    {
+     "id": "st",
+     "t": "blob",
+     "x": 500,
+     "y": 280,
+     "title": "Storage",
+     "body": "Images"
+    },
+    {
+     "id": "rt",
+     "t": "host",
+     "x": 700,
+     "y": 280,
+     "title": "Realtime",
+     "body": "Order updates"
+    },
+    {
+     "id": "gh",
+     "t": "external",
+     "x": 80,
+     "y": 360,
+     "title": "GitHub",
+     "body": "AbdulMuqtadir916/ezyo-mvp"
+    },
+    {
+     "id": "fb",
+     "t": "external",
+     "x": 80,
+     "y": 500,
+     "title": "Firebase",
+     "body": "Auth, FCM"
+    },
+    {
+     "id": "ph",
+     "t": "external",
+     "x": 500,
+     "y": 520,
+     "title": "Sentry, PostHog",
+     "body": "Errors, analytics"
+    }
+   ],
+   "e": [
+    {
+     "id": "eyrzg0h",
+     "a": "gh",
+     "b": "fn",
+     "label": "Deploy on merge",
+     "st": "sync"
+    },
+    {
+     "id": "eq8ip3u",
+     "a": "fn",
+     "b": "pg",
+     "label": "SQL",
+     "st": "sync"
+    },
+    {
+     "id": "e20zj0p",
+     "a": "fn",
+     "b": "st",
+     "label": "Files",
+     "st": "sync"
+    },
+    {
+     "id": "enxlqz4",
+     "a": "rt",
+     "b": "pg",
+     "label": "Changes",
+     "st": "async"
+    },
+    {
+     "id": "e290seh",
+     "a": "fn",
+     "b": "fb",
+     "label": "Verify, push",
+     "st": "sync"
+    },
+    {
+     "id": "egfp9jc",
+     "a": "fn",
+     "b": "ph",
+     "label": "Events",
+     "st": "async"
+    }
+   ]
+  }
+ },
+ "seq": [
+  {
+   "id": "s1",
+   "name": "Place and change an order",
+   "src": "actor C as Customer\nparticipant App as Next.js\nparticipant DB as Postgres\nparticipant FCM as Firebase push\nactor S as Seller\nC->>App: checkout(cart, address, payment, idempotency key)\nApp->>DB: validate hours, radius, minimum, steps\nalt invalid\nApp-->>C: blocked with reason\nelse valid\nApp->>DB: insert order New + snapshots, accept_deadline\nApp->>FCM: notify owner + staff with alerts\nFCM-->>S: push + sound\nS->>App: remove unavailable item\nApp->>DB: Awaiting customer, new totals, confirm_deadline\nApp->>FCM: notify customer\nC->>App: confirm\nApp->>DB: Accepted\nApp->>FCM: notify seller\nend"
+  },
+  {
+   "id": "s2",
+   "name": "Auto-cancel",
+   "src": "participant Cron as pg_cron\nparticipant DB as Postgres\nparticipant App as Next.js\nparticipant FCM as Firebase push\nloop every minute\nCron->>DB: cancel New past accept_deadline\nCron->>DB: cancel Awaiting past confirm_deadline\nend\nDB-->>App: cancelled orders (trigger / webhook)\nApp->>FCM: notify customer and seller\nNote over DB: order_event and activity_log written in the same transaction"
+  },
+  {
+   "id": "s3",
+   "name": "OTP login",
+   "src": "actor U as User\nparticipant FB as Firebase Auth\nparticipant App as Next.js\nparticipant SB as Supabase\nU->>FB: phone number\nFB-->>U: SMS OTP\nU->>FB: OTP\nFB-->>App: Firebase ID token\nApp->>SB: session with third-party JWT\nSB-->>App: profile + roles\nApp-->>U: land on / or /shop or /admin"
+  }
+ ],
+ "adr": [
+  {
+   "id": "ae8q8i",
+   "title": "One Next.js app on Supabase and Vercel",
+   "status": "Accepted",
+   "date": "2026-12-21",
+   "who": "abdul",
+   "ctx": "Two developers have 6 build days for a 10-shop pilot. The older design was microservices with Kong and Redis.",
+   "opts": [
+    {
+     "id": "o50chm",
+     "name": "Microservices (Kong, Redis, S3) from the older technical design",
+     "pros": "",
+     "cons": "Not chosen"
+    },
+    {
+     "id": "op5z04",
+     "name": "a separate Node API + React app",
+     "pros": "",
+     "cons": "Not chosen"
+    }
+   ],
+   "dec": "Build one Next.js (App Router) app with `/`, `/shop` and `/admin` route groups on Supabase (Mumbai) and Vercel. Use row-level security instead of a separate API service.",
+   "cons": "Fast to build and deploy; one repo, one database. V1 may split into services once pilot load and edge cases are known."
+  },
+  {
+   "id": "axvvpe",
+   "title": "Mobile OTP through Firebase Phone Auth",
+   "status": "Accepted",
+   "date": "2026-12-21",
+   "who": "abdul",
+   "ctx": "Shop owners and customers expect phone login; Indian SMS needs DLT registration if sent directly.",
+   "opts": [
+    {
+     "id": "ox55rl",
+     "name": "Supabase SMS with an Indian provider (needs DLT)",
+     "pros": "",
+     "cons": "Not chosen"
+    },
+    {
+     "id": "oy0buh",
+     "name": "passwords with invite links",
+     "pros": "",
+     "cons": "Not chosen"
+    }
+   ],
+   "dec": "Use Firebase Phone Auth and accept its JWT in Supabase through third-party auth. No passwords, no invites; open sign-up.",
+   "cons": "Google sends the SMS, so no DLT; must test delivery on Jio, Airtel and Vi; may need the Blaze plan."
+  },
+  {
+   "id": "a0my3y",
+   "title": "One catalogue tree with Mark as category",
+   "status": "Accepted",
+   "date": "2026-12-21",
+   "who": "abdul",
+   "ctx": "Shops range from a mutton shop to clothing with deep sections.",
+   "opts": [
+    {
+     "id": "owtekp",
+     "name": "Fixed two-level categories",
+     "pros": "",
+     "cons": "Not chosen"
+    },
+    {
+     "id": "o6q9sc",
+     "name": "separate category and product flows",
+     "pros": "",
+     "cons": "Not chosen"
+    }
+   ],
+   "dec": "Every item is a node; \"Mark as category?\" decides its type. Rules R1 to R9 enforced on the server, depth up to 5, categories never mix categories and products.",
+   "cons": "One recursive rule; customers need search and Recently ordered because trees can be deep."
+  },
+  {
+   "id": "auudno",
+   "title": "One variant mode per product",
+   "status": "Accepted",
+   "date": "2026-12-21",
+   "who": "abdul",
+   "ctx": "Sellers sell by count, by size (packs, clothing) and by weight (meat).",
+   "opts": [
+    {
+     "id": "o5b7st",
+     "name": "Size × weight combinations",
+     "pros": "",
+     "cons": "Not chosen"
+    },
+    {
+     "id": "olibx6",
+     "name": "size × colour",
+     "pros": "",
+     "cons": "Not chosen"
+    }
+   ],
+   "dec": "Each product has exactly one mode: none, size (from size templates) or weight. Two modes means two products.",
+   "cons": "Simple pricing logic; stops sellers abusing categories to group sizes."
+  },
+  {
+   "id": "aymxgl",
+   "title": "Weight steps with ±10% actual weight",
+   "status": "Accepted",
+   "date": "2026-12-21",
+   "who": "abdul",
+   "ctx": "A butcher can't cut 2.37 kg exactly.",
+   "opts": [
+    {
+     "id": "ow25r0",
+     "name": "Free-typed weight",
+     "pros": "",
+     "cons": "Not chosen"
+    },
+    {
+     "id": "o3mh9h",
+     "name": "seller sets any final amount at delivery",
+     "pros": "",
+     "cons": "Not chosen"
+    }
+   ],
+   "dec": "Customers pick weight from fixed steps between min and max. The seller may set actual weight within ±10% while accepting or packing; totals recalculate. Checkout shows an estimate.",
+   "cons": "Fair to both sides; works because payment is offline."
+  },
+  {
+   "id": "acq5dw",
+   "title": "Manual accept with 15 and 10 minute auto-cancel",
+   "status": "Accepted",
+   "date": "2026-12-21",
+   "who": "abdul",
+   "ctx": "Push alone can be missed and no order should wait forever.",
+   "opts": [
+    {
+     "id": "os7fkl",
+     "name": "Auto-accept",
+     "pros": "",
+     "cons": "Not chosen"
+    },
+    {
+     "id": "os0ltk",
+     "name": "no timeout",
+     "pros": "",
+     "cons": "Not chosen"
+    },
+    {
+     "id": "o341zx",
+     "name": "10-minute seller timeout now",
+     "pros": "",
+     "cons": "Not chosen"
+    }
+   ],
+   "dec": "Sellers accept by hand. New orders auto-cancel after 15 minutes; changed orders awaiting the customer auto-cancel after 10. Both are admin settings. Shops agree to answer within 10 minutes; Super Admin flags orders waiting over 5.",
+   "cons": "Nothing gets stuck. Lower the seller timeout to 10 when the loud alarm ships."
+  },
+  {
+   "id": "agcxt2",
+   "title": "Customer confirms changed orders in the app",
+   "status": "Accepted",
+   "date": "2026-12-21",
+   "who": "abdul",
+   "ctx": "Shops often run out of an item after an order arrives.",
+   "opts": [
+    {
+     "id": "ou9vhi",
+     "name": "Handle partial orders by phone",
+     "pros": "",
+     "cons": "Not chosen"
+    },
+    {
+     "id": "o7x3ll",
+     "name": "let the seller change quantities or substitute",
+     "pros": "",
+     "cons": "Not chosen"
+    }
+   ],
+   "dec": "The seller removes unavailable lines (and by default marks them out of stock); the order goes to Awaiting customer with the new total; the customer confirms or cancels within 10 minutes.",
+   "cons": "Customer stays in control; no chat needed; phone is only a fallback."
+  },
+  {
+   "id": "au11gk",
+   "title": "Payment outside the app",
+   "status": "Accepted",
+   "date": "2026-12-21",
+   "who": "abdul",
+   "ctx": "A payment gateway, refunds and settlements would not fit the pilot.",
+   "opts": [
+    {
+     "id": "orqf54",
+     "name": "In-app UPI or card payments",
+     "pros": "",
+     "cons": "Not chosen"
+    }
+   ],
+   "dec": "Customers pay cash or UPI directly to the shop. The seller records the method when marking Delivered.",
+   "cons": "No PCI scope, no refunds; reports rely on what sellers record."
+  },
+  {
+   "id": "af6qgt",
+   "title": "Roles: Super Admin, one owner per shop, staff presets",
+   "status": "Accepted",
+   "date": "2026-12-21",
+   "who": "abdul",
+   "ctx": "The 19 Nov roles PDF had businesses, branches, Managers per branch and a Super Admin who could not see orders.",
+   "opts": [
+    {
+     "id": "o3pppi",
+     "name": "The roles PDF model with businesses and branches",
+     "pros": "",
+     "cons": "Not chosen"
+    }
+   ],
+   "dec": "Super Admin (sees all orders during the pilot), one owner per shop, staff with presets Order handler, Catalogue manager and Manager plus per-permission tick boxes. No businesses or branches. Supersedes the roles PDF.",
+   "cons": "Simpler permissions for 10 shops; branches return in V1."
+  },
+  {
+   "id": "au6foq",
+   "title": "Firebase web push plus in-app sound",
+   "status": "Accepted",
+   "date": "2026-12-21",
+   "who": "abdul",
+   "ctx": "Sellers must notice new orders on shared phones; native apps are out of scope.",
+   "opts": [
+    {
+     "id": "ol4lk7",
+     "name": "Realtime + browser notification only",
+     "pros": "",
+     "cons": "Not chosen"
+    },
+    {
+     "id": "o8vi30",
+     "name": "native push",
+     "pros": "",
+     "cons": "Not chosen"
+    }
+   ],
+   "dec": "Firebase web push to sellers and customers, plus a sound while the orders screen is open. No loud repeating alarm, SMS or WhatsApp fallback in the MVP.",
+   "cons": "iPhone push needs the app on the home screen; test on real shop phones."
+  },
+  {
+   "id": "afs6id",
+   "title": "Delivery radius with OpenStreetMap pins",
+   "status": "Accepted",
+   "date": "2026-12-21",
+   "who": "abdul",
+   "ctx": "Shops deliver themselves within a small area.",
+   "opts": [
+    {
+     "id": "oiqimo",
+     "name": "Pincode or locality areas",
+     "pros": "",
+     "cons": "Not chosen"
+    },
+    {
+     "id": "ottukn",
+     "name": "Google Maps with road distance",
+     "pros": "",
+     "cons": "Not chosen"
+    }
+   ],
+   "dec": "Shops and customer addresses get a map pin on OpenStreetMap; a shop is shown only within its radius, measured as straight-line distance.",
+   "cons": "Free and simple; straight-line distance can under-estimate road distance."
+  },
+  {
+   "id": "ab8wqo",
+   "title": "Full activity log through database triggers",
+   "status": "Accepted",
+   "date": "2026-12-21",
+   "who": "abdul",
+   "ctx": "abdul wants to see every change during the pilot.",
+   "opts": [
+    {
+     "id": "o07nan",
+     "name": "Log only orders",
+     "pros": "",
+     "cons": "Not chosen"
+    },
+    {
+     "id": "o8ijdg",
+     "name": "application-level logging",
+     "pros": "",
+     "cons": "Not chosen"
+    }
+   ],
+   "dec": "Triggers record who, what, before, after, shop and time on every change. Owners see their shop's log, Super Admin sees all, staff see none. View-only, no export.",
+   "cons": "Complete audit with little app code; more rows to store."
+  },
+  {
+   "id": "a6jhf2",
+   "title": "Offline subscriptions with a 3-day grace period",
+   "status": "Accepted",
+   "date": "2026-12-21",
+   "who": "abdul",
+   "ctx": "Ezyo charges shops a flat monthly fee from day one.",
+   "opts": [
+    {
+     "id": "o0vyp1",
+     "name": "Online billing",
+     "pros": "",
+     "cons": "Not chosen"
+    },
+    {
+     "id": "onffz9",
+     "name": "no subscriptions in the MVP",
+     "pros": "",
+     "cons": "Not chosen"
+    }
+   ],
+   "dec": "Owner taps \"Paid, notify Ezyo\"; Super Admin confirms, adding a month. Reminders 5 days before and on lapse; the shop is hidden after 3 days' grace. First feature to cut if late.",
+   "cons": "Manual confirmation work for the team."
+  },
+  {
+   "id": "a7h56s",
+   "title": "Catalogues entered in the app, no CSV import",
+   "status": "Accepted",
+   "date": "2026-12-21",
+   "who": "abdul",
+   "ctx": "The data model is a tree with variants, not a flat products table.",
+   "opts": [
+    {
+     "id": "om1u4y",
+     "name": "CSV import into a products table",
+     "pros": "",
+     "cons": "Not chosen"
+    }
+   ],
+   "dec": "Owners enter their top 30 to 50 items in the app, helped by the field member during training.",
+   "cons": "No import tooling to build; catalogue entry is the field member's critical path."
+  },
+  {
+   "id": "asy3rz",
+   "title": "Block deleting non-empty categories; offer Hide",
+   "status": "Accepted",
+   "date": "2026-12-21",
+   "who": "abdul",
+   "ctx": "Deleting a branch of the tree by accident loses a lot of work.",
+   "opts": [
+    {
+     "id": "ojg2c4",
+     "name": "Cascade delete with confirmation",
+     "pros": "",
+     "cons": "Not chosen"
+    }
+   ],
+   "dec": "Categories with children cannot be deleted; Hide hides the whole subtree and unhiding restores the previous state.",
+   "cons": "Safer catalogues; sellers must empty a category to delete it."
+  },
+  {
+   "id": "aix6qt",
+   "title": "Mobile web app (PWA) only",
+   "status": "Accepted",
+   "date": "2026-12-21",
+   "who": "abdul",
+   "ctx": "100 invited customers and 10 shops; no time for app stores.",
+   "opts": [
+    {
+     "id": "oga520",
+     "name": "Native apps",
+     "pros": "",
+     "cons": "Not chosen"
+    },
+    {
+     "id": "o88o7o",
+     "name": "React Native",
+     "pros": "",
+     "cons": "Not chosen"
+    }
+   ],
+   "dec": "Ship a mobile-first PWA with Add to Home Screen. Native iOS and Android apps come in V1.",
+   "cons": "No store review; iPhone push only after home-screen install."
+  },
+  {
+   "id": "a5ipnu",
+   "title": "Build undesigned screens from the design system components",
+   "status": "Accepted",
+   "date": "2026-12-22",
+   "who": "abdul",
+   "ctx": "12 of the 20 screens, including every seller and admin screen, have no mock-up, and the build starts now.",
+   "opts": [
+    {
+     "id": "oj5akh",
+     "name": "Draw every screen before building it",
+     "pros": "Screens agreed before code",
+     "cons": "Delays the build"
+    }
+   ],
+   "dec": "Developers build these screens from the components and tokens in the design system step, with the colour fixes approved on the same day.",
+   "cons": "No waiting for designs. Layouts get reviewed in the pull request instead, so some may need a second pass."
+  },
+  {
+   "id": "ameojh",
+   "title": "One AGENTS.md for all AI coding agents",
+   "status": "Accepted",
+   "date": "2026-12-22",
+   "who": "abdul",
+   "ctx": "The developers build with AI coding agents, Claude or Codex. Agents without shared rules would make different choices.",
+   "opts": [
+    {
+     "id": "oufnm3",
+     "name": "Separate instruction files for Claude and Codex",
+     "pros": "Can be tuned per tool",
+     "cons": "The two files drift apart"
+    }
+   ],
+   "dec": "Keep the shared rules in AGENTS.md at the repo root. CLAUDE.md imports it with one line. The content is step 14 of the design studio.",
+   "cons": "One file to maintain. It must stay short and change when the design changes."
+  }
+ ],
+ "rev": {},
+ "updated": 1797921959786
+}
