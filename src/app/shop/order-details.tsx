@@ -1,7 +1,7 @@
 "use client";
 
 import { Navigation, Phone, Timer } from "lucide-react";
-import { useLayoutEffect, useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { PriceSummary } from "@/components/price-summary";
 import { useToast } from "@/components/toast";
 import { TopBar } from "@/components/top-bar";
@@ -60,8 +60,10 @@ export function OrderDetails({
   // Of a new order. They are saved when it is accepted.
   const [weights, setWeights] = useState<Weights>({});
 
-  // It takes the place of the list on the same page, which may be scrolled down.
+  // It takes the place of the list on the same page. Start at the top, with a screen reader too.
+  const heading = useRef<HTMLHeadingElement>(null);
   useLayoutEffect(() => {
+    heading.current?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }, []);
 
@@ -90,7 +92,13 @@ export function OrderDetails({
       <main className="flex flex-1 flex-col gap-6 p-4">
         {warning}
         <section aria-label="Status" className="flex flex-col gap-1">
-          <h2 className="text-heading-xl">{STATUS_TEXT[order.status]}</h2>
+          <h2
+            ref={heading}
+            tabIndex={-1}
+            className="text-heading-xl outline-none"
+          >
+            {STATUS_TEXT[order.status]}
+          </h2>
           {left ? (
             <p className="flex items-center gap-1 text-heading-sm text-warning">
               <Timer aria-hidden className="size-5" />
