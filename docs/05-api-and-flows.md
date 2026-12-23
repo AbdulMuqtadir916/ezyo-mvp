@@ -6,7 +6,7 @@ Source: studio step 7, the [developer spec](source/developer-spec-catalogue-orde
 
 | Method | Path or action | Purpose | Auth | Idempotent |
 |---|---|---|---|---|
-| POST | `auth/session` | Exchange Firebase ID token for a Supabase session | Firebase token | Yes |
+| POST | `auth/session` | Add the `role: authenticated` claim to a new Firebase user, so Supabase accepts their token. The browser then calls `ensure_profile(shop_code)` | Firebase token | Yes |
 | GET | `shops?lat&lng` | Open shops within radius | Customer | n/a |
 | GET | `shops/:id/tree?parent` | Children of a node (hidden excluded for customers) | Any | n/a |
 | GET | `shops/:id/search?q` | Product search | Any | n/a |
