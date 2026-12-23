@@ -3,23 +3,6 @@ begin;
 \ir fixtures.psql
 select plan(59);
 
--- "done", or the status code, the rule and the message the seller would see.
-create function tests.outcome(statement text) returns text
-language plpgsql as $$
-declare
-  code text;
-  rule text;
-  message text;
-begin
-  execute statement;
-  return 'done';
-exception when others then
-  get stacked diagnostics code = returned_sqlstate, rule = pg_exception_detail, message = message_text;
-  return concat_ws(' ',
-    case code when 'PT422' then '422' when 'PT404' then '404' when '42501' then '403' else code end,
-    nullif(rule, ''), message);
-end $$;
-
 -- Items in shop A by name. Names are unique in this file.
 create function tests.item(item_name text) returns public.catalog_node
 language sql stable security definer as $$
@@ -110,14 +93,14 @@ select is(tests.outcome($$ select public.convert_to_category(tests.id('apples'))
   '422 R5 This product has open orders.', 'R5: a product with an open order stays a product');
 select tests.logout();
 update public."order" set status = 'delivered', payment_method_recorded = 'cash' where id = tests.id('order_1');
-update public.catalog_node set image_urls = '{one.jpg,two.jpg}' where id = tests.id('apples');
+update public.catalog_node set image_urls = array[shop_id || '/one.jpg', shop_id || '/two.jpg'] where id = tests.id('apples');
 select tests.login('manager_a');
 select is(tests.outcome($$ select public.convert_to_category(tests.id('apples')) $$), 'done', 'R5: after delivery it can become a category');
 select results_eq(
   $$ select n.node_type::text, n.image_urls, (select count(*) from public.product_details d where d.node_id = n.id)
        + (select count(*) from public.weight_config w where w.product_node_id = n.id)
      from public.catalog_node n where n.id = tests.id('apples') $$,
-  $$ values ('category', '{one.jpg}'::text[], 0::bigint) $$, 'its prices are dropped and it keeps one photo');
+  $$ values ('category', array[tests.id('shop_a') || '/one.jpg'], 0::bigint) $$, 'its prices are dropped and it keeps one photo');
 select is(tests.outcome($$ select public.convert_to_category((tests.item('Milk')).id) $$),
   '422 R2 This category holds products. Add a new sub-category elsewhere or move the products first.',
   'R2: a product with products beside it cannot become a category');

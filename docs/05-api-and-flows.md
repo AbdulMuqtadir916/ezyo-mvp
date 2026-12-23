@@ -40,15 +40,20 @@ The rows for `nodes` are database functions. Call them with `supabase.rpc()` as 
 
 | Row above | Function (`?` can be left out) |
 |---|---|
-| POST `nodes` | `add_category(shop_id, parent_id, name, image_url?, new_id?)` and `add_product(shop_id, parent_id, name, unit, selling_price, mrp?, brand?, image_urls?, in_stock?, new_id?)` |
+| POST `nodes` | `add_category(shop_id, parent_id, name, image_url?, new_id?)` and `add_product(shop_id, parent_id, name, unit?, selling_price?, mrp?, brand?, image_urls?, in_stock?, size_template_id?, sizes?, weight?, new_id?)` |
 | PATCH `nodes/:id` | `set_hidden(node_id, hidden)`, `convert_to_category(node_id)` and `convert_to_product(node_id, unit, selling_price, mrp?, brand?, in_stock?)` |
 | POST `nodes/:id/move` | `move_node(node_id, new_parent_id)` |
 | GET `nodes/:id/move-targets` | `move_targets(node_id)` returns `id` and `path`, the category names from the top |
 | DELETE `nodes/:id` | `delete_node(node_id)` |
 
 - A `parent_id` of null is the top level. In `move_targets`, the row with no `id` is the top level.
-- `new_id` is the client key. Make a UUID when the form opens and send it along: a double tap then returns the first item instead of adding a second one.
-- Editing, stock, duplicate, reorder, sizes and weight prices come with issues 11 and 15.
+- `new_id` is the client key. Make a UUID when the form opens and send it along: a double tap then returns the first item instead of adding a second one. It returns the first item unchanged even when the details differ, so after a try without an answer, look whether the item exists before you send changes.
+- `add_product` takes one of these, and saves the product with its prices in one go:
+  - **One price:** `unit` and `selling_price`.
+  - **Sizes:** `unit`, `size_template_id` and `sizes`, in the order to show them: `[{"label": "M", "selling_price": 29900, "mrp": 34900, "in_stock": true, "image_url": "<shop_id>/<file name>"}]`. Only `label` and `selling_price` are needed. The labels have to be on that size list. A size without an MRP gets its selling price as MRP.
+  - **Weight:** `weight`: `{"unit": "kg", "price_per_unit": 4000, "mrp_per_unit": 5000, "min_qty": 0.5, "max_qty": 5, "step": 0.25}`. `mrp_per_unit` and `step` can be left out; the step is then 0.25. The unit is `kg` or `litre`, and is also the unit of the product.
+- `image_url` and `image_urls` take the path of a photo in the `catalogue-images` bucket, never a web address ([catalogue photos](06-security.md#catalogue-photos)).
+- Editing, stock, duplicate and reorder come with issue 15.
 
 **Reading the tree.** Read `catalog_node` directly. The database leaves hidden items out for customers. Shop staff do receive the hidden items of their own shop, so customer pages must also filter on `is_visible`. `is_visible` and `child_kind` come back like columns when you name them: `select('*, child_kind, is_visible')`.
 

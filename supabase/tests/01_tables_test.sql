@@ -177,7 +177,7 @@ select lives_ok(
     ('00000000-0000-4000-8000-0000000000a1', '00000000-0000-4000-8000-0000000000e5', 'product', 'In a level-5 category', 6) $$,
   'a product inside a level-5 category is allowed');
 select throws_ok(
-  $$ update public.catalog_node set image_urls = '{a,b}' where name = 'Empty' $$,
+  $$ update public.catalog_node set image_urls = array[shop_id || '/a.jpg', shop_id || '/b.jpg'] where name = 'Empty' $$,
   '23514', null, 'a category has one image at most');
 select throws_ok(
   $$ insert into public.product_details (node_id, unit) values
