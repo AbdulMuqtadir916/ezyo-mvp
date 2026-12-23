@@ -1,7 +1,7 @@
 -- Issue #11: adding products in sizes and by weight, as a manager of shop A.
 begin;
 \ir fixtures.psql
-select plan(26);
+select plan(32);
 
 -- Adds a product to shop A. extra is the end of the call, such as "sizes => '[]'".
 create function tests.add(item_name text, extra text, id uuid default gen_random_uuid()) returns text
@@ -110,6 +110,28 @@ select is_empty(
      ]) photo, tests.with_photo(photo)
      where answer not like '23514 %' $$,
   'another website, the folder of another shop and anything that is not a photo are refused');
+
+-- "+ Custom" (issue #16) -------------------------------------------------------
+-- The app writes the list itself, and sends the same id again after a lost answer.
+
+select tests.logout();
+create function tests.save_list(labels text, shop text) returns text language sql as $$
+  select tests.outcome(format(
+    'insert into public.size_template (id, name, "values", owner_shop_id) values (%L, ''Bangles'', %L, %L)
+     on conflict (id) do update set
+       name = excluded.name, "values" = excluded."values", owner_shop_id = excluded.owner_shop_id',
+    tests.id('bangles'), labels, tests.id(shop)))
+$$;
+select tests.login('catalogue_a');
+select is(tests.save_list('{2.2,2.4}', 'shop_a'), 'done', 'staff save a size list for their shop');
+select is(tests.save_list('{2.2,2.4,2.6}', 'shop_a'), 'done', 'a second try changes the same list');
+select is(tests.add('Glass bangles', tests.sizes('bangles', '[{"label": "2.6", "selling_price": 5000}]')), 'done',
+  'a product can use it');
+select is(tests.add('Metal bangles', tests.sizes('bangles', '[{"label": "2.2", "selling_price": 9000}]')), 'done',
+  'and so can the next product of the shop');
+select tests.login('owner_b');
+select is_empty($$ select 1 from public.size_template where id = tests.id('bangles') $$, 'another shop does not see it');
+select alike(tests.save_list('{S}', 'shop_b'), '403 %', 'and cannot take it over by sending its id');
 
 select * from finish();
 rollback;

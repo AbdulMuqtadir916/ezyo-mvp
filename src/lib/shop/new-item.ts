@@ -56,6 +56,11 @@ export const emptyRow: SizeRow = {
   photo: null,
 };
 
+/** What is filled in for a size. A shop can name a size "constructor", which every object has. */
+export function rowOf(rows: Draft["rows"], label: string): SizeRow {
+  return Object.hasOwn(rows, label) ? rows[label] : emptyRow;
+}
+
 type Size = {
   label: string;
   selling_price: number;
@@ -146,7 +151,7 @@ export function checkDraft(
         problems.ticked = "Tick at least one size.";
 
       const sizes = draft.ticked.map((label): Size => {
-        const row = draft.rows[label] ?? emptyRow;
+        const row = rowOf(draft.rows, label);
         const field = `price ${label}`;
         const rowPrice = price(field, row.price) ?? selling;
         const rowMrp = price(`mrp ${label}`, row.mrp) ?? mrp;

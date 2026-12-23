@@ -17,7 +17,7 @@ Source: studio step 7, the [developer spec](source/developer-spec-catalogue-orde
 | GET | `nodes/:id/move-targets` | Valid targets only | catalogue.edit | n/a |
 | DELETE | `nodes/:id` | Refused if category has children (R7) | catalogue.edit | Yes |
 | POST | `nodes/reorder` | Save sort_order in a level | catalogue.edit | Yes |
-| GET/POST | `size-templates` | List (category-linked first) and add custom | catalogue.edit | No |
+| GET/POST | `size_template` | List (category-linked first) and add custom. The app reads and writes the table directly | catalogue.edit | Yes (client id) |
 | POST | `orders` | Checkout: hours, radius, minimum, steps, snapshots | Customer | Yes (idempotency key) |
 | POST | `orders/:id/accept` | Accept, optional actual weights (±10%) | orders.accept | Yes |
 | POST | `orders/:id/reject` | Reject with reason | orders.accept | Yes |
@@ -52,6 +52,7 @@ The rows for `nodes` are database functions. Call them with `supabase.rpc()` as 
   - **One price:** `unit` and `selling_price`.
   - **Sizes:** `unit`, `size_template_id` and `sizes`, in the order to show them: `[{"label": "M", "selling_price": 29900, "mrp": 34900, "in_stock": true, "image_url": "<shop_id>/<file name>"}]`. Only `label` and `selling_price` are needed. The labels have to be on that size list. A size without an MRP gets its selling price as MRP.
   - **Weight:** `weight`: `{"unit": "kg", "price_per_unit": 4000, "mrp_per_unit": 5000, "min_qty": 0.5, "max_qty": 5, "step": 0.25}`. `mrp_per_unit` and `step` can be left out; the step is then 0.25. The unit is `kg` or `litre`, and is also the unit of the product.
+- Size lists have no function. Ezyo's lists have no `owner_shop_id`. "+ Custom" adds one with the shop in it, and every product of that shop can use it. Make its `id` when the form opens and send it with an upsert: a second try then changes the list instead of adding another one.
 - `image_url` and `image_urls` take the path of a photo in the `catalogue-images` bucket, never a web address ([catalogue photos](06-security.md#catalogue-photos)).
 - `edit_category` and `edit_product` take the whole form: what you leave out is emptied. Saving a product as a category converts it, and the other way round.
 - An edit leaves the stock alone, so a form that was open for a while cannot undo a stock change. A size keeps its row, and with it its stock, as long as its label stays. `in_stock` only counts for a size that is new.

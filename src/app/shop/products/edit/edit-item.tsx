@@ -84,6 +84,7 @@ function EditItemOf({ shop, id }: { shop: MyShop; id: string }) {
         ) : (
           <ItemForm
             editing
+            shopId={shop.id}
             path={data.path}
             sizeLists={data.sizeLists}
             notHere={data.notHere}
