@@ -5,7 +5,8 @@
 -- Grants decide which actions and columns are open at all, policies decide which rows.
 --
 -- The catalogue and orders have rules that no policy can check, so nobody writes to
--- those tables directly. Database functions do it, after checking the permission.
+-- those tables directly. Database functions do it, after checking the permission. Adding
+-- staff and saving a push token go through a function too.
 
 -- Who is asking --------------------------------------------------------------
 
@@ -99,10 +100,11 @@ grant all on all tables in schema public to service_role;
 grant select (id, phone, name, is_super_admin), insert (phone, name), update (name)
   on public.profiles to authenticated;
 grant select, insert, update, delete on public.customer_address to authenticated;
-grant select, insert, update, delete on public.device to authenticated;
+grant select, delete on public.device to authenticated;
 grant select, insert, update, delete on public.shop_category to authenticated;
 grant select, insert, update on public.shop to authenticated;
-grant select, insert, update, delete on public.staff_member to authenticated;
+grant select, delete, update (role_preset, permissions, receives_order_alerts)
+  on public.staff_member to authenticated;
 grant select, insert, update on public.subscription to authenticated;
 grant select on public.catalog_node to authenticated;
 grant select on public.product_details to authenticated;
@@ -140,10 +142,12 @@ create policy "Your own addresses"
   using (user_id = (select private.me()))
   with check (user_id = (select private.me()));
 
-create policy "Your own devices"
-  on public.device for all to authenticated
-  using (user_id = (select private.me()))
-  with check (user_id = (select private.me()));
+create policy "Read your own devices"
+  on public.device for select to authenticated
+  using (user_id = (select private.me()));
+create policy "Remove your own devices"
+  on public.device for delete to authenticated
+  using (user_id = (select private.me()));
 
 -- Shops ----------------------------------------------------------------------
 
@@ -201,9 +205,6 @@ create policy "Staff read their own row, owners read their staff"
     or shop_id in (select private.my_shops())
     or (select private.is_super_admin())
   );
-create policy "Owners add staff"
-  on public.staff_member for insert to authenticated
-  with check (shop_id in (select private.my_shops()));
 create policy "Owners change staff"
   on public.staff_member for update to authenticated
   using (shop_id in (select private.my_shops()))
@@ -211,6 +212,42 @@ create policy "Owners change staff"
 create policy "Owners remove staff"
   on public.staff_member for delete to authenticated
   using (shop_id in (select private.my_shops()));
+
+-- By phone number, never by id. Ids are easy to find (every shop shows its owner's), and
+-- an owner reads the phone numbers of their staff.
+create function public.add_staff(
+  shop_id uuid, phone text, role_preset public.staff_role_preset,
+  permissions jsonb default '{}', receives_order_alerts boolean default false
+)
+returns public.staff_member
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  person_id uuid;
+  added public.staff_member;
+begin
+  if not exists (select 1 from private.my_shops() mine where mine = add_staff.shop_id) then
+    raise insufficient_privilege using message = 'You do not have permission to do this.';
+  end if;
+
+  insert into public.profiles (phone) values (add_staff.phone) on conflict do nothing;
+  select p.id into person_id from public.profiles p where p.phone = add_staff.phone;
+
+  insert into public.staff_member (shop_id, user_id, role_preset, permissions, receives_order_alerts)
+  values (
+    add_staff.shop_id, person_id, add_staff.role_preset, add_staff.permissions,
+    add_staff.receives_order_alerts
+  )
+  returning * into added;
+  return added;
+end;
+$$;
+revoke all on function public.add_staff(uuid, text, public.staff_role_preset, jsonb, boolean)
+  from public, anon;
+grant execute on function public.add_staff(uuid, text, public.staff_role_preset, jsonb, boolean)
+  to authenticated, service_role;
 
 create policy "Owners read their subscription"
   on public.subscription for select to authenticated
@@ -326,6 +363,11 @@ declare
 begin
   select * into person from public.profiles p where p.firebase_uid = login_id;
   if found then
+    -- Someone else may get the old number one day. It must not open this profile then.
+    if person.phone <> login_phone then
+      update public.profiles p set phone = login_phone where p.id = person.id
+      returning * into person;
+    end if;
     return person;
   end if;
 
@@ -346,6 +388,27 @@ end;
 $$;
 revoke all on function public.ensure_profile(text) from public, anon;
 grant execute on function public.ensure_profile(text) to authenticated, service_role;
+
+-- Push -----------------------------------------------------------------------
+
+-- A token belongs to one browser. When someone else logs in there, it moves to them, and
+-- the first person's alerts stop going to that phone.
+create function public.register_device(token text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if private.me() is null then
+    raise insufficient_privilege using message = 'You do not have permission to do this.';
+  end if;
+  insert into public.device (user_id, fcm_token) values (private.me(), register_device.token)
+  on conflict (fcm_token) do update set user_id = excluded.user_id, last_seen_at = now();
+end;
+$$;
+revoke all on function public.register_device(text) from public, anon;
+grant execute on function public.register_device(text) to authenticated, service_role;
 
 -- Catalogue photos -----------------------------------------------------------
 
