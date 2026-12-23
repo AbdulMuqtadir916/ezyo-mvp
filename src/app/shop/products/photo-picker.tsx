@@ -70,9 +70,9 @@ export function PhotoPicker({
               type="button"
               aria-label={`Remove photo ${index + 1}`}
               onClick={() => onRemove(photo.id)}
-              className="absolute -top-2 -right-2 flex size-11 items-start justify-end"
+              className="group absolute -top-2 -right-2 flex size-11 items-start justify-end outline-none"
             >
-              <span className="flex size-6 items-center justify-center rounded-full border border-line-strong bg-surface-solid">
+              <span className="flex size-6 items-center justify-center rounded-full border border-line-strong bg-surface-solid group-focus-visible:ring-2 group-focus-visible:ring-primary-500/40 group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-app">
                 <X aria-hidden className="size-3.5" />
               </span>
             </button>

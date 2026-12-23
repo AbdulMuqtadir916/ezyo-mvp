@@ -2,6 +2,7 @@
 
 import * as Sentry from "@sentry/nextjs";
 import { useCallback, useEffect, useEffectEvent, useState } from "react";
+import { describeError } from "@/lib/supabase/describe-error";
 
 type Answer<T> = { key: string; data: T } | { key: string; failed: true };
 
@@ -12,9 +13,10 @@ export type Loaded<T> = { reload: () => void } & (
 );
 
 /**
- * Loads what a screen shows. It loads again when the key changes, when the person
- * comes back to the screen, and after reload(). Until the new answer is there, the old
- * one stays on screen. A null key waits.
+ * Loads what a screen shows. It loads again when the key changes, after reload(), and when
+ * the person comes back to the screen: Next.js keeps a screen we leave (cacheComponents),
+ * but runs its effects again. Until the new answer is there, the old one stays on screen.
+ * A null key waits.
  */
 export function useLoad<T>(
   key: string | null,
@@ -32,8 +34,9 @@ export function useLoad<T>(
         if (wanted) setAnswer({ key, data });
       },
       (error) => {
-        Sentry.captureException(error);
-        if (wanted) setAnswer({ key, failed: true });
+        if (!wanted) return;
+        if (describeError(error).unexpected) Sentry.captureException(error);
+        setAnswer({ key, failed: true });
       },
     );
     return () => {

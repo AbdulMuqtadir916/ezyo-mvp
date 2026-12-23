@@ -99,7 +99,11 @@ function Level({ shop, parentId }: { shop: MyShop; parentId: string | null }) {
           <EmptyState
             icon={Package}
             title="Nothing here yet"
-            subtitle="Add a category, such as Vegetables, or a product."
+            subtitle={
+              shop.can("catalogue.edit")
+                ? "Add a category, such as Vegetables, or a product."
+                : "Products show up here once someone adds them."
+            }
           />
         ) : (
           <ul className="flex flex-col gap-3 p-4 pb-24">
