@@ -49,7 +49,7 @@ select is(tests.add('Nothing', tests.sizes('preset', '[{"selling_price": 100}]')
   '422 sizes Pick the sizes from the list.', 'and needs a label');
 select alike(tests.add('Nothing', tests.sizes('preset', '[{"label": "1kg"}]')), '23502%', 'every size needs a price');
 select alike(tests.add('Nothing', tests.sizes('preset', '[{"label": "1kg", "selling_price": 1}, {"label": "1kg", "selling_price": 2}]')),
-  '23505%', 'the same size cannot be in it twice');
+  '21000%', 'the same size cannot be in it twice');
 select is(tests.add('Nothing', tests.sizes('no_such_list', '[{"label": "1kg", "selling_price": 100}]')),
   '404 This size list no longer exists.', 'the list has to exist');
 select alike(tests.add('Nothing', 'selling_price => 100, ' || tests.sizes('preset', '[{"label": "1kg", "selling_price": 100}]')),
