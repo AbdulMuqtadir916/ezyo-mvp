@@ -12,3 +12,46 @@ You need Docker running and Node. The first start downloads about 1.3 GB.
 | `npx supabase@3.7.0 migration new <name>` | Makes the next migration file |
 
 Never edit a migration that has been applied to the shared database. Add a new one.
+
+These commands touch only your computer. To apply merged migrations to the shared database, run `npx supabase@3.7.0 login` and `npx supabase@3.7.0 link` once, then `npx supabase@3.7.0 db push --remote`. Add `--dry-run` to see what it would do, and `--include-seed` to load the test data as well.
+
+## Test data
+
+`seed.sql` has two shops with products in all three variant modes, and eight people. The phone numbers are fictional. Firebase lets each one log in with a fixed code instead of an SMS.
+
+| Phone number | Who |
+|---|---|
+| +1 650 555 0100 | Super Admin |
+| +1 650 555 0101 | Owner of Fresh Basket |
+| +1 650 555 0102 | Owner of Style Corner |
+| +1 650 555 0103 | Order handler, Fresh Basket |
+| +1 650 555 0104 | Catalogue manager, Fresh Basket |
+| +1 650 555 0105 | Manager, Style Corner |
+| +1 650 555 0106 | Customer |
+| +1 650 555 0107 | Customer with a second address too far away to deliver to |
+
+The codes are set in Firebase, under the test numbers for phone sign-in. Give every number its own random code, never one like 123456: anyone can read the numbers here, so the code is all that protects the Super Admin. This repository is public, so never write a code here, in an issue or in a prompt.
+
+Fresh Basket is open all day. Style Corner has a lunch break and is closed on Sundays.
+
+**Before the first real shop is added ([#36](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/36)), all of this has to go**, because the first person is a Super Admin:
+
+1. Rebuild the shared database from empty, without the test data (`--no-seed`). Ask abdul first, it deletes everything. Deleting single people does not work: shops, orders and the log point at them. The shop categories and size templates come back by themselves, because a migration adds them.
+2. Delete the test numbers in Firebase.
+3. Make the first real Super Admin.
+
+## The first Super Admin
+
+Only a Super Admin can add shops, and no screen can make one. In an empty database, do this:
+
+1. The person logs in to the app with their own number.
+2. Run this in the SQL editor of the Supabase dashboard, with that number:
+
+   ```sql
+   update public.profiles set is_super_admin = true
+   where phone = '+91XXXXXXXXXX' returning phone;
+   ```
+
+3. Check that it shows one row. No row means that nobody has logged in with that number.
+
+Log in first, so that a typing mistake finds nobody instead of making a stranger Super Admin. Never write the real number here, in an issue or in a prompt.
