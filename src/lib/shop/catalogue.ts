@@ -22,6 +22,7 @@ export type ProductDetails = {
 export type Item = {
   id: string;
   name: string;
+  /** Paths in the storage: photoUrl() makes a web address of one. */
   image_urls: string[];
   is_hidden: boolean;
   /** Null for a category. */

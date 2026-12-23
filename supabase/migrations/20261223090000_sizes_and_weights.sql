@@ -3,9 +3,25 @@
 -- add_product takes the sizes or the weight prices along with everything else, so a
 -- product is never saved without its prices. Without them it works as before.
 
+-- An item keeps the path of its photos in the catalogue-images bucket, not a web address.
+-- So a photo always comes from the folder of its own shop, never from another website.
+create function private.are_photos_of(shop_id uuid, paths text[])
+returns boolean
+language sql
+immutable
+set search_path = ''
+as $$
+  select not exists (
+    select 1 from unnest(paths) path
+    where path is null or path !~ ('^' || shop_id || '/[A-Za-z0-9_-]+\.(jpg|png|webp)$')
+  );
+$$;
+alter table public.catalog_node add constraint catalog_node_photos_check
+  check (private.are_photos_of(shop_id, image_urls));
+
 -- sizes, in the order to show them: [{"label": "M", "selling_price": 29900, "mrp": 34900,
--- "in_stock": true, "image_url": "https://…"}]. Only label and selling_price are needed.
--- A size without an MRP gets its selling price as MRP.
+-- "in_stock": true, "image_url": "<shop_id>/<file name>"}]. Only label and selling_price
+-- are needed. A size without an MRP gets its selling price as MRP.
 create function private.add_sizes(product public.catalog_node, size_template_id uuid, sizes jsonb)
 returns void
 language plpgsql
@@ -30,6 +46,11 @@ begin
     where s ->> 'label' is null or s ->> 'label' <> all (labels)
   ) then
     perform private.refuse('sizes', 'Pick the sizes from the list.');
+  end if;
+  if not private.are_photos_of(product.shop_id, array(
+    select s ->> 'image_url' from jsonb_array_elements(sizes) s where s ->> 'image_url' is not null
+  )) then
+    raise check_violation using message = 'A photo has to be in the folder of its shop.';
   end if;
 
   insert into public.size_variant

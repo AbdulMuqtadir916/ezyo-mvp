@@ -18,6 +18,7 @@ import {
   type Item,
 } from "@/lib/shop/catalogue";
 import type { MyShop } from "@/lib/shop/my-shop";
+import { photoUrl } from "@/lib/shop/photos";
 import { useLoad } from "@/lib/use-load";
 import { LoadFailed, LoadingRows, ShopGate } from "../shop-gate";
 import { addItemHref, levelHref } from "./links";
@@ -123,7 +124,7 @@ function Row({ item }: { item: Item }) {
     <>
       {item.image_urls[0] ? (
         <Image
-          src={item.image_urls[0]}
+          src={photoUrl(item.image_urls[0])}
           alt=""
           width={56}
           height={56}

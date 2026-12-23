@@ -1,7 +1,7 @@
 -- Issue #11: adding products in sizes and by weight, as a manager of shop A.
 begin;
 \ir fixtures.psql
-select plan(24);
+select plan(26);
 
 -- Adds a product to shop A. extra is the end of the call, such as "sizes => '[]'".
 create function tests.add(item_name text, extra text, id uuid default gen_random_uuid()) returns text
@@ -30,14 +30,14 @@ select tests.login('manager_a');
 -- Sizes ------------------------------------------------------------------------
 
 select is(tests.add('Rice', tests.sizes('preset',
-    '[{"label": "1kg", "selling_price": 9000, "mrp": 10000}, {"label": "500g", "selling_price": 5000, "in_stock": false, "image_url": "https://example.com/500g.webp"}]'),
+    '[{"label": "1kg", "selling_price": 9000, "mrp": 10000}, {"label": "500g", "selling_price": 5000, "in_stock": false, "image_url": "' || tests.id('shop_a') || '/500g.webp"}]'),
     tests.id('rice')), 'done', 'a product in sizes');
-select is(tests.saved_sizes('Rice'), '1kg 9000 10000 t, 500g 5000 5000 f https://example.com/500g.webp',
+select is(tests.saved_sizes('Rice'), '1kg 9000 10000 t, 500g 5000 5000 f ' || tests.id('shop_a') || '/500g.webp',
   'the sizes keep the order they were sent in, and a size without an MRP gets its selling price');
 select is(tests.saved_details('Rice'), 'size piece t', 'the product itself has no price then');
 select is(tests.add('Rice', tests.sizes('preset', '[{"label": "1kg", "selling_price": 1}]'), tests.id('rice')),
   'done', 'a double tap is answered');
-select is(tests.saved_sizes('Rice'), '1kg 9000 10000 t, 500g 5000 5000 f https://example.com/500g.webp',
+select is(tests.saved_sizes('Rice'), '1kg 9000 10000 t, 500g 5000 5000 f ' || tests.id('shop_a') || '/500g.webp',
   'and changes nothing');
 
 select is(tests.add('Box', tests.sizes('list_a', '[{"label": "Big", "selling_price": 100}]')), 'done',
@@ -82,6 +82,34 @@ select results_eq(
 select is(tests.who_can(format('select public.add_product(%L, null, ''Tea'', %s)', tests.id('shop_a'),
     tests.sizes('preset', '[{"label": "1kg", "selling_price": 100}]'))),
   'catalogue_a manager_a owner_a', 'only people with catalogue.edit in this shop add products');
+
+-- Photos -----------------------------------------------------------------------
+
+create function tests.with_photo(photo text) returns table (way text, answer text) language sql as $$
+  select 'category', tests.outcome(format('select public.add_category(%L, null, ''Photo'', %L)', tests.id('shop_a'), photo))
+  union all
+  select 'product', tests.add('Photo', format('unit => ''piece'', selling_price => 100, image_urls => %L', array[photo]))
+  union all
+  select 'size', tests.add('Photo', tests.sizes('preset', jsonb_build_array(
+    jsonb_build_object('label', '1kg', 'selling_price', 100, 'image_url', photo))::text))
+$$;
+select tests.login('manager_a');
+select results_eq($$ select way, answer from tests.with_photo(tests.id('shop_a') || '/a1-b2_c3.jpg') $$,
+  $$ values ('category', 'done'), ('product', 'done'), ('size', 'done') $$, 'a photo from the folder of the shop is fine');
+select is_empty(
+  $$ select photo, way, answer
+     from unnest(array[
+       'https://example.com/a.jpg',
+       'https://example.com/' || tests.id('shop_a') || '/a.jpg',
+       '//example.com/' || tests.id('shop_a') || '/a.jpg',
+       tests.id('shop_b') || '/a.jpg',
+       tests.id('shop_a') || '/../' || tests.id('shop_b') || '/a.jpg',
+       tests.id('shop_a') || E'/a.jpg\nhttps://example.com/a.jpg',
+       tests.id('shop_a') || '/a.svg',
+       ''
+     ]) photo, tests.with_photo(photo)
+     where answer not like '23514 %' $$,
+  'another website, the folder of another shop and anything that is not a photo are refused');
 
 select * from finish();
 rollback;

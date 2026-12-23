@@ -2,6 +2,13 @@ import { getSupabase } from "@/lib/supabase/client";
 
 const LONGEST_SIDE = 1000;
 
+const bucket = () => getSupabase().storage.from("catalogue-images");
+
+/** The web address of a saved photo: an item only keeps the path. */
+export function photoUrl(path: string): string {
+  return bucket().getPublicUrl(path).data.publicUrl;
+}
+
 export type Photo = {
   id: string;
   /** For showing it on this phone. */
@@ -43,7 +50,7 @@ async function makeSmaller(file: File): Promise<Blob> {
 // Trying again after a failed save does not upload the same photo twice.
 const uploaded = new WeakMap<Photo, string>();
 
-/** Uploads a photo and returns its public address. */
+/** Uploads a photo and returns its path, which the item keeps. */
 export async function uploadPhoto(
   shopId: string,
   photo: Photo,
@@ -51,9 +58,8 @@ export async function uploadPhoto(
   const known = uploaded.get(photo);
   if (known) return known;
 
-  const bucket = getSupabase().storage.from("catalogue-images");
   const path = `${shopId}/${photo.id}.jpg`;
-  const { error } = await bucket.upload(path, await photo.small, {
+  const { error } = await bucket().upload(path, await photo.small, {
     contentType: "image/jpeg",
     cacheControl: "31536000",
   });
@@ -62,7 +68,6 @@ export async function uploadPhoto(
     throw error;
   }
 
-  const url = bucket.getPublicUrl(path).data.publicUrl;
-  uploaded.set(photo, url);
-  return url;
+  uploaded.set(photo, path);
+  return path;
 }
