@@ -3,7 +3,7 @@
 import { MapPin, Store } from "lucide-react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { LoadFailed, LoadingCards } from "@/components/signed-in";
 import { TopBar } from "@/components/top-bar";
@@ -38,7 +38,7 @@ export function ShopPage() {
     );
   }
   return (
-    <WithAddress>
+    <WithAddress frame={Frame}>
       {(address) => (
         <Shop key={id} id={id} inside={inside} address={address} />
       )}
@@ -51,6 +51,11 @@ type ShopProps = { id: string; inside: string | null; address: Address };
 function Shop({ id, inside, address }: ShopProps) {
   const shop = useLoad(`${id} ${address.id}`, () => loadShop(id, address));
   const categories = useLoad(id, () => loadVisibleCategories(id));
+
+  // A search belongs to the level it was typed in, so leaving that level ends it.
+  const [search, setSearch] = useState({ text: "", inside });
+  const text = search.inside === inside ? search.text : "";
+  const setText = (next: string) => setSearch({ text: next, inside });
 
   if (shop.status === "loading") {
     return (
@@ -93,6 +98,7 @@ function Shop({ id, inside, address }: ShopProps) {
     <Frame
       title={name}
       backHref={inside ? oneLevelUp : "/"}
+      onBack={text ? () => setText("") : undefined}
       trailing={
         <Badge variant={is_open ? "open" : "closed"}>
           {is_open ? "Open" : "Closed"}
@@ -104,7 +110,13 @@ function Shop({ id, inside, address }: ShopProps) {
           This shop is closed now. You can look around, but not order.
         </p>
       )}
-      <Catalogue shopId={id} inside={inside} categories={categories} />
+      <Catalogue
+        shopId={id}
+        inside={inside}
+        categories={categories}
+        text={text}
+        onText={setText}
+      />
     </Frame>
   );
 }
@@ -112,6 +124,7 @@ function Shop({ id, inside, address }: ShopProps) {
 type FrameProps = {
   title?: string;
   backHref?: string;
+  onBack?: () => void;
   trailing?: ReactNode;
   children: ReactNode;
 };
@@ -119,12 +132,18 @@ type FrameProps = {
 function Frame({
   title = "Shop",
   backHref = "/",
+  onBack,
   trailing,
   children,
 }: FrameProps) {
   return (
     <>
-      <TopBar title={title} backHref={backHref} trailing={trailing} />
+      <TopBar
+        title={title}
+        backHref={backHref}
+        onBack={onBack}
+        trailing={trailing}
+      />
       <main className="flex flex-1 flex-col">{children}</main>
     </>
   );
