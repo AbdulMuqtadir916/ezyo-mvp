@@ -1,6 +1,6 @@
 # 09. Design system and screens
 
-Source: studio step 8 and [design-system.md](source/design-system.md). Token values for code are in [ezyo-variables.json](source/ezyo-variables.json).
+Source: studio step 8 and [design-system.md](source/design-system.md). Token values for code are in `src/app/globals.css`, and a test checks them against the tables on this page. [ezyo-variables.json](source/ezyo-variables.json) describes an older light theme; do not copy colours from it.
 
 abdul approved the colour fixes under "Accessibility and open design issues" on 22 Dec 2026. Where they differ from the source files, this page wins.
 
@@ -127,4 +127,4 @@ Screens marked "Build from components" have no mock-up. Developers build them fr
 
 ## How tokens reach the code
 
-Source files: design-system.md and ezyo-variables.json. Samad turns the variables file into CSS variables and the Tailwind theme in the app shell task (M1) and applies the approved colour fixes there. Every component uses tokens, never raw hex values.
+The tokens on this page are CSS variables in the Tailwind theme, in `src/app/globals.css`. Examples: `bg-app`, `bg-surface-1`, `border-line`, `text-fg-secondary`, `text-heading-lg`, `rounded-lg`. Tailwind's own colours are switched off. To change a token, change it here and in `globals.css`; `npm test` fails if the two differ. Every component uses tokens, never raw hex values.

@@ -80,12 +80,12 @@ insert into public.product_details (node_id, unit, variant_mode) values
 
 create function pg_temp.new_order(
   key text, status public.order_status default 'new', total integer default 12000,
-  paid public.payment_method default null, reason text default null
+  paid public.payment_method default null, reason text default null, order_id text default null
 ) returns void language sql as $$
   insert into public."order" (id, idempotency_key, shop_id, customer_id, status, items_total,
     delivery_fee, grand_total, payment_method, payment_method_recorded, reject_reason,
     delivery_address_snapshot, accept_deadline)
-  values (key::uuid, key::uuid, '00000000-0000-4000-8000-0000000000a1',
+  values (coalesce(order_id, key)::uuid, key::uuid, '00000000-0000-4000-8000-0000000000a1',
     '00000000-0000-4000-8000-000000000002', status, 10000, 2000, total, 'cash', paid, reason,
     '{}', now());
 $$;
@@ -153,13 +153,19 @@ select throws_ok(
   $$ insert into public.catalog_node (shop_id, parent_id, node_type, name, depth) values
     ('00000000-0000-4000-8000-0000000000a2', '00000000-0000-4000-8000-0000000000b4', 'category', 'Stray', 2) $$,
   '23503', null, 'an item cannot sit inside another shop''s category');
+insert into public.catalog_node (id, shop_id, parent_id, node_type, name, depth) values
+  ('00000000-0000-4000-8000-0000000000e1', '00000000-0000-4000-8000-0000000000a1', null, 'category', 'Level 1', 1),
+  ('00000000-0000-4000-8000-0000000000e2', '00000000-0000-4000-8000-0000000000a1', '00000000-0000-4000-8000-0000000000e1', 'category', 'Level 2', 2),
+  ('00000000-0000-4000-8000-0000000000e3', '00000000-0000-4000-8000-0000000000a1', '00000000-0000-4000-8000-0000000000e2', 'category', 'Level 3', 3),
+  ('00000000-0000-4000-8000-0000000000e4', '00000000-0000-4000-8000-0000000000a1', '00000000-0000-4000-8000-0000000000e3', 'category', 'Level 4', 4),
+  ('00000000-0000-4000-8000-0000000000e5', '00000000-0000-4000-8000-0000000000a1', '00000000-0000-4000-8000-0000000000e4', 'category', 'Level 5', 5);
 select throws_ok(
-  $$ insert into public.catalog_node (shop_id, node_type, name, depth) values
-    ('00000000-0000-4000-8000-0000000000a1', 'category', 'Too deep', 6) $$,
+  $$ insert into public.catalog_node (shop_id, parent_id, node_type, name, depth) values
+    ('00000000-0000-4000-8000-0000000000a1', '00000000-0000-4000-8000-0000000000e5', 'category', 'Too deep', 6) $$,
   '23514', null, 'a sixth level of categories is refused');
 select lives_ok(
-  $$ insert into public.catalog_node (shop_id, node_type, name, depth) values
-    ('00000000-0000-4000-8000-0000000000a1', 'product', 'In a level-5 category', 6) $$,
+  $$ insert into public.catalog_node (shop_id, parent_id, node_type, name, depth) values
+    ('00000000-0000-4000-8000-0000000000a1', '00000000-0000-4000-8000-0000000000e5', 'product', 'In a level-5 category', 6) $$,
   'a product inside a level-5 category is allowed');
 select throws_ok(
   $$ update public.catalog_node set image_urls = '{a,b}' where name = 'Empty' $$,
@@ -178,7 +184,7 @@ select lives_ok(
   $$ select pg_temp.new_order('00000000-0000-4000-8000-0000000000d1') $$,
   'an order whose total adds up is saved');
 select throws_ok(
-  $$ select pg_temp.new_order('00000000-0000-4000-8000-0000000000d1') $$,
+  $$ select pg_temp.new_order('00000000-0000-4000-8000-0000000000d1', order_id => '00000000-0000-4000-8000-0000000000d9') $$,
   '23505', null, 'the same idempotency key cannot make a second order');
 select throws_ok(
   $$ select pg_temp.new_order('00000000-0000-4000-8000-0000000000d2', total => 11999) $$,

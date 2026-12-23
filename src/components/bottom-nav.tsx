@@ -1,0 +1,51 @@
+"use client";
+
+import { House, ReceiptText, User } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { cn } from "@/lib/utils";
+
+const tabs = [
+  { href: "/", label: "Home", icon: House },
+  { href: "/orders", label: "Orders", icon: ReceiptText },
+  { href: "/profile", label: "Profile", icon: User },
+];
+
+export function BottomNav() {
+  const pathname = usePathname();
+
+  return (
+    <nav
+      aria-label="Main"
+      className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-surface-solid pb-[env(safe-area-inset-bottom)]"
+    >
+      <ul className="mx-auto flex h-bottomnav max-w-md">
+        {tabs.map(({ href, label, icon: Icon }) => {
+          const active =
+            pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
+          return (
+            <li key={href} className="flex-1">
+              <Link
+                href={href}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "relative flex h-full flex-col items-center justify-center gap-1 text-label-sm",
+                  active ? "text-primary-500" : "text-fg-secondary",
+                )}
+              >
+                {active ? (
+                  <span
+                    aria-hidden
+                    className="absolute top-0 h-[3px] w-8 rounded-full bg-primary-500"
+                  />
+                ) : null}
+                <Icon aria-hidden className="size-6" />
+                {label}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}

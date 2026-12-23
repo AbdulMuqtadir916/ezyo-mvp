@@ -1,0 +1,25 @@
+# dependencies
+/node_modules
+
+# next.js
+/.next/
+/out/
+next-env.d.ts
+*.tsbuildinfo
+
+# testing
+/coverage
+
+# secrets: never commit an env file with values. The example holds names only.
+.env*
+!.env.example
+
+# vercel
+.vercel
+
+# local tools
+.claude-flow/
+.swarm/
+.DS_Store
+*.pem
+npm-debug.log*
