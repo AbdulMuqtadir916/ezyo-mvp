@@ -2,46 +2,66 @@
 
 import { CircleAlert, User } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { ComponentType, ReactNode } from "react";
 import { useAuth } from "@/components/auth-provider";
 import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Profile } from "@/lib/auth/complete-login";
 
+/** Goes around the messages, on a page that only has its top bar once it is loaded. */
+export type FrameComponent = ComponentType<{ children: ReactNode }>;
+
 type SignedInProps = {
   /** Says why logging in helps here. */
   why: string;
+  frame?: FrameComponent;
   children: (profile: Profile) => ReactNode;
 };
 
 /** Shows customer content after login, and the way to log in before it. */
-export function SignedIn({ why, children }: SignedInProps) {
+export function SignedIn({
+  why,
+  frame: Frame = NoFrame,
+  children,
+}: SignedInProps) {
   const { status, profile, retry } = useAuth();
 
   switch (status) {
     case "loading":
-      return <LoadingCards />;
+      return (
+        <Frame>
+          <LoadingCards />
+        </Frame>
+      );
     case "error":
       return (
-        <LoadFailed title="We could not load your profile" retry={retry} />
+        <Frame>
+          <LoadFailed title="We could not load your profile" retry={retry} />
+        </Frame>
       );
     case "signed-out":
       return (
-        <EmptyState
-          icon={User}
-          title="You are not logged in"
-          subtitle={why}
-          action={
-            <Button asChild>
-              <Link href="/login">Log in</Link>
-            </Button>
-          }
-        />
+        <Frame>
+          <EmptyState
+            icon={User}
+            title="You are not logged in"
+            subtitle={why}
+            action={
+              <Button asChild>
+                <Link href="/login">Log in</Link>
+              </Button>
+            }
+          />
+        </Frame>
       );
     case "signed-in":
       return children(profile);
   }
+}
+
+export function NoFrame({ children }: { children: ReactNode }) {
+  return children;
 }
 
 export function LoadingCards() {

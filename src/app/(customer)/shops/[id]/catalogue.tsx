@@ -27,10 +27,18 @@ type CatalogueProps = {
   shopId: string;
   inside: string | null;
   categories: Loaded<Category[]>;
+  /** What is typed in the search bar. */
+  text: string;
+  onText: (text: string) => void;
 };
 
-export function Catalogue({ shopId, inside, categories }: CatalogueProps) {
-  const [text, setText] = useState("");
+export function Catalogue({
+  shopId,
+  inside,
+  categories,
+  text,
+  onText,
+}: CatalogueProps) {
   const wanted = useSettled(text.trim());
 
   if (categories.status === "loading") return <LoadingCards />;
@@ -50,7 +58,7 @@ export function Catalogue({ shopId, inside, categories }: CatalogueProps) {
           label="Search in this shop"
           value={text}
           maxLength={60}
-          onChange={(event) => setText(event.target.value)}
+          onChange={(event) => onText(event.target.value)}
         />
       </div>
       {text.trim() ? (
