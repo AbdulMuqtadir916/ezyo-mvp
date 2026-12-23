@@ -4,6 +4,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
 import { useChange } from "@/lib/use-change";
+import { useDoubleTap } from "@/lib/use-double-tap";
 
 type QuestionSheetProps = {
   title: string;
@@ -29,9 +30,11 @@ export function QuestionSheet({
 }: QuestionSheetProps) {
   const { running, failure, run } = useChange();
   const [isChecked, setChecked] = useState(false);
+  const isDoubleTap = useDoubleTap();
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (isDoubleTap()) return;
     setChecked(true);
     if (save && (await run("save", save))) onClose();
   }

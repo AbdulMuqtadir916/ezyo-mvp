@@ -1,11 +1,6 @@
 "use client";
 
-import {
-  useLayoutEffect,
-  useRef,
-  type ComponentProps,
-  type ReactNode,
-} from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import type { MyShop } from "@/lib/shop/my-shop";
 import {
@@ -16,8 +11,7 @@ import {
   type Weights,
 } from "@/lib/shop/orders";
 import { useChange } from "@/lib/use-change";
-
-const DOUBLE_TAP_MS = 500;
+import { useDoubleTap } from "@/lib/use-double-tap";
 
 type NextStepsProps = {
   shop: MyShop;
@@ -38,15 +32,10 @@ export function NextSteps({
   onAsk,
 }: NextStepsProps) {
   const { running, failure, run } = useChange();
-
-  // A double tap would else also hit the button that shows up in the same place.
-  const shownAt = useRef(0);
-  useLayoutEffect(() => {
-    shownAt.current = Date.now();
-  }, [status]);
+  const isDoubleTap = useDoubleTap(status);
 
   function act(name: string, change: () => PromiseLike<unknown>, done: string) {
-    if (Date.now() - shownAt.current < DOUBLE_TAP_MS) return;
+    if (isDoubleTap()) return;
     void run(name, () => onSave(change, done));
   }
 
