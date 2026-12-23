@@ -34,7 +34,7 @@ Source: studio step 7, the [developer spec](source/developer-spec-catalogue-orde
 | EVENT | push `order.*` | New order, confirmed, declined, auto-cancel, status changes | Firebase | n/a |
 | WEBHOOK | `hooks/order-cancelled` | Called by the database after an auto-cancel; sends the push to both sides | Shared secret header | Yes (one push per order_event id) |
 | CRON | `cancel_expired_orders()` | Every minute. Cancels orders that nobody answered in time | Database | Yes |
-| CRON | `end_subscriptions()` | Just after midnight in India. A subscription whose paid time is over becomes `lapsed` | Database | Yes |
+| CRON | `end_subscriptions()` | Just after midnight in India. An `active` subscription whose paid time is over becomes `lapsed` | Database | Yes |
 
 ### Catalogue functions
 

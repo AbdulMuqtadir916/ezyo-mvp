@@ -59,7 +59,7 @@ A `?` marks a column that can be empty.
 | order.cancelled_by | customer, staff, system (the timeout job) |
 | payment methods | cash, upi |
 | staff_member.role_preset | order_handler, catalogue_manager, manager |
-| subscription.status | active, payment_sent (the owner tapped "Paid, notify Ezyo"), lapsed (`paid_until` is over; also a new shop that has not paid yet) |
+| subscription.status | active, payment_sent (the owner tapped "Paid, notify Ezyo"), lapsed (`paid_until` is over and the owner has not said that it is paid; also a new shop that has not paid yet) |
 
 `shop.opening_hours` holds the open periods per day in India time: `{"mon": [["09:00", "13:00"], ["16:00", "21:00"]]}`. A missing day is closed, and a closing time earlier than the opening time is after midnight.
 

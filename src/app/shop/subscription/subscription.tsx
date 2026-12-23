@@ -160,7 +160,7 @@ function Details({ shopId, subscription, payTo, onPaid }: DetailsProps) {
                 Copy
               </Button>
             </Fact>
-            <Fact label="Name">{payTo.name}</Fact>
+            {payTo.name ? <Fact label="Name">{payTo.name}</Fact> : null}
           </Facts>
         ) : (
           <p className="text-body-md">Ask Ezyo where to send the money.</p>
