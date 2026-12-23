@@ -33,6 +33,15 @@ begin
   perform set_config('role', 'authenticated', true);
 end $$;
 
+-- For changes that only a database function can make: the person is known, but the
+-- statement runs with the function's rights.
+create function tests.act_as(who text) returns void
+language plpgsql as $$
+begin
+  perform tests.login(who);
+  perform set_config('role', 'postgres', true);
+end $$;
+
 create function tests.logout() returns void
 language plpgsql as $$
 begin
@@ -143,5 +152,3 @@ insert into public.order_item (id, order_id, node_id, name_snapshot, quantity, o
   (tests.id('item_1'), tests.id('order_1'), tests.id('apples'), 'Apples', null, 1, 12000, 12000),
   (tests.id('item_2'), tests.id('order_2'), tests.id('bread'), 'Bread', 1, null, 4000, 4000),
   (tests.id('item_3'), tests.id('order_3'), tests.id('bread'), 'Bread', 1, null, 4000, 4000);
-insert into public.order_event (id, order_id, to_status, actor_id) values
-  (tests.id('event_1'), tests.id('order_1'), 'new', tests.id('customer_1'));
