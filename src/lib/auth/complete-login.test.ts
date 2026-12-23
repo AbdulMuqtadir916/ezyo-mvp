@@ -4,7 +4,9 @@ import { beforeEach, expect, it, vi } from "vitest";
 const rpc = vi.hoisted(() => vi.fn());
 const shop = vi.hoisted(() => ({ getShopCode: vi.fn(), forgetShopCode: vi.fn() }));
 vi.mock("@/lib/supabase/client", () => ({ getSupabase: () => ({ rpc }) }));
+const loadMyShop = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/shop-code", () => shop);
+vi.mock("@/lib/shop/my-shop", () => ({ loadMyShop }));
 
 import { completeLogin } from "./complete-login";
 
@@ -24,12 +26,16 @@ beforeEach(() => {
   vi.stubGlobal("fetch", fetchMock);
   getIdToken.mockResolvedValue("token");
   fetchMock.mockResolvedValue({ ok: true });
+  loadMyShop.mockResolvedValue(null);
   shop.getShopCode.mockReturnValue("fresh-basket");
   rpc.mockResolvedValue({ data: { ...profile, firebase_uid: "u1" }, error: null });
 });
 
 it("gets a new token after the claim and before asking the database", async () => {
-  expect(await completeLogin(user())).toEqual(profile);
+  expect(await completeLogin(user())).toEqual({
+    ...profile,
+    has_shop: false,
+  });
   expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe("Bearer token");
   const refreshed = getIdToken.mock.calls.findIndex(([force]) => force === true);
   expect(refreshed).toBeGreaterThan(-1);
@@ -55,4 +61,10 @@ it("stops when the server refuses", async () => {
   fetchMock.mockResolvedValue({ ok: false, status: 401 });
   await expect(completeLogin(user())).rejects.toThrow("401");
   expect(rpc).not.toHaveBeenCalled();
+});
+
+it("knows when the person owns a shop or works in one", async () => {
+  loadMyShop.mockResolvedValue({ id: "s1" });
+  expect((await completeLogin(user("authenticated"))).has_shop).toBe(true);
+  expect(loadMyShop).toHaveBeenCalledWith("p1");
 });
