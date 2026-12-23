@@ -4,6 +4,8 @@
 # next.js
 /.next/
 /out/
+# made by Sentry when a build has the Vercel variables
+/src/app/sentry-tunnel/
 next-env.d.ts
 *.tsbuildinfo
 

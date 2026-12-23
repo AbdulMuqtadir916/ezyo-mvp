@@ -1,0 +1,77 @@
+"use client";
+
+import * as Sentry from "@sentry/nextjs";
+import { onAuthStateChanged, signOut } from "firebase/auth";
+import {
+  createContext,
+  use,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { completeLogin, type Profile } from "@/lib/auth/complete-login";
+import { getFirebaseAuth, isFirebaseConfigured } from "@/lib/firebase/client";
+
+type AuthState =
+  | { status: "loading" | "signed-out" | "error"; profile: null }
+  | { status: "signed-in"; profile: Profile };
+
+type AuthContextValue = AuthState & {
+  /** After "error": finish the login again without a new code. */
+  retry: () => void;
+  logOut: () => Promise<void>;
+};
+
+const AuthContext = createContext<AuthContextValue | null>(null);
+
+const signedOut: AuthState = { status: "signed-out", profile: null };
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [state, setState] = useState<AuthState>(
+    isFirebaseConfigured ? { status: "loading", profile: null } : signedOut,
+  );
+  // Only the newest attempt may change the state, for example after a log out.
+  const attempt = useRef(0);
+
+  const refresh = useCallback(async () => {
+    const current = ++attempt.current;
+    const user = getFirebaseAuth().currentUser;
+    if (!user) {
+      setState(signedOut);
+      return;
+    }
+    setState({ status: "loading", profile: null });
+    try {
+      const profile = await completeLogin(user);
+      if (current === attempt.current) setState({ status: "signed-in", profile });
+    } catch (error) {
+      Sentry.captureException(error);
+      if (current === attempt.current) setState({ status: "error", profile: null });
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!isFirebaseConfigured) return;
+    return onAuthStateChanged(getFirebaseAuth(), () => void refresh());
+  }, [refresh]);
+
+  const value = useMemo(
+    () => ({
+      ...state,
+      retry: () => void refresh(),
+      logOut: () => signOut(getFirebaseAuth()),
+    }),
+    [state, refresh],
+  );
+
+  return <AuthContext value={value}>{children}</AuthContext>;
+}
+
+export function useAuth() {
+  const value = use(AuthContext);
+  if (!value) throw new Error("useAuth needs AuthProvider above it");
+  return value;
+}

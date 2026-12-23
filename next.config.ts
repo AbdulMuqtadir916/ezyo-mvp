@@ -7,6 +7,9 @@ const nextConfig: NextConfig = {
   // The team writes AGENTS.md. Stop `next dev` from adding its own rules to it.
   agentRules: false,
   experimental: { agentUpgrade: false },
+  // Bundle it. Loaded as a separate package, it fails on Vercel with
+  // ERR_REQUIRE_ESM, although it works on a laptop.
+  transpilePackages: ["firebase-admin"],
   turbopack: {
     rules: {
       "*.css": {
