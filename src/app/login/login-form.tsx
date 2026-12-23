@@ -14,6 +14,7 @@ import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { landingPage } from "@/lib/auth/landing-page";
 import { describeLoginError } from "@/lib/auth/login-errors";
 import { getFirebaseAuth, isFirebaseConfigured } from "@/lib/firebase/client";
 import { toInternationalPhone } from "@/lib/phone";
@@ -24,7 +25,7 @@ type SentCode = { phone: string; confirmation: ConfirmationResult };
 
 export function LoginForm() {
   const router = useRouter();
-  const { status, retry, logOut } = useAuth();
+  const { status, profile, retry, logOut } = useAuth();
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
   const [sent, setSent] = useState<SentCode | null>(null);
@@ -34,8 +35,8 @@ export function LoginForm() {
   const recaptchaBox = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (status === "signed-in") router.replace("/");
-  }, [status, router]);
+    if (profile) router.replace(landingPage(profile));
+  }, [profile, router]);
 
   useEffect(() => {
     if (secondsLeft === 0) return;
