@@ -40,8 +40,9 @@ begin
       changed ->> 'id', changed ->> 'node_id', changed ->> 'product_node_id', changed ->> 'shop_id'
     )::uuid,
     lower(tg_op),
-    to_jsonb(old),
-    to_jsonb(new)
+    -- Without the customer's address: the order keeps it, and a log entry can't be changed.
+    to_jsonb(old) - 'delivery_address_snapshot',
+    to_jsonb(new) - 'delivery_address_snapshot'
   );
   return null;
 end;

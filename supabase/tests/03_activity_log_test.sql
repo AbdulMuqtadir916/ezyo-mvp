@@ -1,7 +1,7 @@
 -- Issue #5: every change is logged with who, what, before, after and shop.
 begin;
 \ir fixtures.psql
-select plan(15);
+select plan(16);
 
 -- Every listed table, on insert, update and delete -----------------------------
 
@@ -23,7 +23,8 @@ insert into public.size_variant (id, product_node_id, size_template_id, label, m
 insert into public.weight_config (product_node_id, unit, price_per_unit, min_qty, max_qty) values (tests.id('x'), 'kg', 100, 1, 2);
 insert into public."order" (id, idempotency_key, shop_id, customer_id, items_total, delivery_fee, grand_total,
     payment_method, delivery_address_snapshot, accept_deadline)
-  values (tests.id('x'), tests.id('x'), tests.id('x'), tests.id('customer_2'), 100, 0, 100, 'cash', '{}', now());
+  values (tests.id('x'), tests.id('x'), tests.id('x'), tests.id('customer_2'), 100, 0, 100, 'cash',
+    '{"address": "9 Test Lane"}', now());
 insert into public.order_item (id, order_id, node_id, name_snapshot, quantity, unit_price, line_total)
   values (tests.id('x'), tests.id('x'), tests.id('x'), 'X', 1, 100, 100);
 
@@ -70,6 +71,8 @@ select bag_eq(
   $$ select * from pg_temp.logged('delete') $$,
   $$ select * from pg_temp.expected() where entity not in ('shop', 'shop_category') $$,
   'deleting a row is logged, and the sizes and weights that go with a product keep their shop');
+select is_empty($$ select 1 from public.activity_log l where l::text like '%9 Test Lane%' $$,
+  'the address on an order stays out of the log');
 delete from public.activity_log where shop_id = tests.id('x');
 delete from public.shop where id = tests.id('x');
 delete from public.shop_category where id = tests.id('x');
