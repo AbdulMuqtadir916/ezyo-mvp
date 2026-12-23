@@ -1,11 +1,41 @@
-import { describe, expect, it } from "vitest";
+import { createClient } from "@supabase/supabase-js";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   checkDraft,
   emptyDraft,
   emptyRow,
+  newItemSaver,
   weightChoices,
   type Draft,
+  type NewItem,
 } from "./new-item";
+
+/** Keeps the first version of an item, like the real add_product. */
+const server = {
+  saved: undefined as Record<string, unknown> | undefined,
+  trouble: undefined as
+    "request lost" | "answer lost" | "cannot look" | undefined,
+};
+const supabase = createClient("http://supabase.test", "key", {
+  accessToken: async () => null,
+  global: {
+    fetch: async (url, init) => {
+      if (init?.method !== "POST") {
+        return server.trouble === "cannot look"
+          ? Response.json({ message: "Down" }, { status: 500 })
+          : Response.json(server.saved ? [server.saved] : []);
+      }
+      expect(String(url)).toContain("/rpc/add_product");
+      if (server.trouble !== "request lost") {
+        const { new_id: id, ...details } = JSON.parse(String(init.body));
+        server.saved ??= { id, ...details };
+      }
+      if (server.trouble) throw new TypeError("Failed to fetch");
+      return Response.json(server.saved);
+    },
+  },
+});
+vi.mock("@/lib/supabase/client", () => ({ getSupabase: () => supabase }));
 
 const check = (draft: Partial<Draft>, photos = 1) =>
   checkDraft({ ...emptyDraft, name: "Shirt", ...draft }, photos);
@@ -156,5 +186,49 @@ describe("a product by weight", () => {
     [{ min: "3", max: "2", step: "1" }, null],
   ])("shows what customers can pick for %j", (amounts, choices) => {
     expect(weightChoices({ ...emptyDraft, ...amounts })).toBe(choices);
+  });
+});
+
+describe("saving again after no answer", () => {
+  const scarf = (price: string) =>
+    check({ name: "Scarf", price }).item as NewItem;
+  let save: ReturnType<typeof newItemSaver>;
+
+  beforeEach(async () => {
+    server.saved = undefined;
+    save = newItemSaver({ shopId: "shop", parentId: null, newId: "scarf" });
+  });
+
+  async function tryWith(trouble: typeof server.trouble, item: NewItem) {
+    server.trouble = trouble;
+    await expect(save(item, [])).rejects.toThrow();
+    server.trouble = undefined;
+  }
+
+  it("says that a change came too late when the first try did arrive", async () => {
+    await tryWith("answer lost", scarf("200"));
+    expect(await save(scarf("250"), [])).toMatchObject({
+      id: "scarf",
+      name: "Scarf",
+      changesLost: true,
+    });
+    expect(server.saved).toMatchObject({ selling_price: 20000 });
+  });
+
+  it("saves the change when the first try never arrived", async () => {
+    await tryWith("request lost", scarf("200"));
+    expect(await save(scarf("250"), [])).toMatchObject({ changesLost: false });
+    expect(server.saved).toMatchObject({ selling_price: 25000 });
+  });
+
+  it("is an ordinary save when nothing changed", async () => {
+    await tryWith("answer lost", scarf("200"));
+    expect(await save(scarf("200"), [])).toMatchObject({ changesLost: false });
+  });
+
+  it("does not forget the first try when it could not look", async () => {
+    await tryWith("answer lost", scarf("200"));
+    await tryWith("cannot look", scarf("250"));
+    expect(await save(scarf("250"), [])).toMatchObject({ changesLost: true });
   });
 });

@@ -77,7 +77,11 @@ function AddItemTo({
             path={place.data.path}
             sizeLists={place.data.sizeLists}
             onSaved={(item) => {
-              showToast(`${item.name} added`);
+              showToast(
+                item.changesLost
+                  ? `${item.name} was already saved, without your changes`
+                  : `${item.name} added`,
+              );
               startTransition(() => {
                 // Next.js keeps this page after we leave it. Without a fresh form, the
                 // next item would get the id of this one, and never be saved.

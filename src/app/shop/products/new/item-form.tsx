@@ -10,7 +10,7 @@ import { whyNotHere, type Category, type SizeList } from "@/lib/shop/catalogue";
 import {
   checkDraft,
   emptyDraft,
-  saveNewItem,
+  newItemSaver,
   type Draft,
 } from "@/lib/shop/new-item";
 import type { Photo } from "@/lib/shop/photos";
@@ -36,12 +36,19 @@ type ItemFormProps = {
   /** The categories from the top down to where the item goes. */
   path: Category[];
   sizeLists: { main: SizeList[]; more: SizeList[] };
-  onSaved: (item: { id: string; name: string }) => void;
+  onSaved: (item: { id: string; name: string; changesLost: boolean }) => void;
 };
 
 /** Give it a new key for every item: the form and its id are for one item only. */
 export function ItemForm({ shopId, path, sizeLists, onSaved }: ItemFormProps) {
-  const [newId] = useState(() => crypto.randomUUID());
+  const parent = path.at(-1);
+  const [saveItem] = useState(() =>
+    newItemSaver({
+      shopId,
+      parentId: parent?.id ?? null,
+      newId: crypto.randomUUID(),
+    }),
+  );
   const [draft, setDraft] = useState(emptyDraft);
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [failedChecks, setFailedChecks] = useState(0);
@@ -49,7 +56,6 @@ export function ItemForm({ shopId, path, sizeLists, onSaved }: ItemFormProps) {
   const [saving, setSaving] = useState(false);
   const form = useRef<HTMLFormElement>(null);
 
-  const parent = path.at(-1);
   const notHere = whyNotHere(parent);
   const isCategory = notHere.product
     ? true
@@ -83,8 +89,7 @@ export function ItemForm({ shopId, path, sizeLists, onSaved }: ItemFormProps) {
     }
     setSaving(true);
     try {
-      const place = { shopId, parentId: parent?.id ?? null, newId };
-      onSaved(await saveNewItem(place, checked.item, photosInUse));
+      onSaved(await saveItem(checked.item, photosInUse));
     } catch (reason) {
       const { message, unexpected } = describeError(reason);
       if (unexpected) Sentry.captureException(reason);

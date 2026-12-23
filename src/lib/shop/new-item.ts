@@ -227,11 +227,43 @@ export function weightChoices({
   return `${shown.join(", ")}${last} ${weightUnit}`;
 }
 
+type Place = { shopId: string; parentId: string | null; newId: string };
+
 type SavedItem = { id: string; name: string };
 
+/**
+ * Makes the function that saves one new item. When it fails, call it again, with or
+ * without changes. changesLost: an earlier try did arrive, so the changes are not saved.
+ */
+export function newItemSaver(place: Place) {
+  let sent: string | undefined;
+
+  return async (item: NewItem, photos: Photo[]) => {
+    const details = JSON.stringify([item, photos]);
+    // A try without an answer may still have arrived. The database would then give back
+    // that first version, and the seller would think that the changes are saved.
+    if (sent && sent !== details) {
+      const earlier = await findItem(place.newId);
+      if (earlier) return { ...earlier, changesLost: true };
+    }
+    sent = details;
+    return { ...(await saveNewItem(place, item, photos)), changesLost: false };
+  };
+}
+
+async function findItem(id: string): Promise<SavedItem | null> {
+  const { data } = await getSupabase()
+    .from("catalog_node")
+    .select("id, name")
+    .eq("id", id)
+    .maybeSingle()
+    .throwOnError();
+  return data;
+}
+
 /** Uploads the photos, then adds the item at the bottom of its level. */
-export async function saveNewItem(
-  place: { shopId: string; parentId: string | null; newId: string },
+async function saveNewItem(
+  place: Place,
   item: NewItem,
   photos: Photo[],
 ): Promise<SavedItem> {

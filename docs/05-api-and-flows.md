@@ -47,7 +47,7 @@ The rows for `nodes` are database functions. Call them with `supabase.rpc()` as 
 | DELETE `nodes/:id` | `delete_node(node_id)` |
 
 - A `parent_id` of null is the top level. In `move_targets`, the row with no `id` is the top level.
-- `new_id` is the client key. Make a UUID when the form opens and send it along: a double tap then returns the first item instead of adding a second one.
+- `new_id` is the client key. Make a UUID when the form opens and send it along: a double tap then returns the first item instead of adding a second one. It returns the first item unchanged even when the details differ, so after a try without an answer, look whether the item exists before you send changes.
 - `add_product` takes one of these, and saves the product with its prices in one go:
   - **One price:** `unit` and `selling_price`.
   - **Sizes:** `unit`, `size_template_id` and `sizes`, in the order to show them: `[{"label": "M", "selling_price": 29900, "mrp": 34900, "in_stock": true, "image_url": "<shop_id>/<file name>"}]`. Only `label` and `selling_price` are needed. The labels have to be on that size list. A size without an MRP gets its selling price as MRP.
