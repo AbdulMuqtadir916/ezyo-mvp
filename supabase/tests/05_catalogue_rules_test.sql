@@ -200,7 +200,8 @@ language plpgsql as $$
 begin
   foreach status in array enum_range(null::public.order_status) loop
     update public."order" o set status = open_while.status, payment_method_recorded = 'cash',
-      reject_reason = 'Closed', cancelled_by = 'staff', confirm_deadline = now()
+      reject_reason = 'Closed', cancelled_by = 'staff', cancel_reason = 'Closed',
+      confirm_deadline = now()
     where o.id = tests.id('order_1');
     is_open := private.has_open_orders(tests.id('plums'));
     return next;
