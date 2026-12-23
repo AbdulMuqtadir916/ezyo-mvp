@@ -1,7 +1,6 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
-import { useToast } from "@/components/toast";
+import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet } from "@/components/ui/sheet";
@@ -27,33 +26,28 @@ export function CustomSizes({
   onSaved,
   onClose,
 }: CustomSizesProps) {
-  const showToast = useToast();
   const { running, failure, run } = useChange();
-  const closed = useRef(false);
   const [name, setName] = useState("");
   const [text, setText] = useState("");
   const [tried, setTried] = useState(false);
   const sizes = toSizes(text);
   const problems = checkSizeList(name, sizes, lists);
 
-  async function submit(event: FormEvent) {
+  function submit(event: FormEvent) {
     event.preventDefault();
     setTried(true);
     if (problems.name || problems.sizes) return;
-    const saved = await run("list", async () =>
+    void run("list", async () =>
       onSaved(await saveSizeList(shopId, id, name, sizes)),
     );
-    // Someone who closed the sheet while it was saving can't see the message in it.
-    if (!saved && closed.current) showToast(`${name} was not saved`);
-  }
-
-  function close() {
-    closed.current = true;
-    onClose();
   }
 
   return (
-    <Sheet title="Your own sizes" onClose={close}>
+    <Sheet
+      title="Your own sizes"
+      onClose={onClose}
+      busy={running !== undefined}
+    >
       <p className="text-body-md text-fg-secondary">
         They are saved for your shop, so you can use them for other products
         too.
