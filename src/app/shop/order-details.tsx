@@ -157,7 +157,7 @@ export function OrderDetails({
                 rel="noreferrer"
               >
                 <Navigation aria-hidden />
-                Directions
+                Directions <span className="sr-only">(opens in a new tab)</span>
               </a>
             </Button>
           </div>

@@ -2,7 +2,7 @@
 -- cancels it.
 begin;
 \ir fixtures.psql
-select plan(65);
+select plan(66);
 
 create function tests.remove(name text, items text[], also_out_of_stock boolean default false,
   weights text default '{}') returns text language sql as $$
@@ -145,6 +145,8 @@ select tests.login('manager_a');
 select is(tests.remove('big', '{gone_line,eggs_line,shirt_line}'), 'done', 'the same items again is fine');
 select is(tests.remove('big', '{eggs_line}'), '422 status This order is waiting for the customer.',
   'other items are not');
+select is(tests.remove('big', '{gone_line,eggs_line,shirt_line,item_2}'), '404 This item is no longer in the order.',
+  'nor is a line of another order on top');
 select tests.logout();
 select is((select count(*) from public.order_event where order_id = tests.id('big')), 2::bigint,
   'the history has it once');

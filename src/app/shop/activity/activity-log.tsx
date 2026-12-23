@@ -270,7 +270,8 @@ function Entries({ filter, showShop, showAll }: EntriesProps) {
         {pages.flatMap(({ entries, names }, page) =>
           entries.map((entry, place) => (
             <li
-              key={`${entry.at} ${entry.type} ${entry.order_id ?? entry.shop}`}
+              // Two shops with the same name can have an entry of the same moment.
+              key={`${entry.at} ${entry.type} ${entry.changes[0].id}`}
             >
               <EntryButton
                 entry={entry}

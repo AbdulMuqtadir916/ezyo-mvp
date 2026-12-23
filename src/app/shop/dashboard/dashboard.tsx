@@ -120,7 +120,7 @@ function Period({ title, note, numbers, empty }: PeriodProps) {
               <ul>
                 {ended.map((one) => (
                   <li
-                    key={endedText(one)}
+                    key={`${one.status} ${one.cancelled_by} ${one.reason}`}
                     className="flex justify-between gap-4 border-t border-line py-3 text-body-md"
                   >
                     <span className="min-w-0 wrap-anywhere">

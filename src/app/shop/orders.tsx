@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { LinkCard } from "@/components/link-list";
 import { ShoppingSwitch } from "@/components/shopping-switch";
@@ -58,6 +58,23 @@ export function Orders({ shop }: { shop: MyShop }) {
   const [latest, setLatest] = useState(orders.data);
   if (orders.data && orders.data !== latest) setLatest(orders.data);
 
+  const opened =
+    latest &&
+    [...latest.open, ...latest.finished, ...latest.opened].find(
+      ({ id }) => id === openedId,
+    );
+  // An older order is only there when these were loaded for it. The back and forward buttons
+  // can lead to one while the list is on screen.
+  const isMissing =
+    latest !== undefined &&
+    openedId !== null &&
+    !opened &&
+    latest.openedId !== openedId;
+  const { reload } = orders;
+  useEffect(() => {
+    if (isMissing) reload();
+  }, [isMissing, openedId, reload]);
+
   const warning =
     orders.status !== "ready" ? (
       <div className="flex items-center gap-3 rounded-lg border border-line bg-surface-1 p-4">
@@ -71,7 +88,7 @@ export function Orders({ shop }: { shop: MyShop }) {
     ) : null;
 
   let content: ReactNode;
-  if (!latest) {
+  if (!latest || isMissing) {
     content =
       orders.status === "error" ? (
         <LoadFailed
@@ -82,9 +99,6 @@ export function Orders({ shop }: { shop: MyShop }) {
         <LoadingRows />
       );
   } else if (openedId) {
-    const opened = [...latest.open, ...latest.finished, ...latest.opened].find(
-      ({ id }) => id === openedId,
-    );
     if (opened) {
       return (
         <OrderDetails
