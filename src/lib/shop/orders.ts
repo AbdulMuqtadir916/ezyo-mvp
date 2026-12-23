@@ -1,0 +1,202 @@
+import { weightPrice } from "@/lib/customer/weight";
+import { getSupabase } from "@/lib/supabase/client";
+
+export type OrderStatus =
+  | "new"
+  | "awaiting_customer"
+  | "accepted"
+  | "preparing"
+  | "out_for_delivery"
+  | "delivered"
+  | "rejected"
+  | "cancelled";
+
+export type OrderLine = {
+  id: string;
+  name_snapshot: string;
+  /** Either a count or a weight. */
+  quantity: number | null;
+  ordered_weight: number | null;
+  /** What the scale said. Null until someone enters it. */
+  actual_weight: number | null;
+  /** Money is in paise. */
+  unit_price: number;
+  line_total: number;
+  removed_by_seller: boolean;
+  /** Only for the unit. Null when the product is gone by now. */
+  catalog_node: { product_details: { unit: string } | null } | null;
+};
+
+export type Order = {
+  id: string;
+  status: OrderStatus;
+  items_total: number;
+  delivery_fee: number;
+  grand_total: number;
+  payment_method: "cash" | "upi";
+  reject_reason: string | null;
+  cancel_reason: string | null;
+  cancelled_by: "customer" | "staff" | "system" | null;
+  created_at: string;
+  accept_deadline: string;
+  confirm_deadline: string | null;
+  delivery_address_snapshot: {
+    address: string;
+    landmark: string | null;
+    lat: number;
+    lng: number;
+  };
+  customer: { name: string | null; phone: string };
+  order_item: OrderLine[];
+};
+
+/** Weights by the id of their line. */
+export type Weights = Record<string, number>;
+
+export const FINISHED: OrderStatus[] = ["delivered", "rejected", "cancelled"];
+const MOST_FINISHED = 20;
+
+/** Open orders with the oldest first, and the latest finished ones. */
+export async function loadOrders(shopId: string) {
+  const orders = () =>
+    getSupabase()
+      .from("order")
+      .select(
+        `id, status, items_total, delivery_fee, grand_total, payment_method, reject_reason,
+        cancel_reason, cancelled_by, created_at, accept_deadline, confirm_deadline,
+        delivery_address_snapshot, customer:profiles!customer_id(name, phone),
+        order_item(id, name_snapshot, quantity, ordered_weight, actual_weight, unit_price,
+          line_total, removed_by_seller, catalog_node(product_details(unit)))`,
+      )
+      .eq("shop_id", shopId)
+      .order("name_snapshot", { referencedTable: "order_item" });
+  const [open, finished] = await Promise.all([
+    orders()
+      .not("status", "in", `(${FINISHED.join()})`)
+      .order("created_at")
+      .throwOnError(),
+    orders()
+      .in("status", FINISHED)
+      .order("created_at", { ascending: false })
+      .limit(MOST_FINISHED)
+      .throwOnError(),
+  ]);
+  return {
+    open: open.data as unknown as Order[],
+    finished: finished.data as unknown as Order[],
+  };
+}
+
+/** One database function call. It throws what the seller should read. */
+const call = (name: string, details: Record<string, unknown>) =>
+  getSupabase().rpc(name, details).throwOnError();
+
+export const acceptOrder = (id: string, weights: Weights) =>
+  call("accept_order", { order_id: id, weights });
+
+export const rejectOrder = (id: string, reason: string) =>
+  call("reject_order", { order_id: id, reason });
+
+/** For an order that is accepted already. */
+export const saveWeights = (id: string, weights: Weights) =>
+  call("set_weights", { order_id: id, weights });
+
+// In words -------------------------------------------------------------------
+
+export const STATUS_TEXT: Record<OrderStatus, string> = {
+  new: "New",
+  awaiting_customer: "Waiting for the customer",
+  accepted: "Accepted",
+  preparing: "Preparing",
+  out_for_delivery: "Out for delivery",
+  delivered: "Delivered",
+  rejected: "Rejected",
+  cancelled: "Cancelled",
+};
+
+/** Short enough to read out on the phone. */
+export function orderNumber(id: string): string {
+  return `#${id.slice(0, 6).toUpperCase()}`;
+}
+
+const dayAndTime = new Intl.DateTimeFormat("en-IN", {
+  day: "numeric",
+  month: "short",
+  hour: "numeric",
+  minute: "2-digit",
+  timeZone: "Asia/Kolkata",
+});
+
+export const formatDay = (at: string) => dayAndTime.format(new Date(at));
+
+/** Until the order is cancelled by itself. Null when no time is running. */
+export function timeLeft(order: Order, now: number): string | null {
+  const deadline =
+    order.status === "new"
+      ? order.accept_deadline
+      : order.status === "awaiting_customer"
+        ? order.confirm_deadline
+        : null;
+  if (!deadline) return null;
+  const minutes = Math.ceil((Date.parse(deadline) - now) / 60_000);
+  return minutes > 0 ? `${minutes} min left` : "Time is up";
+}
+
+/** Why an order ended without a delivery. */
+export function whyEnded(order: Order): string | null {
+  return order.cancelled_by === "customer"
+    ? "By the customer"
+    : (order.reject_reason ?? order.cancel_reason);
+}
+
+/** Opens the way to the customer's pin in Google Maps. */
+export function directionsHref({ lat, lng }: { lat: number; lng: number }) {
+  return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
+}
+
+// Weights --------------------------------------------------------------------
+
+/** "0.75 kg", or only "0.75" when the product is gone. */
+export function withUnit(line: OrderLine, weight: number): string {
+  return `${weight} ${line.catalog_node?.product_details?.unit ?? ""}`.trim();
+}
+
+/** What the seller may enter: at most 10% above or below, in whole grams or millilitres. */
+export function weightRange(ordered: number): { min: number; max: number } {
+  const thousandths = Math.round(ordered * 1000);
+  return {
+    min: Math.ceil((thousandths * 9) / 10) / 1000,
+    max: Math.floor((thousandths * 11) / 10) / 1000,
+  };
+}
+
+/** Reads what a seller typed, such as "0.812". Null when it is not a weight in this range. */
+export function toWeight(text: string, ordered: number): number | null {
+  if (!/^\d{1,5}(\.\d{1,3})?$/.test(text.trim())) return null;
+  const { min, max } = weightRange(ordered);
+  const weight = Number(text);
+  return weight >= min && weight <= max ? weight : null;
+}
+
+/** The order as it will be with these weights. The database works it out again. */
+export function withWeights(order: Order, weights: Weights): Order {
+  const lines = order.order_item.map((line) =>
+    line.id in weights
+      ? {
+          ...line,
+          actual_weight: weights[line.id],
+          line_total: weightPrice(line.unit_price, weights[line.id]),
+        }
+      : line,
+  );
+  const items = lines.reduce(
+    (sum, line) => (line.removed_by_seller ? sum : sum + line.line_total),
+    0,
+  );
+  return {
+    ...order,
+    order_item: lines,
+    items_total: items,
+    grand_total: items + order.delivery_fee,
+  };
+}

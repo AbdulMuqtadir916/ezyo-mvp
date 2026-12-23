@@ -1,11 +1,13 @@
 "use client";
 
-import { House, ReceiptText, User } from "lucide-react";
+import { House, ReceiptText, User, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
-const tabs = [
+export type Tab = { href: string; label: string; icon: LucideIcon };
+
+const customerTabs: Tab[] = [
   { href: "/", label: "Home", icon: House },
   { href: "/orders", label: "Orders", icon: ReceiptText },
   { href: "/profile", label: "Profile", icon: User },
@@ -13,7 +15,21 @@ const tabs = [
 
 export function BottomNav() {
   const pathname = usePathname();
+  const current = customerTabs.find(
+    ({ href }) =>
+      pathname === href || (href !== "/" && pathname.startsWith(`${href}/`)),
+  );
 
+  return <NavBar tabs={customerTabs} current={current?.href} />;
+}
+
+type NavBarProps = {
+  tabs: Tab[];
+  /** The href of the tab that is open. */
+  current?: string;
+};
+
+export function NavBar({ tabs, current }: NavBarProps) {
   return (
     <nav
       aria-label="Main"
@@ -21,8 +37,7 @@ export function BottomNav() {
     >
       <ul className="mx-auto flex h-bottomnav max-w-md">
         {tabs.map(({ href, label, icon: Icon }) => {
-          const active =
-            pathname === href || (href !== "/" && pathname.startsWith(`${href}/`));
+          const active = href === current;
           return (
             <li key={href} className="flex-1">
               <Link
