@@ -32,7 +32,7 @@ One `catalog_node` table holds both categories and products, told apart by `node
 | catalog\_node | id, shop\_id, parent\_id (null = top level), node\_type (category / product), name, image\_urls\[\], sort\_order, is\_hidden, depth | Depth 1–5 below the shop category. |
 | product\_details | node\_id, brand?, mrp, selling\_price, unit, in\_stock, variant\_mode (none / size / weight) | 1:1 with a product node. Price fields are used only when variant\_mode = none. |
 | size\_template | id, name, values\[\], owner (admin or shop\_id), linked\_shop\_category\_ids\[\] | Admin presets plus shop-level custom lists. |
-| size\_variant | id, product\_node\_id, size\_template\_id, label, mrp, selling\_price, in\_stock, stock\_count?, image\_url?, sort\_order | One row per ticked size. |
+| size\_variant | id, product\_node\_id, size\_template\_id, label, mrp, selling\_price, in\_stock, stock\_count?, image\_url?, sort\_order | One row per ticked size. stock\_count is not used in the MVP: stock is an on/off switch. |
 | weight\_config | product\_node\_id, unit (kg / litre), price\_per\_unit, mrp\_per\_unit?, min\_qty, max\_qty, step (default 0.25), in\_stock | One per weight product. |
 | order | id, shop\_id, customer\_id, status, items\_total, delivery\_fee, grand\_total, payment\_method\_recorded?, reject\_reason?, created\_at, accept\_deadline, confirm\_deadline? | See Orders. |
 | order\_item | id, order\_id, node\_id, size\_variant\_id?, quantity (count) or ordered\_weight, actual\_weight?, unit\_price, line\_total, removed\_by\_seller | Snapshot the name and price at order time. |
@@ -64,7 +64,7 @@ Each product has exactly one `variant_mode`. A seller who needs two modes create
 | Mode | Customer chooses | Seller sets | Stock |
 | --- | --- | --- | --- |
 | none | Quantity (count) | MRP, selling price, unit | In-stock toggle |
-| size | One size + quantity (count) | Template, ticked sizes, price/MRP per size ("same price for all" shortcut), optional image per size | Toggle per size + optional count |
+| size | One size + quantity (count) | Template, ticked sizes, price/MRP per size ("same price for all" shortcut), optional image per size | Toggle per size |
 | weight | Amount from steps (min to max, in steps), e.g. 5 kg | Unit (kg / litre), price per unit, min, max, step (default 0.25) | Toggle only |
 
 **Size Templates**
@@ -90,7 +90,7 @@ Each product has exactly one `variant_mode`. A seller who needs two modes create
 3. If **category**: 1 optional image, then Save.
 4. If **product**: 1–5 images, brand (optional), unit, then "Does this product come in sizes?" with \[No\] \[Sizes\] \[Sold by weight\].
    - No: MRP, selling price, in-stock toggle.
-   - Sizes: pick a template, tick the sizes, then fill the price grid ("same price for all" switch, per-row price, MRP, stock toggle, optional count and image).
+   - Sizes: pick a template, tick the sizes, then fill the price grid ("same price for all" switch, per-row price, MRP, stock toggle, optional image).
    - Weight: unit, price per unit, min, max, step.
 5. Save. The new item is appended at the bottom of its level.
 

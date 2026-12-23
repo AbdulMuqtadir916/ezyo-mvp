@@ -57,7 +57,7 @@ Because trees can be 5 levels deep, the customer shop page must have **search** 
 | Mode | Customer chooses | Seller sets | Stock |
 |---|---|---|---|
 | `none` | Quantity (count) | MRP, selling price, unit | In-stock toggle |
-| `size` | One size + quantity (count) | Template, ticked sizes, price and MRP per size ("same price for all" shortcut), optional image per size | Toggle per size + optional count |
+| `size` | One size + quantity (count) | Template, ticked sizes, price and MRP per size ("same price for all" shortcut), optional image per size | Toggle per size |
 | `weight` | Amount from fixed steps between min and max | Unit (kg / litre), price per unit, min, max, step (default 0.25) | Toggle only |
 
 A seller who needs two modes for the same item (e.g. fixed packs *and* custom weight) creates **two products**.
@@ -153,7 +153,7 @@ catalog_node(id, shop_id, parent_id?, node_type[category|product], name, image_u
 product_details(node_id, brand?, unit, mrp?, selling_price?, in_stock, variant_mode[none|size|weight])
 size_template(id, name, values[], owner[admin|shop_id], linked_shop_category_ids[])
 size_variant(id, product_node_id, size_template_id, label, mrp, selling_price,
-             in_stock, stock_count?, image_url?, sort_order)
+             in_stock, stock_count? (not used in the MVP), image_url?, sort_order)
 weight_config(product_node_id, unit[kg|litre], price_per_unit, mrp_per_unit?,
               min_qty, max_qty, step=0.25, in_stock)
 order(id, shop_id, customer_id, status, items_total, delivery_fee, grand_total,
