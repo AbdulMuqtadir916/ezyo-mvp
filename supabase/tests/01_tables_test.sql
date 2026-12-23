@@ -1,7 +1,7 @@
 -- Issue #3: the tables in docs/04-data-model.md exist and refuse bad data.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(37);
+select plan(42);
 
 -- What docs/04 lists ---------------------------------------------------------
 
@@ -111,6 +111,15 @@ select throws_ok(
   $$ update public.shop set opening_hours = '{"monday": [["09:00", "21:00"]]}' $$,
   '23514', null, 'opening hours refuse an unknown day');
 select throws_ok(
+  $$ update public.shop set accepted_payment_methods = '{cash,upi}', upi_id = ' ' $$,
+  '23514', null, 'accepting UPI needs a UPI ID or a QR code');
+select lives_ok(
+  $$ update public.shop set accepted_payment_methods = '{cash,upi}', upi_qr_url = 'https://example.com/qr.png' $$,
+  'a QR code alone is enough');
+select throws_ok(
+  $$ update public.shop set accepted_payment_methods = '{NULL}' $$,
+  '23514', null, 'an empty payment method is refused');
+select throws_ok(
   $$ update public.app_setting set value = '0' where key = 'order_accept_timeout_min' $$,
   '23514', null, 'a timeout cannot be zero');
 select throws_ok(
@@ -218,6 +227,13 @@ select results_eq(
   $$ select node_id, name_snapshot, line_total from public.order_item $$,
   $$ values (null::uuid, 'Tomatoes', 10000) $$,
   'deleting a product keeps the name and price on its past orders');
+
+select throws_ok(
+  $$ update public."order" set status = 'cancelled', cancelled_by = 'staff', cancel_reason = ' ' $$,
+  '23514', null, 'staff need a reason to cancel');
+select lives_ok(
+  $$ update public."order" set status = 'cancelled', cancelled_by = 'customer' $$,
+  'a customer does not');
 
 select * from finish();
 rollback;
