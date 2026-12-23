@@ -139,6 +139,7 @@ export async function changeStaff(id: string, role: Role, boxes: Box[]) {
   }
 }
 
+/** Fine when they are gone already, for example after a try that got no answer. */
 export async function removeStaff(id: string) {
   await getSupabase().from("staff_member").delete().eq("id", id).throwOnError();
 }
