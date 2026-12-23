@@ -151,6 +151,8 @@ Names only. Values live in Vercel; never put them in git, an issue, Slack or a p
 | `FIREBASE_PRIVATE_KEY` | Firebase Admin SDK |
 | `DATABASE_WEBHOOK_SECRET` | Checks that webhook calls come from our database |
 | `SENTRY_AUTH_TOKEN` | Uploading source maps during the build |
+| `SENTRY_ORG` | Sentry organisation slug, for the source map upload (not a secret) |
+| `SENTRY_PROJECT` | Sentry project slug, for the source map upload (not a secret) |
 
 After changing a variable in Vercel, redeploy; existing deployments keep the old value.
 
