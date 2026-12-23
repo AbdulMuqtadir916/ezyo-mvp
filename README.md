@@ -3,13 +3,13 @@
 A mobile web app where neighbourhood shops list their catalogue and customers order in the app instead of phoning.
 Shops deliver themselves and customers pay cash or UPI at the door. Pilot: 10 shops and 100 customers.
 
-**Status:** M1 Foundation, due Tue 22 Dec 2026 · 37 issues open, 0 closed · launch Wed 30 Dec 2026
+**Status:** M2 Catalogue core, due Wed 23 Dec 2026 · M1 Foundation is past its date with 0 of 8 done · 37 issues open, 0 closed · launch Wed 30 Dec 2026
 
 ## Documents (16)
 
 | File | What it answers | Owner | Last updated |
 |---|---|---|---|
-| [README.md](README.md) | What Ezyo is, who builds it, where everything is | abdul | 2026-12-22 |
+| [README.md](README.md) | What Ezyo is, who builds it, where everything is | abdul | 2026-12-23 |
 | [docs/01-problem-and-scope.md](docs/01-problem-and-scope.md) | Why we build it, for whom, success metrics, scope, constraints and risks | abdul | 2026-12-22 |
 | [docs/02-requirements.md](docs/02-requirements.md) | Journeys, functional requirements, quality targets, acceptance criteria | abdul | 2026-12-22 |
 | [docs/03-architecture.md](docs/03-architecture.md) | How the system fits together, capacity, containers, failure points | abdul | 2026-12-22 |
@@ -53,6 +53,7 @@ Shops deliver themselves and customers pay cash or UPI at the door. Pilot: 10 sh
 **Abdul Muqtadir** (@AbdulMuqtadir916)
 
 - [#2](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/2) Set up Supabase, Firebase, Vercel and access for both developers (M1)
+- [#7](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/7) Next.js app shell with Ezyo design tokens, Sentry and PostHog (M1)
 - [#14](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/14) Test OTP on Jio, Airtel and Vi and check the Firebase plan (M2)
 - [#25](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/25) Run a full order on two phones (M4)
 - [#31](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/31) Test push on a real shop Android phone and an iPhone (M5)
@@ -81,7 +82,6 @@ Shops deliver themselves and customers pay cash or UPI at the door. Pilot: 10 sh
 
 **Abdus Samad** (@samad-012)
 
-- [#7](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/7) Next.js app shell with Ezyo design tokens, Sentry and PostHog (M1)
 - [#8](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/8) Mobile OTP login with Firebase into Supabase (M1)
 - [#9](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/9) Role-aware landing and Shopping / My shop switch (M1)
 - [#12](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/12) Shop list by radius and opening hours, address with map pin (M2)
