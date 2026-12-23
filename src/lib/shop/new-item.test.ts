@@ -79,12 +79,15 @@ describe("a product with one price", () => {
     ]);
   });
 
-  it("refuses a price it cannot read, or one above the MRP", () => {
+  it("refuses a price it cannot read", () => {
     expect(check({ price: "12.345" }).problems).toEqual({
       price: "Enter an amount such as 299 or 299.50.",
     });
-    expect(check({ price: "400", mrp: "350" }).problems).toEqual({
-      price: "The price can't be higher than the MRP.",
+  });
+
+  it("takes any price, also one above the MRP", () => {
+    expect(check({ price: "400", mrp: "350" }).item).toMatchObject({
+      prices: { selling_price: 40000, mrp: 35000 },
     });
   });
 });
@@ -123,10 +126,15 @@ describe("a product in sizes", () => {
     ).toBeUndefined();
   });
 
-  it("compares each size with its own MRP", () => {
+  it("takes any price for a size, also one above the MRP", () => {
     const rows = { XL: { ...emptyRow, price: "450" } };
-    expect(sizes({ price: "299", mrp: "399", rows }).problems).toEqual({
-      "price XL": "The price can't be higher than the MRP.",
+    expect(sizes({ price: "299", mrp: "399", rows }).item).toMatchObject({
+      prices: {
+        sizes: [
+          { label: "M", selling_price: 29900, mrp: 39900 },
+          { label: "XL", selling_price: 45000, mrp: 39900 },
+        ],
+      },
     });
   });
 

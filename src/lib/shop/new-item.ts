@@ -120,11 +120,6 @@ export function checkDraft(
       problems[field] = "Enter an amount such as 1 or 0.5.";
     return thousandths ?? 0;
   }
-  function compare(field: string, selling: number | null, mrp: number | null) {
-    if (selling !== null && mrp !== null && selling > mrp) {
-      problems[field] = "The price can't be higher than the MRP.";
-    }
-  }
 
   const name = draft.name.trim();
   if (!name) problems.name = "Enter a name.";
@@ -158,7 +153,6 @@ export function checkDraft(
         if (!row.price.trim() && !(draft.samePrice && draft.price.trim())) {
           problems[draft.samePrice ? "price" : field] = "Enter the price.";
         }
-        compare(field, rowPrice, rowMrp);
         return {
           label,
           selling_price: rowPrice ?? 0,
@@ -175,7 +169,6 @@ export function checkDraft(
     } else {
       if (!draft.price.trim()) problems.price = "Enter the price.";
       if (draft.mode === "none") {
-        compare("price", selling, mrp);
         item = {
           ...product,
           in_stock: draft.inStock,
