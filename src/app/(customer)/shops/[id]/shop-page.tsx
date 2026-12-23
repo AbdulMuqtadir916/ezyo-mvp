@@ -1,6 +1,6 @@
 "use client";
 
-import { MapPin, Store } from "lucide-react";
+import { ChevronRight, MapPin, ShoppingCart, Store } from "lucide-react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { useState, type ReactNode } from "react";
@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { WithAddress } from "@/components/with-address";
 import type { Address } from "@/lib/customer/addresses";
 import { isId, loadShop, loadVisibleCategories } from "@/lib/customer/browse";
+import { useCart } from "@/lib/customer/cart";
 import { pathTo } from "@/lib/shop/catalogue";
 import { useLoad } from "@/lib/use-load";
 import { Catalogue } from "./catalogue";
@@ -112,7 +113,27 @@ function Shop({ id, inside, address }: ShopProps) {
         text={text}
         onText={setText}
       />
+      <CartBar shopId={id} />
     </Frame>
+  );
+}
+
+function CartBar({ shopId }: { shopId: string }) {
+  const { length } = useCart(shopId).lines;
+  if (length === 0) return null;
+  return (
+    <div className="sticky bottom-[calc(var(--spacing-bottomnav)+env(safe-area-inset-bottom))] z-10 mt-auto p-4">
+      <Button asChild className="w-full justify-between">
+        <Link href={`/shops/${shopId}/cart`}>
+          <ShoppingCart aria-hidden />
+          <span className="flex-1 text-left">
+            {length} {length === 1 ? "item" : "items"}
+          </span>
+          View cart
+          <ChevronRight aria-hidden />
+        </Link>
+      </Button>
+    </div>
   );
 }
 

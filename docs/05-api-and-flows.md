@@ -8,6 +8,7 @@ Source: studio step 7, the [developer spec](source/developer-spec-catalogue-orde
 |---|---|---|---|---|
 | POST | `auth/session` | Add the `role: authenticated` claim to a new Firebase user, so Supabase accepts their token. The browser then calls `ensure_profile(shop_code)` | Firebase token | Yes |
 | POST | `nearby_shops(lat, lng)` | Shops that deliver to this place, with a paid subscription and something to buy. Open ones first, closed ones marked. Database function | Customer | n/a |
+| POST | `quote_order(shop_id, address_id, cart)` | What a cart costs, and what blocks it. See [Prices of a cart](#prices-of-a-cart). Database function | Customer | n/a |
 | GET | `catalog_node?parent_id` | Children of a node. Customer pages filter on `is_visible`, see [Reading the tree](#catalogue-functions) | Any | n/a |
 | GET | `catalog_node?name` | Product search: products of the shop with every word in the name, at any depth. Also filtered on `is_visible` | Any | n/a |
 | GET | `shops/:id/recent` | Recently ordered | Customer | n/a |
@@ -71,6 +72,17 @@ The rows for `nodes` are database functions. Call them with `supabase.rpc()` as 
 - A product in an open order cannot be deleted: "This product has open orders." Lines the seller removed do not count. Finished orders keep their copy of the name and price.
 - A product in an open order can still get another name, price, photo or stock. Until the order is finished, the size that was ordered cannot be removed, and the product cannot switch between one price, sizes and weight.
 - Converting a product to a category keeps its first photo only.
+
+## Prices of a cart
+
+The browser keeps what the customer picked, never a price. `quote_order` works out the rest from the database, for one of the customer's own addresses.
+
+- `cart` is `[{"product_id": "...", "size_id": null, "amount": 0.75}]`. `amount` is a count from 1 to 99, or a weight on one of the steps of the product.
+- Each line comes back with its name, unit price and `line_total`, or with a `problem`: `gone`, `out_of_stock` or `amount`. A line with a problem is not in the total.
+- `delivery_fee` is 0 when `items_total` is at least `free_delivery_above`. The minimum order value counts the items without the fee.
+- `blocked_by` is the first reason why the cart cannot be ordered: `address` (outside the radius, or the shop's subscription ran out), `closed`, `items` or `minimum`. It is null when it can be.
+
+Placing an order has to check all of this again. `private.price_lines(shop_id, cart)` gives the priced lines.
 
 ## Order state machine
 
