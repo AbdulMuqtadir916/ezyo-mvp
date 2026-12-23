@@ -20,7 +20,7 @@ Shops deliver themselves and customers pay cash or UPI at the door. Pilot: 10 sh
 | [docs/08-team-and-plan.md](docs/08-team-and-plan.md) | Team, milestones, update channels | abdul | 2026-12-22 |
 | [docs/09-design-system.md](docs/09-design-system.md) | Colours, type, components, screen list, approved colour fixes | abdul | 2026-12-22 |
 | [docs/design.json](docs/design.json) | The studio project, for importing again | abdul | 2026-12-22 |
-| [docs/decisions/](docs/decisions/) | 18 decision records (ADRs) | abdul | 2026-12-22 |
+| [docs/decisions/](docs/decisions/) | 19 decision records (ADRs) | abdul | 2026-12-22 |
 | [docs/source/](docs/source/) | The two specs and the design system | abdul | 2026-12-22 |
 | [supabase/README.md](supabase/README.md) | How to run the database on your computer, and its tests | Arbaz | 2026-12-22 |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Branches, pull requests, issues | abdul | 2026-12-22 |
@@ -119,6 +119,7 @@ Shops deliver themselves and customers pay cash or UPI at the door. Pilot: 10 sh
 | [ADR-016](docs/decisions/ADR-016-pwa-only.md) | Mobile web app (PWA) only | Accepted |
 | [ADR-017](docs/decisions/ADR-017-build-screens-from-components.md) | Build undesigned screens from the design system components | Accepted |
 | [ADR-018](docs/decisions/ADR-018-one-agents-md.md) | One AGENTS.md for all AI coding agents | Accepted |
+| [ADR-019](docs/decisions/ADR-019-rules-in-database-functions.md) | Catalogue and order rules run as database functions | Proposed |
 
 
 ## Environment variables
