@@ -13,7 +13,7 @@ Font: Plus Jakarta Sans (400, 500, 600, 700). Primary green #19E085 for actions;
 
 Base screen 390px wide, 16px side padding, 8px grid (4px steps).
 Spacing: 4, 8, 12, 16, 20, 24, 32, 40, 48, 64.
-Bars: top 56px, bottom nav 64px plus 34px iPhone safe area.
+Bars: top 56px with at least 12px free above it, bottom nav 64px plus 34px iPhone safe area.
 Radius: chips 8, inputs 12, buttons and cards 16, large cards 20, bottom sheets 28, search bar and status pills full.
 Elevation: shadow.sm, md, lg, xl in navy tints; cards on navy use a 1px border instead of a shadow.
 Icons: 16, 20, 24 (navigation), 32px.

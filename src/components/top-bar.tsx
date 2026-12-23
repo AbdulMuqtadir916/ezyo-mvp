@@ -11,7 +11,7 @@ type TopBarProps = {
 
 export function TopBar({ title, backHref, trailing }: TopBarProps) {
   return (
-    <header className="sticky top-0 z-10 bg-app pt-[env(safe-area-inset-top)]">
+    <header className="sticky top-0 z-10 bg-app pt-[max(0.75rem,env(safe-area-inset-top))]">
       <div className="flex h-topbar items-center gap-2 px-4">
         {backHref ? (
           <Link
