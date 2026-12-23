@@ -1,0 +1,217 @@
+"use client";
+
+import * as Sentry from "@sentry/nextjs";
+import {
+  RecaptchaVerifier,
+  signInWithPhoneNumber,
+  type ConfirmationResult,
+} from "firebase/auth";
+import { CircleAlert } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useAuth } from "@/components/auth-provider";
+import { EmptyState } from "@/components/empty-state";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import { describeLoginError } from "@/lib/auth/login-errors";
+import { getFirebaseAuth, isFirebaseConfigured } from "@/lib/firebase/client";
+import { toInternationalPhone } from "@/lib/phone";
+
+const RESEND_AFTER_SECONDS = 30;
+
+type SentCode = { phone: string; confirmation: ConfirmationResult };
+
+export function LoginForm() {
+  const router = useRouter();
+  const { status, retry, logOut } = useAuth();
+  const [phone, setPhone] = useState("");
+  const [code, setCode] = useState("");
+  const [sent, setSent] = useState<SentCode | null>(null);
+  const [error, setError] = useState<string>();
+  const [busy, setBusy] = useState<"sending" | "checking" | null>(null);
+  const [secondsLeft, setSecondsLeft] = useState(0);
+  const recaptchaBox = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (status === "signed-in") router.replace("/");
+  }, [status, router]);
+
+  useEffect(() => {
+    if (secondsLeft === 0) return;
+    const timer = setTimeout(() => setSecondsLeft(secondsLeft - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [secondsLeft]);
+
+  function showError(reason: unknown) {
+    const { message, unexpected } = describeLoginError(reason);
+    if (unexpected) Sentry.captureException(reason);
+    setError(message);
+  }
+
+  async function sendCode(to: string) {
+    if (!recaptchaBox.current) return;
+    if (!isFirebaseConfigured) {
+      setError("Login is not set up on this computer.");
+      return;
+    }
+    setBusy("sending");
+    setError(undefined);
+    // Firebase needs a new element for every check, so a second SMS works too.
+    const box = recaptchaBox.current.appendChild(document.createElement("div"));
+    let verifier: RecaptchaVerifier | undefined;
+    try {
+      const auth = getFirebaseAuth();
+      verifier = new RecaptchaVerifier(auth, box, { size: "invisible" });
+      const confirmation = await signInWithPhoneNumber(auth, to, verifier);
+      setSent({ phone: to, confirmation });
+      setCode("");
+      setSecondsLeft(RESEND_AFTER_SECONDS);
+    } catch (reason) {
+      showError(reason);
+    } finally {
+      verifier?.clear();
+      box.remove();
+      setBusy(null);
+    }
+  }
+
+  function submitPhone(event: FormEvent) {
+    event.preventDefault();
+    const to = toInternationalPhone(phone);
+    if (!to) {
+      setError("Enter a valid mobile number, such as 98765 43210.");
+      return;
+    }
+    void sendCode(to);
+  }
+
+  async function submitCode(event: FormEvent) {
+    event.preventDefault();
+    if (!sent) return;
+    if (!/^\d{6}$/.test(code)) {
+      setError("Enter the 6-digit code.");
+      return;
+    }
+    setBusy("checking");
+    setError(undefined);
+    try {
+      await sent.confirmation.confirm(code);
+      // AuthProvider takes over. Next.js keeps this page's state, so clear it.
+      setSent(null);
+      setPhone("");
+      setCode("");
+      setSecondsLeft(0);
+    } catch (reason) {
+      showError(reason);
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  if (status === "loading" || status === "signed-in") {
+    return (
+      <div className="flex flex-col gap-6">
+        <p role="status" className="sr-only">
+          Loading
+        </p>
+        <Skeleton className="h-8 w-48" />
+        <Skeleton className="h-13 rounded-md" />
+        <Skeleton className="h-14" />
+      </div>
+    );
+  }
+
+  if (status === "error") {
+    return (
+      <EmptyState
+        icon={CircleAlert}
+        title="We could not finish logging you in"
+        subtitle="Your number is confirmed. Check your internet connection and try again."
+        action={
+          <div className="flex flex-col gap-3">
+            <Button onClick={retry}>Try again</Button>
+            <Button variant="tertiary" onClick={() => void logOut()}>
+              Use another number
+            </Button>
+          </div>
+        }
+      />
+    );
+  }
+
+  return (
+    <>
+      {sent ? (
+        <form noValidate onSubmit={submitCode} className="flex flex-col gap-6">
+          <div className="flex flex-col gap-2">
+            <h2 className="text-heading-xl">Enter the code</h2>
+            <p className="text-body-md text-fg-secondary">
+              We sent a 6-digit code to {sent.phone}.
+            </p>
+          </div>
+          <Input
+            key="code"
+            label="6-digit code"
+            name="code"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={6}
+            autoFocus
+            value={code}
+            onChange={(event) => setCode(event.target.value.replace(/\D/g, ""))}
+            error={error}
+          />
+          <Button type="submit" size="xl" loading={busy === "checking"}>
+            Log in
+          </Button>
+          <div className="flex flex-col gap-2">
+            <Button
+              variant="tertiary"
+              disabled={secondsLeft > 0 || busy !== null}
+              onClick={() => void sendCode(sent.phone)}
+            >
+              {secondsLeft > 0
+                ? `Send a new code in ${secondsLeft}s`
+                : "Send a new code"}
+            </Button>
+            <Button
+              variant="tertiary"
+              disabled={busy !== null}
+              onClick={() => {
+                setSent(null);
+                setError(undefined);
+              }}
+            >
+              Change number
+            </Button>
+          </div>
+        </form>
+      ) : (
+        <form noValidate onSubmit={submitPhone} className="flex flex-col gap-6">
+          <div className="flex flex-col gap-2">
+            <h2 className="text-heading-xl">What is your mobile number?</h2>
+            <p className="text-body-md text-fg-secondary">
+              We will send you a code by SMS.
+            </p>
+          </div>
+          <Input
+            key="phone"
+            label="Mobile number"
+            name="phone"
+            type="tel"
+            autoComplete="tel"
+            placeholder="98765 43210"
+            value={phone}
+            onChange={(event) => setPhone(event.target.value)}
+            error={error}
+          />
+          <Button type="submit" size="xl" loading={busy === "sending"}>
+            Send code
+          </Button>
+        </form>
+      )}
+      <div ref={recaptchaBox} />
+    </>
+  );
+}
