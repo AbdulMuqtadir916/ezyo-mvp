@@ -29,7 +29,8 @@ Source: studio step 7, the [developer spec](source/developer-spec-catalogue-orde
 | CRUD | `shop/settings`, `shop/staff` | Delivery settings, staff presets and tick boxes. Staff are added with `add_staff`, see [Security](06-security.md#who-can-read-and-change-what). The app reads, changes and removes rows of `staff_member` directly | Owner | Yes |
 | POST | `subscription/mark-paid` · `confirm` | Owner notifies; Super Admin confirms (+1 month) | Owner / Super Admin | Yes |
 | CRUD | `admin/shops`, `admin/shop-categories`, `admin/size-templates`, `admin/settings` | Platform admin | Super Admin | Yes |
-| GET | `activity-log?shop&actor&type` | View-only log | Owner (own shop) / Super Admin | n/a |
+| GET | `activity-log?shop&actor&type` | View-only log: `read_activity` and `activity_people`, see [Activity log and dashboard](#activity-log-and-dashboard) | Owner (own shop) / Super Admin | n/a |
+| GET | `shop_numbers(shop_id)` | Dashboard of a shop, for today and this week. Database function | Owner (own shop) / Super Admin | n/a |
 | EVENT | push `order.*` | New order, confirmed, declined, auto-cancel, status changes | Firebase | n/a |
 | WEBHOOK | `hooks/order-cancelled` | Called by the database after an auto-cancel; sends the push to both sides | Shared secret header | Yes (one push per order_event id) |
 | CRON | `cancel_expired_orders()` | Every minute. Cancels orders that nobody answered in time | Database | Yes |
@@ -127,6 +128,21 @@ These rows are database functions as well. Each one holds the order, checks the 
 - `accept_deadline` and `confirm_deadline` are worked out from `app_setting` when their time starts. A changed setting counts from the next order on. An order past its deadline is cancelled within a minute, with `cancelled_by` set to `system`.
 
 **Live updates.** Every new or changed order sends the event `changed` to the private channel `orders:<shop_id>`. It has no details: the screen loads the orders again, so the access rules apply. The live connection can be down without telling, so the screen also looks every minute, and when the phone wakes up.
+
+### Activity log and dashboard
+
+These are database functions too. The owner sends the `shop_id` of their shop. The Super Admin can send any shop, or leave it out in the log to see all shops. Everyone else gets a 403.
+
+- `read_activity(shop_id?, actor_id?, type?, older_than?)` returns `entries`, `names` and `next`.
+  - An entry is everything of one type that was saved together: `at`, `shop`, `who`, `type`, `order_id` and `changes`, which are the rows with their values before and after. The types are `orders`, `products`, `staff`, `shop` and `subscription`.
+  - `who` is empty when nobody did it, such as an order that ran out of time. Owners see the Super Admin as "Ezyo". Someone who left the shop keeps their name in the log, but their phone number is not shown.
+  - `names` has the names for the ids in the rows, also of products that were deleted.
+  - It returns the 30 newest saves. For the ones before, send `next` as `older_than`, as the text you got: a JavaScript date drops the last digits.
+- `activity_people(shop_id?)` returns `id` and `name` of everyone who changed something, for the filter. Customers who only ordered or cancelled are left out.
+- `shop_numbers(shop_id)` returns `today` and `week`, each with `orders`, `delivered`, `delivered_value`, `accepted`, `seconds_to_accept` and `ended`: why orders were rejected or cancelled, with how many.
+  - An order counts for the day it was placed. The day starts at midnight in India, and the week on Monday.
+  - The value is what customers paid for delivered orders, with the delivery fee.
+  - The time to accept ends when the shop accepts, or removes items and asks the customer. Orders the shop did not accept have none.
 
 ## Place and change an order
 
