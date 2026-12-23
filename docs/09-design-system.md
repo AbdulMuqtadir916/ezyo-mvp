@@ -77,7 +77,7 @@ Icons: 16, 20, 24 (navigation), 32px.
 | Badge | Height 22, full radius | Open, Closed, New, Free delivery, Out of stock |
 | Bottom navigation | Height 64 plus safe area | Home, Orders, Profile; active tab green with a small pill |
 | Top app bar | Height 56, title, back arrow, cart icon | Cart badge with count |
-| Bottom sheet | Top radius 28, drag handle, 24px padding | Opens over a navy scrim |
+| Bottom sheet | Top radius 28, drag handle, 24px padding | Opens over a navy scrim. Red text gets `color.bg.app` behind it (4.9), because on the sheet itself it only reaches 4.3 |
 | Cart row | Height 44: name, quantity, price |  |
 | Empty state | 80px icon, title, subtitle, primary button |  |
 | Toast | Above bottom nav, radius 12 | Closes after 2.5 seconds |

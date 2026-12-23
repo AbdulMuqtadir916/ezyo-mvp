@@ -143,7 +143,7 @@ export function ItemSheet({
               ) : null}
               <Action
                 icon={Trash2}
-                className="text-error"
+                iconClassName="text-error"
                 onClick={() => setView("delete")}
               >
                 Delete
@@ -184,6 +184,7 @@ export function ItemSheet({
             {!holdsItems ? (
               <Button
                 variant="destructive"
+                className="bg-app"
                 loading={running === "delete"}
                 onClick={() =>
                   void finish(
@@ -218,8 +219,8 @@ export function ItemSheet({
 
 type ActionProps = {
   icon: LucideIcon;
+  iconClassName?: string;
   busy?: boolean;
-  className?: string;
   children: string;
 } & (
   | { href: string; onClick?: undefined }
@@ -228,22 +229,20 @@ type ActionProps = {
 
 function Action({
   icon,
+  iconClassName,
   busy = false,
-  className,
   children,
   href,
   onClick,
 }: ActionProps) {
   const Icon = busy ? LoaderCircle : icon;
-  const look = cn(
-    "flex min-h-13 w-full items-center gap-4 rounded-md py-2 text-left text-body-lg outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 active:bg-surface-1",
-    className,
-  );
+  const look =
+    "flex min-h-13 w-full items-center gap-4 rounded-md py-2 text-left text-body-lg outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 active:bg-surface-1";
   const content = (
     <>
       <Icon
         aria-hidden
-        className={cn("size-6 shrink-0", busy && "animate-spin")}
+        className={cn("size-6 shrink-0", iconClassName, busy && "animate-spin")}
       />
       {children}
     </>
@@ -367,12 +366,12 @@ function MoveTargets({ id, running, onPick }: MoveTargetsProps) {
 
   if (targets.status === "loading") {
     return (
-      <div aria-busy className="flex flex-col gap-3">
+      <div aria-busy className="flex flex-col gap-1">
         <p role="status" className="sr-only">
           Loading
         </p>
-        <Skeleton className="h-10" />
-        <Skeleton className="h-10" />
+        <Skeleton className="h-13 rounded-md" />
+        <Skeleton className="h-13 rounded-md" />
       </div>
     );
   }

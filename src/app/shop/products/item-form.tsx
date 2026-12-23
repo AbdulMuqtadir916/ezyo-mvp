@@ -226,6 +226,7 @@ export function ItemForm({
           <div className="mt-2 flex flex-col gap-3">
             <Button
               variant="destructive"
+              className="bg-app"
               onClick={() => void save(checked.item)}
             >
               Make it a category
