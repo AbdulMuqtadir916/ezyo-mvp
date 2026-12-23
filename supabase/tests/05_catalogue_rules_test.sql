@@ -1,7 +1,7 @@
 -- Issue #10: rules R1 to R9, tried as a manager of shop A through the functions the app calls.
 begin;
 \ir fixtures.psql
-select plan(58);
+select plan(59);
 
 -- Items in shop A by name. Names are unique in this file.
 create function tests.item(item_name text) returns public.catalog_node
@@ -196,6 +196,12 @@ select results_eq($$ select status::text from tests.open_while() where is_open $
   'an order is open until it is delivered, rejected or cancelled');
 
 -- Who may do this ---------------------------------------------------------------------
+
+-- Every change waits its turn here. By then the owner may have taken the permission away.
+select tests.act_as('handler_a');
+select is(tests.outcome($$ select private.lock_catalogue(tests.id('shop_a')) $$),
+  '403 You do not have permission to do this.', 'the permission is checked again after waiting for another change');
+select tests.logout();
 
 create temp table calls as select unnest(array[
   $$ select public.add_category(tests.id('shop_a'), null, 'New') $$,

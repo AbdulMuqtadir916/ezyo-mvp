@@ -53,14 +53,19 @@ end;
 $$;
 
 -- One change at a time per shop. Otherwise two people adding to the same empty category
--- could leave it holding a product and a sub-category.
+-- could leave it holding a product and a sub-category. Check the permission before this,
+-- so that nobody else can take the lock. It is checked again here, because the owner may
+-- have taken it away while we waited.
 create function private.lock_catalogue(in_shop uuid)
 returns void
-language sql
+language plpgsql
 security definer
 set search_path = ''
 as $$
-  select 1 from public.shop s where s.id = in_shop for no key update;
+begin
+  perform 1 from public.shop s where s.id = in_shop for no key update;
+  perform private.require_permission(in_shop, 'catalogue.edit');
+end;
 $$;
 
 create function private.node_to_change(node_id uuid)

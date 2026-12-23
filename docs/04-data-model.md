@@ -77,7 +77,7 @@ A `?` marks a column that can be empty.
 ## Consistency, retention and backups
 
 - Order state changes run in one transaction with their `order_event` and `activity_log` rows. Triggers write both, so the code that changes an order must not write them itself.
-- The log covers orders and their items, the catalogue with its prices and stock, size templates, shops, staff, subscriptions, shop categories and app settings. Profiles, addresses and devices are personal data and stay out of it.
+- The log covers orders and their items, the catalogue with its prices and stock, size templates, shops, staff, subscriptions, shop categories and app settings. Profiles, addresses and devices are personal data and stay out of it, and so does the delivery address on an order.
 - Strong consistency everywhere: one Postgres primary.
 - Supabase daily backups; migrations kept as SQL files in the repo and applied in order.
 - Activity log kept for the whole pilot; no export screen.
