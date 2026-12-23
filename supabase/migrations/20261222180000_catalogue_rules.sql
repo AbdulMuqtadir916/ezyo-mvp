@@ -350,7 +350,7 @@ security definer
 set search_path = ''
 as $$
 declare
-  node public.catalog_node := private.editable_node(node_id);
+  node public.catalog_node := private.node_to_change(node_id);
 begin
   update public.catalog_node n set is_hidden = hidden
   where n.id = node.id
