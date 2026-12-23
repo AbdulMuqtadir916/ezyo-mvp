@@ -1,0 +1,63 @@
+"use client";
+
+import { useState, type FormEvent, type ReactNode } from "react";
+import { Button } from "@/components/ui/button";
+import { Sheet } from "@/components/ui/sheet";
+import { useChange } from "@/lib/use-change";
+
+type QuestionSheetProps = {
+  title: string;
+  /** The text on the button. */
+  button: string;
+  /** Something ends or goes away. */
+  isDestructive?: boolean;
+  /** Undefined while the answer is not complete. */
+  save: (() => Promise<unknown>) | undefined;
+  onClose: () => void;
+  /** Say what is missing once it is checked. */
+  children: (isChecked: boolean) => ReactNode;
+};
+
+/** Asks one question before something is saved. It closes when that worked. */
+export function QuestionSheet({
+  title,
+  button,
+  isDestructive,
+  save,
+  onClose,
+  children,
+}: QuestionSheetProps) {
+  const { running, failure, run } = useChange();
+  const [isChecked, setChecked] = useState(false);
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    setChecked(true);
+    if (save && (await run("save", save))) onClose();
+  }
+
+  return (
+    <Sheet title={title} onClose={onClose}>
+      <form
+        noValidate
+        onSubmit={(event) => void submit(event)}
+        className="flex flex-col gap-4"
+      >
+        {children(isChecked)}
+        {failure ? (
+          <p role="alert" className="text-body-md text-error">
+            {failure}
+          </p>
+        ) : null}
+        <Button
+          type="submit"
+          variant={isDestructive ? "destructive" : "primary"}
+          className={isDestructive ? "bg-app" : undefined}
+          loading={running !== undefined}
+        >
+          {button}
+        </Button>
+      </form>
+    </Sheet>
+  );
+}

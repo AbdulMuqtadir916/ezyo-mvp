@@ -1,10 +1,8 @@
 "use client";
 
-import { useId, useState, type FormEvent, type ReactNode } from "react";
-import { Button } from "@/components/ui/button";
+import { useId, useState } from "react";
 import { Chip, ChipGroup } from "@/components/ui/chip";
 import { Input } from "@/components/ui/input";
-import { Sheet } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
 import { weightPrice } from "@/lib/customer/weight";
 import { formatPaise } from "@/lib/money";
@@ -19,64 +17,7 @@ import {
   type OrderLine,
   type PaymentMethod,
 } from "@/lib/shop/orders";
-import { useChange } from "@/lib/use-change";
-
-type QuestionSheetProps = {
-  title: string;
-  /** The text on the button. */
-  button: string;
-  /** The order ends without a delivery. */
-  isDestructive?: boolean;
-  /** Undefined while the answer is not complete. */
-  save: (() => Promise<unknown>) | undefined;
-  onClose: () => void;
-  /** Say what is missing once it is checked. */
-  children: (isChecked: boolean) => ReactNode;
-};
-
-/** One question about an order. It closes when the answer is saved. */
-function QuestionSheet({
-  title,
-  button,
-  isDestructive,
-  save,
-  onClose,
-  children,
-}: QuestionSheetProps) {
-  const { running, failure, run } = useChange();
-  const [isChecked, setChecked] = useState(false);
-
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    setChecked(true);
-    if (save && (await run("save", save))) onClose();
-  }
-
-  return (
-    <Sheet title={title} onClose={onClose}>
-      <form
-        noValidate
-        onSubmit={(event) => void submit(event)}
-        className="flex flex-col gap-4"
-      >
-        {children(isChecked)}
-        {failure ? (
-          <p role="alert" className="text-body-md text-error">
-            {failure}
-          </p>
-        ) : null}
-        <Button
-          type="submit"
-          variant={isDestructive ? "destructive" : "primary"}
-          className={isDestructive ? "bg-app" : undefined}
-          loading={running !== undefined}
-        >
-          {button}
-        </Button>
-      </form>
-    </Sheet>
-  );
-}
+import { QuestionSheet } from "./question-sheet";
 
 const REASONS = [
   "Out of stock",
