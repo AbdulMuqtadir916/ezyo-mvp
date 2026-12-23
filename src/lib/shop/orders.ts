@@ -104,6 +104,7 @@ export async function loadOrders(shopId: string, openedId: string | null) {
     open: open.data as unknown as Order[],
     finished: finished.data as unknown as Order[],
     opened: (opened?.data ?? []) as unknown as Order[],
+    openedId,
   };
 }
 

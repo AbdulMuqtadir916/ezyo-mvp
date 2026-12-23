@@ -23,6 +23,12 @@ begin
   if coalesce(cardinality(item_ids), 0) = 0 then
     perform private.refuse('items', 'Choose at least one item.');
   end if;
+  if exists (
+    select from unnest(item_ids) wanted
+    where not exists (select from public.order_item i where i.id = wanted and i.order_id = held.id)
+  ) then
+    raise sqlstate 'PT404' using message = 'This item is no longer in the order.';
+  end if;
   -- The same items again: a second tap, or a try that got no answer.
   if held.status = 'awaiting_customer' and not exists (
     select from public.order_item i
@@ -32,12 +38,6 @@ begin
   end if;
   if held.status <> 'new' then
     perform private.refuse_status(held.status);
-  end if;
-  if exists (
-    select from unnest(item_ids) wanted
-    where not exists (select from public.order_item i where i.id = wanted and i.order_id = held.id)
-  ) then
-    raise sqlstate 'PT404' using message = 'This item is no longer in the order.';
   end if;
   if not exists (
     select from public.order_item i where i.order_id = held.id and i.id <> all(item_ids)
