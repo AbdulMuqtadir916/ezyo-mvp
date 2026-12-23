@@ -37,6 +37,8 @@ const REJECT_REASONS = [
   "Can't deliver to area",
 ];
 
+const DOUBLE_TAP_MS = 500;
+
 type OrderDetailsProps = {
   shop: MyShop;
   order: Order;
@@ -67,6 +69,12 @@ export function OrderDetails({
     window.scrollTo(0, 0);
   }, []);
 
+  // A double tap in the list would else hit the button that shows up in the same place.
+  const shownAt = useRef(0);
+  useLayoutEffect(() => {
+    shownAt.current = Date.now();
+  }, [saved.status]);
+
   const isNew = saved.status === "new";
   const order = isNew ? withWeights(saved, weights) : saved;
   const { customer, delivery_address_snapshot: address } = order;
@@ -84,6 +92,11 @@ export function OrderDetails({
     } finally {
       onChanged();
     }
+  }
+
+  function act(name: string, change: () => PromiseLike<unknown>, done: string) {
+    if (Date.now() - shownAt.current < DOUBLE_TAP_MS) return;
+    void run(name, () => save(change, done));
   }
 
   return (
@@ -198,8 +211,10 @@ export function OrderDetails({
               className="flex-1"
               loading={running === "accept"}
               onClick={() =>
-                void run("accept", () =>
-                  save(() => acceptOrder(order.id, weights), "Order accepted"),
+                act(
+                  "accept",
+                  () => acceptOrder(order.id, weights),
+                  "Order accepted",
                 )
               }
             >
