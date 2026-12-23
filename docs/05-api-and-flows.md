@@ -136,7 +136,7 @@ These are database functions too. The owner sends the `shop_id` of their shop. T
 - `read_activity(shop_id?, actor_id?, type?, older_than?)` returns `entries`, `names` and `next`.
   - An entry is everything of one type that was saved together: `at`, `shop`, `who`, `type`, `order_id` and `changes`, which are the rows with their values before and after. The types are `orders`, `products`, `staff`, `shop` and `subscription`.
   - `who` is empty when nobody did it, such as an order that ran out of time. Owners see the Super Admin as "Ezyo". Someone who left the shop keeps their name in the log, but their phone number is not shown.
-  - `names` has the names for the ids in the rows, also of products that were deleted.
+  - `names` has the names for the ids in the rows, also of products that were deleted. The ids in the rows of orders are not in it.
   - It returns the 30 newest saves. For the ones before, send `next` as `older_than`, as the text you got: a JavaScript date drops the last digits.
 - `activity_people(shop_id?)` returns `id` and `name` of everyone who changed something, for the filter. Customers who only ordered or cancelled are left out.
 - `shop_numbers(shop_id)` returns `today` and `week`, each with `orders`, `delivered`, `delivered_value`, `accepted`, `seconds_to_accept` and `ended`: why orders were rejected or cancelled, with how many.

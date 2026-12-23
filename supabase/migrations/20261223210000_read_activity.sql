@@ -64,7 +64,7 @@ $$;
 -- orders handles several at once: each order gets its own entry.
 --
 -- next is what to send as older_than for the entries after these. names has the names for the
--- ids in the rows.
+-- ids in the rows, except in those of orders.
 create function public.read_activity(
   shop_id uuid default null, actor_id uuid default null, type text default null,
   older_than timestamptz default null
