@@ -5,7 +5,8 @@ import type { NearbyShop } from "./nearby-shops";
 
 const ITEM = `id, parent_id, name, image_urls, is_hidden, product_details(
   unit, variant_mode, selling_price, in_stock,
-  size_variant(selling_price, in_stock), weight_config(price_per_unit)
+  size_variant(id, label, mrp, selling_price, in_stock, image_url),
+  weight_config(unit, price_per_unit, min_qty, max_qty, step)
 )`;
 const MOST_RESULTS = 50;
 
@@ -19,6 +20,8 @@ const visibleNodes = (shopId: string, columns: string) =>
     .select(columns)
     .eq("shop_id", shopId)
     .eq("is_visible", true);
+
+const SIZES = { referencedTable: "product_details.size_variant" };
 
 /** The shop as seen from this address. Null when it does not deliver there. */
 export async function loadShop(shopId: string, { lat, lng }: Address) {
@@ -48,6 +51,7 @@ export async function loadLevel(shopId: string, parentId: string | null) {
   )
     .order("sort_order")
     .order("name")
+    .order("sort_order", SIZES)
     .throwOnError();
   return data as unknown as ShopItem[];
 }
@@ -60,6 +64,7 @@ export async function searchProducts(shopId: string, text: string) {
   }
   const { data } = await products
     .order("name")
+    .order("sort_order", SIZES)
     .limit(MOST_RESULTS)
     .throwOnError();
   return data as unknown as ShopItem[];
