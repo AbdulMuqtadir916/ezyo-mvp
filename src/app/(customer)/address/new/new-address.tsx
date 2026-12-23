@@ -48,7 +48,10 @@ function Form({ profileId }: { profileId: string }) {
     setFailed(undefined);
     if (!checked.address) {
       // The map is at the top and the button at the bottom.
-      if (checked.errors.pin) map.current?.scrollIntoView({ block: "center" });
+      if (checked.errors.pin) {
+        map.current?.focus({ preventScroll: true });
+        map.current?.scrollIntoView({ block: "center" });
+      }
       return;
     }
 
@@ -74,16 +77,15 @@ function Form({ profileId }: { profileId: string }) {
         Move the map until the pin is on your building. Shops use it to see if
         they can deliver to you.
       </p>
-      <div ref={map}>
-        <PinMap
-          pin={pin}
-          error={errors.pin}
-          onPin={(to) => {
-            setPin(to);
-            setErrors((old) => ({ ...old, pin: undefined }));
-          }}
-        />
-      </div>
+      <PinMap
+        box={map}
+        pin={pin}
+        error={errors.pin}
+        onPin={(to) => {
+          setPin(to);
+          setErrors((old) => ({ ...old, pin: undefined }));
+        }}
+      />
       <Input
         label="Flat, building and street"
         name="address"

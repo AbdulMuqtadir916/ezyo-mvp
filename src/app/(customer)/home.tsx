@@ -87,8 +87,8 @@ function ShopCard({ shop }: { shop: NearbyShop }) {
         <Store aria-hidden className="size-6" />
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-heading-sm">{shop.name}</span>
-        <span className="truncate text-body-sm text-fg-secondary">
+        <span className="line-clamp-2 text-heading-sm">{shop.name}</span>
+        <span className="line-clamp-2 text-body-sm text-fg-secondary">
           {shop.category} · {formatDistance(shop.distance_km)}
         </span>
       </span>
