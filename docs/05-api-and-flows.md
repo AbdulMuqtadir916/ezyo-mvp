@@ -7,7 +7,7 @@ Source: studio step 7, the [developer spec](source/developer-spec-catalogue-orde
 | Method | Path or action | Purpose | Auth | Idempotent |
 |---|---|---|---|---|
 | POST | `auth/session` | Add the `role: authenticated` claim to a new Firebase user, so Supabase accepts their token. The browser then calls `ensure_profile(shop_code)` | Firebase token | Yes |
-| GET | `nearby_shops(lat, lng)` | Shops that deliver to this place, with a paid subscription and something to buy. Open ones first, closed ones marked. Database function | Customer | n/a |
+| POST | `nearby_shops(lat, lng)` | Shops that deliver to this place, with a paid subscription and something to buy. Open ones first, closed ones marked. Database function | Customer | n/a |
 | GET | `shops/:id/tree?parent` | Children of a node (hidden excluded for customers) | Any | n/a |
 | GET | `shops/:id/search?q` | Product search | Any | n/a |
 | GET | `shops/:id/recent` | Recently ordered | Customer | n/a |

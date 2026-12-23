@@ -26,5 +26,5 @@ export async function loadNearbyShops({ lat, lng }: Place) {
 export function formatDistance(km: number): string {
   const metres = Math.round(km * 100) * 10;
   if (metres < 1000) return `${Math.max(metres, 10)} m`;
-  return `${(metres / 1000).toFixed(1)} km`;
+  return `${km.toFixed(1)} km`;
 }

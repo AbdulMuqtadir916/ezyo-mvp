@@ -59,7 +59,7 @@ function List({ profileId }: { profileId: string }) {
           <li key={one.id}>
             <button
               type="button"
-              aria-pressed={one === chosen}
+              aria-current={one === chosen ? "true" : undefined}
               onClick={() => {
                 chooseAddress(one.id);
                 router.push("/");
