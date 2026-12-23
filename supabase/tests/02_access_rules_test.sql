@@ -1,7 +1,7 @@
 -- Issue #4: who can read and change what. The people are in fixtures.psql.
 begin;
 \ir fixtures.psql
-select plan(66);
+select plan(70);
 
 -- Before login, and after login without a profile ------------------------------
 
@@ -128,6 +128,10 @@ select is(tests.who_can($$ insert into public.shop (code, owner_user_id, shop_ca
 select ok(not has_table_privilege('authenticated', 'public.shop', 'delete'), 'nobody deletes a shop');
 select is(tests.who_can($$ update public.subscription set status = 'active', paid_until = '2027-01-31' where shop_id = tests.id('shop_a') $$),
   'admin', 'an owner cannot mark their own subscription as active');
+insert into public.shop (id, code, owner_user_id, shop_category_id, name, lat, lng, address) values
+  (tests.id('shop_c'), 'test-shop-c', tests.id('owner_a'), tests.id('groceries'), 'Shop C', 17.4, 78.4, 'C Street');
+select is(tests.who_can($$ insert into public.subscription (shop_id, monthly_amount) values (tests.id('shop_c'), 50000) $$),
+  'admin', 'only the Super Admin starts a subscription');
 
 select is(tests.who_can($$ insert into public.staff_member (shop_id, user_id, role_preset)
     values (tests.id('shop_a'), tests.id('customer_2'), 'manager') $$),
@@ -170,6 +174,11 @@ select is(tests.who_can($$ update public.app_setting set value = '20' where key 
   'admin', 'only the Super Admin changes the timeouts');
 select is(tests.who_can($$ update public.shop_category set name = 'New name' where id = tests.id('groceries') $$),
   'admin', 'only the Super Admin changes shop categories');
+select is(tests.who_can($$ insert into public.shop_category (name) values ('Test bakery') $$),
+  'admin', 'only the Super Admin adds shop categories');
+insert into public.shop_category (id, name) values (tests.id('unused'), 'Test unused');
+select is(tests.who_can($$ delete from public.shop_category where id = tests.id('unused') $$),
+  'admin', 'only the Super Admin deletes shop categories');
 
 -- Photos ----------------------------------------------------------------------
 
@@ -179,8 +188,11 @@ select is(tests.who_can($$ insert into storage.objects (bucket_id, name)
 select is(tests.who_can($$ insert into storage.objects (bucket_id, name) values ('catalogue-images', 'apples.jpg') $$),
   '', 'a photo has to be in a shop''s folder');
 insert into storage.objects (bucket_id, name) values ('catalogue-images', tests.id('shop_a') || '/plums.jpg');
+select is(tests.who_can($$ select 1 from storage.objects where name = tests.id('shop_a') || '/plums.jpg' $$),
+  'catalogue_a manager_a owner_a', 'they list the photos of their own shop');
 set local storage.allow_delete_query = 'true'; -- the Storage API sets this when it deletes a file
-select is(tests.who_can($$ delete from storage.objects where name = tests.id('shop_a') || '/plums.jpg' $$),
+-- No "where" here: with one, the list rule would hide a hole in the delete rule.
+select is(tests.who_can($$ delete from storage.objects $$),
   'catalogue_a manager_a owner_a', 'and delete them, but not another shop''s');
 
 -- First login -------------------------------------------------------------------
