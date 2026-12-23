@@ -65,6 +65,8 @@ type SizePricesProps = PricesProps & {
   lists: { main: SizeList[]; more: SizeList[] };
   /** The seller wants sizes that are in none of the lists. */
   onCustom: () => void;
+  /** Until the last list is saved, a new one would get the same id and replace it. */
+  savingCustom: boolean;
   /** A switch for the stock of each size. */
   showStock: boolean;
 };
@@ -73,6 +75,7 @@ type SizePricesProps = PricesProps & {
 export function SizePrices({
   lists,
   onCustom,
+  savingCustom,
   draft,
   problems,
   change,
@@ -127,6 +130,7 @@ export function SizePrices({
           variant="tertiary"
           size="sm"
           className="px-2"
+          loading={savingCustom}
           onClick={onCustom}
         >
           <Plus aria-hidden />

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
+import { useToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet } from "@/components/ui/sheet";
@@ -14,6 +15,8 @@ type CustomSizesProps = {
   shopId: string;
   /** The lists to choose from already. */
   lists: SizeList[];
+  /** The sheet can be closed before the answer is there, so the form has to know. */
+  onSaving: (saving: boolean) => void;
   onSaved: (list: SizeList) => void;
   onClose: () => void;
 };
@@ -23,31 +26,39 @@ export function CustomSizes({
   id,
   shopId,
   lists,
+  onSaving,
   onSaved,
   onClose,
 }: CustomSizesProps) {
+  const showToast = useToast();
   const { running, failure, run } = useChange();
+  const closed = useRef(false);
   const [name, setName] = useState("");
   const [text, setText] = useState("");
   const [tried, setTried] = useState(false);
   const sizes = toSizes(text);
   const problems = checkSizeList(name, sizes, lists);
 
-  function submit(event: FormEvent) {
+  async function submit(event: FormEvent) {
     event.preventDefault();
     setTried(true);
     if (problems.name || problems.sizes) return;
-    void run("list", async () =>
+    onSaving(true);
+    const saved = await run("list", async () =>
       onSaved(await saveSizeList(shopId, id, name, sizes)),
     );
+    onSaving(false);
+    // Someone who closed the sheet while it was saving can't see the message in it.
+    if (!saved && closed.current) showToast(`${name} was not saved`);
+  }
+
+  function close() {
+    closed.current = true;
+    onClose();
   }
 
   return (
-    <Sheet
-      title="Your own sizes"
-      onClose={onClose}
-      busy={running !== undefined}
-    >
+    <Sheet title="Your own sizes" onClose={close}>
       <p className="text-body-md text-fg-secondary">
         They are saved for your shop, so you can use them for other products
         too.

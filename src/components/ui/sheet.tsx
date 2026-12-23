@@ -12,8 +12,6 @@ type SheetProps = {
   title: string;
   /** Take the sheet away. It is also called when the person goes to another page. */
   onClose: () => void;
-  /** The sheet stays while something in it is saving, so nobody misses how that ends. */
-  busy?: boolean;
   children: ReactNode;
 };
 
@@ -22,7 +20,7 @@ type SheetProps = {
  * Red is hard to read on its blue, so messages (role="alert") get the navy of the page
  * behind them. Give a destructive button bg-app for the same reason.
  */
-export function Sheet({ title, onClose, busy = false, children }: SheetProps) {
+export function Sheet({ title, onClose, children }: SheetProps) {
   const sheet = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const titleId = useId();
@@ -43,25 +41,17 @@ export function Sheet({ title, onClose, busy = false, children }: SheetProps) {
   // the new title, and the button that was tapped is gone.
   useEffect(() => heading.current?.focus(), [title]);
 
-  function close() {
-    if (!busy) onClose();
-  }
-
   return (
     <dialog
       ref={sheet}
       aria-labelledby={titleId}
-      // Escape, or the Back button of the phone. A second press still closes it.
-      onCancel={(event) => {
-        if (busy) event.preventDefault();
-      }}
       // React opens it twice in development. The news of the first close then comes late.
       onClose={(event) => {
         if (!event.currentTarget.open) onClose();
       }}
       // The content fills the dialog, so this is a tap beside it.
       onClick={(event) => {
-        if (event.target === event.currentTarget) close();
+        if (event.target === event.currentTarget) onClose();
       }}
       className="fixed inset-x-0 top-auto bottom-0 mx-auto max-h-none w-full max-w-md rounded-t-2xl border-t border-line bg-surface-solid p-0 text-fg shadow-xl transition-transform duration-200 outline-none backdrop:bg-scrim motion-reduce:transition-none starting:open:translate-y-full"
     >
@@ -69,7 +59,7 @@ export function Sheet({ title, onClose, busy = false, children }: SheetProps) {
         <button
           type="button"
           aria-label="Close"
-          onClick={close}
+          onClick={onClose}
           // It reaches a little over the title. relative keeps all of it tappable.
           className="group relative -mb-6 flex h-11 shrink-0 justify-center pt-2 outline-none"
         >
