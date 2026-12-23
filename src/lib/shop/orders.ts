@@ -1,3 +1,4 @@
+import { isId } from "@/lib/customer/browse";
 import { weightPrice } from "@/lib/customer/weight";
 import { getSupabase } from "@/lib/supabase/client";
 
@@ -61,8 +62,11 @@ export type Weights = Record<string, number>;
 export const FINISHED: OrderStatus[] = ["delivered", "rejected", "cancelled"];
 const MOST_FINISHED = 20;
 
-/** Open orders with the oldest first, and the latest finished ones. */
-export async function loadOrders(shopId: string) {
+/**
+ * Open orders with the oldest first, and the latest finished ones. The one that is opened
+ * comes on its own, because an order that took long is not among the latest any more.
+ */
+export async function loadOrders(shopId: string, openedId: string | null) {
   const orders = () =>
     getSupabase()
       .from("order")
@@ -76,7 +80,7 @@ export async function loadOrders(shopId: string) {
       )
       .eq("shop_id", shopId)
       .order("name_snapshot", { referencedTable: "order_item" });
-  const [open, finished] = await Promise.all([
+  const [open, finished, opened] = await Promise.all([
     orders()
       .not("status", "in", `(${FINISHED.join()})`)
       .order("created_at")
@@ -86,10 +90,14 @@ export async function loadOrders(shopId: string) {
       .order("created_at", { ascending: false })
       .limit(MOST_FINISHED)
       .throwOnError(),
+    openedId && isId(openedId)
+      ? orders().eq("id", openedId).throwOnError()
+      : null,
   ]);
   return {
     open: open.data as unknown as Order[],
     finished: finished.data as unknown as Order[],
+    opened: (opened?.data ?? []) as unknown as Order[],
   };
 }
 

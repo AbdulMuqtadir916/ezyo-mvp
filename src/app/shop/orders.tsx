@@ -32,7 +32,7 @@ import { ShopNav } from "./shop-nav";
 /** The orders of the shop, kept up to date. ?order=<id> opens one of them. */
 export function Orders({ shop }: { shop: MyShop }) {
   const openedId = useSearchParams().get("order");
-  const orders = useLoad(shop.id, () => loadOrders(shop.id));
+  const orders = useLoad(shop.id, () => loadOrders(shop.id, openedId));
   useOrderChanges(shop.id, orders.reload);
   const hasSound = useOrderSound(orders.data?.open, shop.hasAlerts);
 
@@ -64,7 +64,7 @@ export function Orders({ shop }: { shop: MyShop }) {
         <LoadingRows />
       );
   } else if (openedId) {
-    const opened = [...latest.open, ...latest.finished].find(
+    const opened = [...latest.open, ...latest.finished, ...latest.opened].find(
       ({ id }) => id === openedId,
     );
     if (opened) {
@@ -82,7 +82,7 @@ export function Orders({ shop }: { shop: MyShop }) {
       <EmptyState
         icon={ClipboardList}
         title="This order is not here"
-        subtitle="It may be an old one. The list has every open order and the latest finished ones."
+        subtitle="The link may be wrong, or the order is from another shop."
         action={
           <Button asChild>
             <Link href="/shop">All orders</Link>
@@ -92,7 +92,7 @@ export function Orders({ shop }: { shop: MyShop }) {
     );
   } else {
     content = (
-      <List {...latest}>
+      <List open={latest.open} finished={latest.finished}>
         {warning}
         {shop.hasAlerts && !hasSound ? (
           <p className="text-body-sm text-fg-secondary">
