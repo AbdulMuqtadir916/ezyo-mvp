@@ -1,0 +1,76 @@
+import type { Category, Item } from "@/lib/shop/catalogue";
+import { getSupabase } from "@/lib/supabase/client";
+import type { Address } from "./addresses";
+import type { NearbyShop } from "./nearby-shops";
+
+// For a function the API only sorts by what is selected, so sort_order is here too.
+const ITEM = `id, parent_id, sort_order, name, image_urls, is_hidden, product_details(
+  unit, variant_mode, selling_price, in_stock,
+  size_variant(selling_price, in_stock), weight_config(price_per_unit)
+)`;
+const MOST_RESULTS = 50;
+
+export type ShopItem = Item & { parent_id: string | null };
+
+/** visible_nodes leaves out what is hidden, for the shop's own staff too. */
+const visibleNodes = (shopId: string) =>
+  getSupabase().rpc("visible_nodes", { shop_id: shopId });
+
+/** The shop as seen from this address. Null when it does not deliver there. */
+export async function loadShop(shopId: string, { lat, lng }: Address) {
+  const { data } = await getSupabase()
+    .rpc("nearby_shops", { lat, lng })
+    .eq("id", shopId)
+    .maybeSingle()
+    .throwOnError();
+  return data as NearbyShop | null;
+}
+
+export async function loadVisibleCategories(shopId: string) {
+  const { data } = await visibleNodes(shopId)
+    .select("id, parent_id, name, depth, child_kind")
+    .eq("node_type", "category")
+    .throwOnError();
+  return data as unknown as Category[];
+}
+
+/** One level in the seller's order. No parent means the top level. */
+export async function loadLevel(shopId: string, parentId: string | null) {
+  const nodes = visibleNodes(shopId).select(ITEM);
+  const { data } = await (
+    parentId ? nodes.eq("parent_id", parentId) : nodes.is("parent_id", null)
+  )
+    .order("sort_order")
+    .order("name")
+    .throwOnError();
+  return data as unknown as ShopItem[];
+}
+
+/** Products at any depth whose name has every word. */
+export async function searchProducts(shopId: string, text: string) {
+  let products = visibleNodes(shopId)
+    .select(ITEM)
+    .eq("node_type", "product");
+  for (const pattern of toPatterns(text)) {
+    products = products.ilike("name", pattern);
+  }
+  const { data } = await products
+    .order("name")
+    .limit(MOST_RESULTS)
+    .throwOnError();
+  return data as unknown as ShopItem[];
+}
+
+/** One "contains" pattern per word. %, _ and \ are ordinary characters in a search, and so is
+ * *, which the API reads as %. It cannot be escaped, so it matches any one character. */
+export function toPatterns(text: string): string[] {
+  return text
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((word) => `%${word.replace(/[\\%_]/g, "\\$&").replaceAll("*", "_")}%`);
+}
+
+/** Ids come from the address bar, and the database refuses one that is not a UUID. */
+export function isId(text: string): boolean {
+  return /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(text);
+}

@@ -1,0 +1,266 @@
+"use client";
+
+import { ChevronRight, LayoutGrid, Package, SearchX } from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { EmptyState } from "@/components/empty-state";
+import { LoadFailed, LoadingCards } from "@/components/signed-in";
+import { Badge } from "@/components/ui/badge";
+import { SearchBar } from "@/components/ui/search-bar";
+import {
+  loadLevel,
+  searchProducts,
+  type ShopItem,
+} from "@/lib/customer/browse";
+import {
+  isOutOfStock,
+  pathTo,
+  priceLine,
+  type Category,
+} from "@/lib/shop/catalogue";
+import { photoUrl } from "@/lib/shop/photos";
+import { useLoad, type Loaded } from "@/lib/use-load";
+import { cn } from "@/lib/utils";
+
+type CatalogueProps = {
+  shopId: string;
+  inside: string | null;
+  categories: Loaded<Category[]>;
+};
+
+export function Catalogue({ shopId, inside, categories }: CatalogueProps) {
+  const [text, setText] = useState("");
+  const wanted = useSettled(text.trim());
+
+  if (categories.status === "loading") return <LoadingCards />;
+  if (categories.status === "error") {
+    return (
+      <LoadFailed
+        title="We could not load this shop's items"
+        retry={categories.reload}
+      />
+    );
+  }
+
+  return (
+    <>
+      <div className="px-4 pt-3">
+        <SearchBar
+          label="Search in this shop"
+          value={text}
+          maxLength={60}
+          onChange={(event) => setText(event.target.value)}
+        />
+      </div>
+      {text.trim() ? (
+        <Results shopId={shopId} text={wanted} categories={categories.data} />
+      ) : (
+        <Level shopId={shopId} inside={inside} categories={categories.data} />
+      )}
+    </>
+  );
+}
+
+type LevelProps = {
+  shopId: string;
+  inside: string | null;
+  categories: Category[];
+};
+
+function Level({ shopId, inside, categories }: LevelProps) {
+  const path = pathTo(categories, inside);
+  const items = useLoad(path && `${shopId} ${inside}`, () =>
+    loadLevel(shopId, inside),
+  );
+
+  if (!path) {
+    return (
+      <EmptyState
+        icon={Package}
+        title="This category is not available"
+        subtitle="The shop may have moved or hidden it."
+      />
+    );
+  }
+
+  return (
+    <>
+      {path.length > 0 ? <Trail shopId={shopId} path={path} /> : null}
+      {items.status === "loading" ? (
+        <LoadingCards />
+      ) : items.status === "error" ? (
+        <LoadFailed
+          title="We could not load these items"
+          retry={items.reload}
+        />
+      ) : items.data.length === 0 ? (
+        <EmptyState
+          icon={Package}
+          title="Nothing here yet"
+          subtitle="The shop has not added items here."
+        />
+      ) : (
+        <ul className="flex flex-col p-4">
+          {items.data.map((item) => (
+            <li key={item.id} className="border-b border-line last:border-0">
+              {item.product_details ? (
+                <ProductRow item={item} />
+              ) : (
+                <CategoryRow item={item} shopId={shopId} />
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}
+
+function Trail({ shopId, path }: { shopId: string; path: Category[] }) {
+  return (
+    <nav aria-label="Where you are" className="px-4 pt-1">
+      <ol className="flex flex-wrap items-center text-body-md">
+        <li>
+          <Link
+            href={`/shops/${shopId}`}
+            className="flex min-h-11 items-center text-fg-secondary"
+          >
+            All items
+          </Link>
+        </li>
+        {path.map((category, index) => (
+          <li key={category.id} className="flex items-center">
+            <ChevronRight
+              aria-hidden
+              className="mx-1 size-4 text-fg-secondary"
+            />
+            {index === path.length - 1 ? (
+              <span aria-current="page" className="font-semibold">
+                {category.name}
+              </span>
+            ) : (
+              <Link
+                href={`/shops/${shopId}?in=${category.id}`}
+                className="flex min-h-11 items-center text-fg-secondary"
+              >
+                {category.name}
+              </Link>
+            )}
+          </li>
+        ))}
+      </ol>
+    </nav>
+  );
+}
+
+type ResultsProps = { shopId: string; text: string; categories: Category[] };
+
+function Results({ shopId, text, categories }: ResultsProps) {
+  const found = useLoad(text ? `${shopId} ${text}` : null, () =>
+    searchProducts(shopId, text),
+  );
+
+  if (found.status === "loading") return <LoadingCards />;
+  if (found.status === "error") {
+    return <LoadFailed title="We could not search" retry={found.reload} />;
+  }
+  if (found.data.length === 0) {
+    return (
+      <EmptyState
+        icon={SearchX}
+        title="No items found"
+        subtitle={`Nothing in this shop matches “${text}”.`}
+      />
+    );
+  }
+
+  return (
+    <ul aria-label="Items found" className="flex flex-col p-4">
+      {found.data.map((item) => (
+        <li key={item.id} className="border-b border-line last:border-0">
+          <ProductRow
+            item={item}
+            where={pathTo(categories, item.parent_id)
+              ?.map((category) => category.name)
+              .join(" › ")}
+          />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function CategoryRow({ item, shopId }: { item: ShopItem; shopId: string }) {
+  return (
+    <Link
+      href={`/shops/${shopId}?in=${item.id}`}
+      className="flex min-h-22 items-center gap-3 rounded-md py-2 outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
+    >
+      <Photo item={item} />
+      <span className="min-w-0 flex-1 text-heading-sm">{item.name}</span>
+      <ChevronRight aria-hidden className="size-6 shrink-0" />
+    </Link>
+  );
+}
+
+function ProductRow({ item, where }: { item: ShopItem; where?: string }) {
+  const product = item.product_details;
+  if (!product) return null;
+  const out = isOutOfStock(product);
+
+  return (
+    <div className="flex min-h-22 items-center gap-3 py-2">
+      <div
+        className={cn(
+          "flex min-w-0 flex-1 items-center gap-3",
+          out && "opacity-50",
+        )}
+      >
+        <Photo item={item} />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <span className="line-clamp-2 text-heading-sm">{item.name}</span>
+          {where ? (
+            <span className="truncate text-body-sm text-fg-secondary">
+              {where}
+            </span>
+          ) : null}
+          <span className="text-heading-sm">{priceLine(product)}</span>
+        </div>
+      </div>
+      {out ? <Badge variant="outOfStock">Out of stock</Badge> : null}
+    </div>
+  );
+}
+
+function Photo({ item }: { item: ShopItem }) {
+  const [path] = item.image_urls;
+  if (path) {
+    return (
+      <Image
+        src={photoUrl(path)}
+        alt=""
+        width={72}
+        height={72}
+        unoptimized
+        className="size-18 shrink-0 rounded-md object-cover"
+      />
+    );
+  }
+  const Icon = item.product_details ? Package : LayoutGrid;
+  return (
+    <span className="flex size-18 shrink-0 items-center justify-center rounded-md bg-surface-2">
+      <Icon aria-hidden className="size-6" />
+    </span>
+  );
+}
+
+/** The text once typing pauses, so a search does not run for every letter. */
+function useSettled(text: string) {
+  const [settled, setSettled] = useState(text);
+  useEffect(() => {
+    const timer = setTimeout(() => setSettled(text), 300);
+    return () => clearTimeout(timer);
+  }, [text]);
+  return settled;
+}
