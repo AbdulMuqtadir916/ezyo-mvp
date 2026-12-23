@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { formatPaise, toPaise } from "./money";
+import { formatPaise, toPaise, toPriceText } from "./money";
 
 it.each([
   ["299", 29900],
@@ -35,4 +35,10 @@ it("shows paise as rupees", () => {
     "₹1,299.50",
     "₹1,00,000",
   ]);
+});
+
+it("fills a price field with what the seller could have typed", () => {
+  const texts = [4000, 129950, 5, null].map(toPriceText);
+  expect(texts).toEqual(["40", "1299.50", "0.05", ""]);
+  expect(texts.map(toPaise)).toEqual([4000, 129950, 5, null]);
 });

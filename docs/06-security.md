@@ -44,3 +44,5 @@ Enforced by the database for every request, whichever screen or tool it comes fr
 The `catalogue-images` bucket holds category and product photos at `<shop_id>/<file name>`. Anyone can view a photo. Only people with `catalogue.edit` can add or delete one, and only in their own shop's folder. JPEG, PNG or WebP, 2 MB at most.
 
 Items and sizes keep only that path, and the database refuses anything outside the folder of their own shop. A photo on another website could tell that site who opens the shop, and could change later. In the app, `photoUrl(path)` in `src/lib/shop/photos.ts` makes the web address.
+
+A copy of a product shares its photos with the original. After an edit or a delete, the app removes the files that no item and no size uses any more.

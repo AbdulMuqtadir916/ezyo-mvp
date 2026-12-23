@@ -1,11 +1,20 @@
 "use client";
 
-import { ChevronRight, Folder, FolderX, Package, Plus } from "lucide-react";
+import {
+  ArrowUpDown,
+  ChevronRight,
+  EllipsisVertical,
+  Folder,
+  FolderX,
+  Package,
+  Plus,
+} from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { EmptyState } from "@/components/empty-state";
+import { useToast } from "@/components/toast";
 import { TopBar } from "@/components/top-bar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -15,13 +24,18 @@ import {
   loadItems,
   pathTo,
   priceLine,
+  type Category,
   type Item,
 } from "@/lib/shop/catalogue";
+import { saveOrder } from "@/lib/shop/manage";
 import type { MyShop } from "@/lib/shop/my-shop";
 import { photoUrl } from "@/lib/shop/photos";
 import { useLoad } from "@/lib/use-load";
+import { cn } from "@/lib/utils";
 import { LoadFailed, LoadingRows, ShopGate } from "../shop-gate";
+import { ItemSheet } from "./item-sheet";
 import { addItemHref, levelHref } from "./links";
+import { ReorderLevel } from "./reorder-list";
 
 /** One level of the shop's catalogue. ?in=<category id> says which. */
 export function Products() {
@@ -33,47 +47,68 @@ export function Products() {
       backHref="/shop"
       needs={["catalogue.edit", "stock.edit"]}
     >
-      {(shop) => <Level shop={shop} parentId={parentId} />}
+      {(shop) => <Level key={parentId ?? ""} shop={shop} parentId={parentId} />}
     </ShopGate>
   );
 }
 
 function Level({ shop, parentId }: { shop: MyShop; parentId: string | null }) {
+  const showToast = useToast();
+  const [opened, setOpened] = useState<Item>();
+  const [sorting, setSorting] = useState<Item[]>();
   const level = useLoad(`${shop.id} ${parentId ?? ""}`, async () => {
     const [categories, items] = await Promise.all([
       loadCategories(shop.id),
       loadItems(shop.id, parentId),
     ]);
-    return { path: pathTo(categories, parentId), items };
+    return { categories, path: pathTo(categories, parentId), items };
   });
   const items = level.data?.items;
+  const canEdit = shop.can("catalogue.edit");
 
-  // After adding an item, the address ends in its id. Scroll to it once.
+  // After adding or editing an item, the address ends in its id. Scroll to it once.
   useEffect(() => {
     const { hash, pathname, search } = window.location;
-    const added = items?.find((item) => `#${item.id}` === hash);
-    if (!added) return;
-    document.getElementById(added.id)?.scrollIntoView({ block: "center" });
+    const saved = items?.find((item) => `#${item.id}` === hash);
+    if (!saved) return;
+    document.getElementById(saved.id)?.scrollIntoView({ block: "center" });
     window.history.replaceState(null, "", pathname + search);
   }, [items]);
 
-  const parent = level.data?.path?.at(-1);
-  const addItem = (
-    <Button asChild size="md">
-      <Link href={addItemHref(parentId)}>
-        <Plus aria-hidden />
-        Add item
-      </Link>
-    </Button>
-  );
+  const path = level.data?.path;
+  const parent = path?.at(-1);
+  const title = parent?.name ?? "Products";
+
+  // It ends when the list is loaded again, so the old order does not flash by.
+  if (sorting && sorting === items) {
+    return (
+      <ReorderLevel
+        title={title}
+        items={items}
+        onSave={async (order) => {
+          await saveOrder(shop.id, parentId, order);
+          showToast("Order saved");
+          level.reload();
+        }}
+        onCancel={() => setSorting(undefined)}
+      />
+    );
+  }
 
   return (
     <>
       <TopBar
-        title={parent?.name ?? "Products"}
+        title={title}
         backHref={parent ? levelHref(parent.parent_id) : "/shop"}
         trailing={
-          level.data?.path && shop.can("catalogue.edit") ? addItem : null
+          path && canEdit ? (
+            <Button asChild size="md">
+              <Link href={addItemHref(parentId)}>
+                <Plus aria-hidden />
+                Add item
+              </Link>
+            </Button>
+          ) : null
         }
       />
       <main className="flex flex-1 flex-col">
@@ -95,35 +130,96 @@ function Level({ shop, parentId }: { shop: MyShop; parentId: string | null }) {
               </Button>
             }
           />
-        ) : level.data.items.length === 0 ? (
-          <EmptyState
-            icon={Package}
-            title="Nothing here yet"
-            subtitle={
-              shop.can("catalogue.edit")
-                ? "Add a category, such as Vegetables, or a product."
-                : "Products show up here once someone adds them."
-            }
-          />
         ) : (
-          <ul className="flex flex-col gap-3 p-4 pb-24">
-            {level.data.items.map((item) => (
-              <li key={item.id} id={item.id}>
-                <Row item={item} />
-              </li>
-            ))}
-          </ul>
+          <>
+            <div className="flex items-start justify-between gap-3 px-4">
+              <Breadcrumb path={level.data.path} />
+              {canEdit && level.data.items.length > 1 ? (
+                <Button
+                  variant="tertiary"
+                  size="md"
+                  className="-mr-4 ml-auto px-4"
+                  onClick={() => setSorting(level.data.items)}
+                >
+                  <ArrowUpDown aria-hidden />
+                  Reorder
+                </Button>
+              ) : null}
+            </div>
+            {level.data.items.length === 0 ? (
+              <EmptyState
+                icon={Package}
+                title="Nothing here yet"
+                subtitle={
+                  canEdit
+                    ? "Add a category, such as Vegetables, or a product."
+                    : "Products show up here once someone adds them."
+                }
+              />
+            ) : (
+              <ul className="flex flex-col gap-3 p-4 pb-24">
+                {level.data.items.map((item) => (
+                  <li key={item.id} id={item.id}>
+                    <Row
+                      item={item}
+                      // A category has no stock, so staff who only change stock just open it.
+                      onActions={
+                        canEdit || item.product_details
+                          ? () => setOpened(item)
+                          : undefined
+                      }
+                    />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
         )}
       </main>
+      {opened ? (
+        <ItemSheet
+          shop={shop}
+          item={opened}
+          holdsItems={
+            level.data?.categories.some(
+              (one) => one.id === opened.id && one.child_kind !== "empty",
+            ) ?? false
+          }
+          // Another item may be open by the time a slow change is done.
+          onClose={() => setOpened((now) => (now === opened ? undefined : now))}
+          onChanged={level.reload}
+        />
+      ) : null}
     </>
   );
 }
 
-function Row({ item }: { item: Item }) {
+/** The way back up, for a level inside a category. */
+function Breadcrumb({ path }: { path: Category[] }) {
+  if (path.length === 0) return null;
+  const above = [{ id: null, name: "Products" }, ...path.slice(0, -1)];
+
+  return (
+    <nav aria-label="Breadcrumb" className="min-w-0">
+      <ol className="flex flex-wrap items-center text-label-md">
+        {above.map(({ id, name }) => (
+          <li key={id} className="flex items-center text-fg-secondary">
+            <Link href={levelHref(id)} className="flex h-11 items-center">
+              {name}
+            </Link>
+            <ChevronRight aria-hidden className="mx-1 size-4 shrink-0" />
+          </li>
+        ))}
+        <li aria-current="page">{path.at(-1)?.name}</li>
+      </ol>
+    </nav>
+  );
+}
+
+function Row({ item, onActions }: { item: Item; onActions?: () => void }) {
   const product = item.product_details;
   const Icon = product ? Package : Folder;
-  const look =
-    "flex min-h-20 items-center gap-3 rounded-lg border border-line bg-surface-1 p-3";
+  const main = "flex min-w-0 flex-1 items-center gap-3 p-3 text-left";
   const content = (
     <>
       {item.image_urls[0] ? (
@@ -154,17 +250,40 @@ function Row({ item }: { item: Item }) {
           </span>
         ) : null}
       </span>
-      {product ? null : (
-        <ChevronRight aria-hidden className="size-5 shrink-0" />
-      )}
     </>
   );
 
-  return product ? (
-    <div className={look}>{content}</div>
-  ) : (
-    <Link href={levelHref(item.id)} className={look}>
-      {content}
-    </Link>
+  return (
+    <div className="flex min-h-20 items-center rounded-lg border border-line bg-surface-1">
+      {product ? (
+        <button
+          type="button"
+          aria-haspopup="dialog"
+          onClick={onActions}
+          className={cn(main, "pr-4")}
+        >
+          {content}
+          <EllipsisVertical aria-hidden className="size-5 shrink-0" />
+        </button>
+      ) : (
+        <>
+          <Link href={levelHref(item.id)} className={main}>
+            {content}
+            <ChevronRight aria-hidden className="size-5 shrink-0" />
+          </Link>
+          {onActions ? (
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              aria-label={`Change ${item.name}`}
+              onClick={onActions}
+              className="flex size-12 shrink-0 items-center justify-center"
+            >
+              <EllipsisVertical aria-hidden className="size-5" />
+            </button>
+          ) : null}
+        </>
+      )}
+    </div>
   );
 }

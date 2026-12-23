@@ -1,4 +1,6 @@
+import * as Sentry from "@sentry/nextjs";
 import { getSupabase } from "@/lib/supabase/client";
+import { describeError } from "@/lib/supabase/describe-error";
 
 const LONGEST_SIDE = 1000;
 
@@ -9,7 +11,7 @@ export function photoUrl(path: string): string {
   return bucket().getPublicUrl(path).data.publicUrl;
 }
 
-export type Photo = {
+type PickedPhoto = {
   id: string;
   /** For showing it on this phone. */
   preview: string;
@@ -17,8 +19,17 @@ export type Photo = {
   small: Promise<Blob>;
 };
 
+type SavedPhoto = { id: string; preview: string; path: string };
+
+/** A photo in a form: just picked on this phone, or saved with an item earlier. */
+export type Photo = PickedPhoto | SavedPhoto;
+
+export function savedPhoto(path: string): SavedPhoto {
+  return { id: path, preview: photoUrl(path), path };
+}
+
 /** Starts making the photo smaller, without keeping anyone waiting. */
-export function toPhoto(file: File): Photo {
+export function toPhoto(file: File): PickedPhoto {
   return {
     id: crypto.randomUUID(),
     preview: URL.createObjectURL(file),
@@ -50,11 +61,12 @@ async function makeSmaller(file: File): Promise<Blob> {
 // Trying again after a failed save does not upload the same photo twice.
 const uploaded = new WeakMap<Photo, string>();
 
-/** Uploads a photo and returns its path, which the item keeps. */
+/** Uploads a photo, unless it is saved already, and returns its path for the item. */
 export async function uploadPhoto(
   shopId: string,
   photo: Photo,
 ): Promise<string> {
+  if ("path" in photo) return photo.path;
   const known = uploaded.get(photo);
   if (known) return known;
 
@@ -70,4 +82,37 @@ export async function uploadPhoto(
 
   uploaded.set(photo, path);
   return path;
+}
+
+/**
+ * Deletes the files that no item uses any more, after an item changed or was deleted. A
+ * copy of a product shares its photos. Nobody has to wait for this: when it fails, a file
+ * stays behind and that is all.
+ */
+export async function deleteUnusedPhotos(paths: string[]): Promise<void> {
+  if (paths.length === 0) return;
+  try {
+    const [items, sizes] = await Promise.all([
+      getSupabase()
+        .from("catalog_node")
+        .select("image_urls")
+        .overlaps("image_urls", paths)
+        .throwOnError(),
+      getSupabase()
+        .from("size_variant")
+        .select("image_url")
+        .in("image_url", paths)
+        .throwOnError(),
+    ]);
+    const used = [
+      ...items.data.flatMap((item) => item.image_urls as string[]),
+      ...sizes.data.map((size) => size.image_url as string),
+    ];
+    const unused = paths.filter((path) => !used.includes(path));
+    if (unused.length === 0) return;
+    const { error } = await bucket().remove(unused);
+    if (error) throw error;
+  } catch (error) {
+    if (describeError(error).unexpected) Sentry.captureException(error);
+  }
 }
