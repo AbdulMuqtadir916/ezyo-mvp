@@ -17,7 +17,7 @@ Source: studio step 7, the [developer spec](source/developer-spec-catalogue-orde
 | GET | `nodes/:id/move-targets` | Valid targets only | catalogue.edit | n/a |
 | DELETE | `nodes/:id` | Refused if category has children (R7) | catalogue.edit | Yes |
 | POST | `nodes/reorder` | Save sort_order in a level | catalogue.edit | Yes |
-| GET/POST | `size_template` | List (category-linked first) and add custom. The app reads and writes the table directly | catalogue.edit | Yes (client id) |
+| GET/POST | `size_template` | List (category-linked first) and add custom. The app reads and writes the table directly | Ezyo's lists: any. The shop's own: catalogue.edit | Yes (client id) |
 | POST | `orders` | Checkout: hours, radius, minimum, steps, snapshots | Customer | Yes (idempotency key) |
 | POST | `orders/:id/accept` | Accept, optional actual weights (±10%) | orders.accept | Yes |
 | POST | `orders/:id/reject` | Reject with reason | orders.accept | Yes |

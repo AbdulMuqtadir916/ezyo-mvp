@@ -270,7 +270,12 @@ export function ItemForm({
           lists={[...lists.main, ...lists.more]}
           onSaved={(list) => {
             setCustomLists((old) => [...old, list]);
-            change({ sizeListId: list.id, ticked: list.values });
+            // While this was saving, the seller may have closed the sheet and picked another.
+            change(({ sizeListId }) =>
+              sizeListId === draft.sizeListId
+                ? { sizeListId: list.id, ticked: list.values }
+                : {},
+            );
             setAddingSizes(false);
           }}
           onClose={() => setAddingSizes(false)}
