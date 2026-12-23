@@ -1,20 +1,32 @@
 "use client";
 
 import { MapPin, ShoppingCart, Store } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import { useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import {
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
+import { useAuth } from "@/components/auth-provider";
 import { EmptyState } from "@/components/empty-state";
+import { PriceSummary } from "@/components/price-summary";
 import { LoadFailed, LoadingCards } from "@/components/signed-in";
+import { useToast } from "@/components/toast";
 import { TopBar } from "@/components/top-bar";
 import { Button } from "@/components/ui/button";
 import { Chip, ChipGroup } from "@/components/ui/chip";
+import { Input } from "@/components/ui/input";
 import { Stepper } from "@/components/ui/stepper";
+import { UpiDetails } from "@/components/upi-details";
 import { WithAddress } from "@/components/with-address";
 import type { Address } from "@/lib/customer/addresses";
 import { isId } from "@/lib/customer/browse";
 import { MOST_OF_ONE, useCart, type CartLine } from "@/lib/customer/cart";
+import { findLostOrder, placeOrder } from "@/lib/customer/place-order";
+import { saveName } from "@/lib/customer/profile";
 import {
   loadQuote,
   PROBLEMS,
@@ -25,7 +37,7 @@ import {
 } from "@/lib/customer/quote";
 import { lastStep, stepOf, weightAt } from "@/lib/customer/weight";
 import { formatPaise } from "@/lib/money";
-import { photoUrl } from "@/lib/shop/photos";
+import { useChange } from "@/lib/use-change";
 import { useLoad } from "@/lib/use-load";
 import { cn } from "@/lib/utils";
 
@@ -61,7 +73,16 @@ export function CartPage() {
 type SetLine = (line: CartLine) => void;
 
 function Cart({ shopId, address }: { shopId: string; address: Address }) {
-  const { lines, setLine } = useCart(shopId);
+  const router = useRouter();
+  const toast = useToast();
+  const { profile, setName } = useAuth();
+  const { lines, setLine, clear } = useCart(shopId);
+  const [wanted, setWanted] = useState<PaymentMethod>();
+  const [name, setNameText] = useState("");
+  const [nameError, setNameError] = useState<string>();
+  const nameField = useRef<HTMLInputElement>(null);
+  const { running, failure, run } = useChange();
+  const [isLeaving, startLeaving] = useTransition();
   const isEmpty = lines.length === 0;
   const quote = useLoad(
     isEmpty ? null : `${shopId} ${address.id} ${JSON.stringify(lines)}`,
@@ -72,6 +93,40 @@ function Cart({ shopId, address }: { shopId: string; address: Address }) {
   if (quote.data && quote.data !== last) setLast(quote.data);
   const shown = quote.data ?? last;
 
+  function showOrder({
+    id,
+    changesLost,
+  }: {
+    id: string;
+    changesLost: boolean;
+  }) {
+    startLeaving(() => router.replace(`/orders/${id}`));
+    clear();
+    if (changesLost) {
+      toast(
+        "Your first try did arrive. Changes after it are not in the order.",
+      );
+    }
+  }
+
+  // The app can be closed before the answer to an order arrives.
+  const lookForLostOrder = useEffectEvent(async (isWanted: () => boolean) => {
+    try {
+      const found = await findLostOrder(shopId, lines);
+      if (found && isWanted()) showOrder(found);
+    } catch {
+      // Ordering again uses the same key, so it finds the order too.
+    }
+  });
+  useEffect(() => {
+    let wanted = true;
+    void lookForLostOrder(() => wanted);
+    return () => {
+      wanted = false;
+    };
+  }, []);
+
+  if (isLeaving) return <LoadingCards />;
   if (isEmpty) {
     return (
       <EmptyState
@@ -95,6 +150,36 @@ function Cart({ shopId, address }: { shopId: string; address: Address }) {
 
   const isUpdating = quote.status === "loading";
   const blocked = whyBlocked(shown, address.label);
+  const accepted = shown.accepted_payment_methods;
+  // The shop can stop taking a method while this is open.
+  const method = wanted && accepted.includes(wanted) ? wanted : accepted[0];
+
+  async function order(total: number) {
+    const newName = name.trim();
+    if (!profile?.name && !newName) {
+      setNameError("Enter your name, so the shop knows who ordered.");
+      nameField.current?.focus();
+      return;
+    }
+    const isPlaced = await run("order", async () => {
+      if (profile && !profile.name) {
+        await saveName(profile.id, newName);
+        setName(newName);
+      }
+      showOrder(
+        await placeOrder({
+          shopId,
+          addressId: address.id,
+          lines,
+          method,
+          total,
+        }),
+      );
+    });
+    // Show what the shop changed in the meantime.
+    if (!isPlaced) quote.reload();
+  }
+
   return (
     <div className="flex flex-col gap-6 p-4">
       <DeliverTo address={address} />
@@ -116,13 +201,44 @@ function Cart({ shopId, address }: { shopId: string; address: Address }) {
         </ul>
       </section>
       <Totals quote={shown} isUpdating={isUpdating} />
-      <Payment quote={shown} />
-      <p
-        role="status"
-        className="rounded-md border border-line bg-surface-1 p-3 text-body-md"
-      >
-        {blocked ?? "You cannot place an order in the app yet."}
-      </p>
+      <Payment quote={shown} method={method} onMethod={setWanted} />
+      {profile?.name ? null : (
+        <Input
+          ref={nameField}
+          label="Your name, for the shop"
+          autoComplete="name"
+          maxLength={60}
+          value={name}
+          error={nameError}
+          onChange={(event) => {
+            setNameText(event.target.value);
+            setNameError(undefined);
+          }}
+        />
+      )}
+      <div className="flex flex-col gap-3">
+        {blocked ? (
+          <p
+            role="status"
+            className="rounded-md border border-line bg-surface-1 p-3 text-body-md"
+          >
+            {blocked}
+          </p>
+        ) : null}
+        {failure ? (
+          <p role="alert" className="text-body-md text-error">
+            {failure}
+          </p>
+        ) : null}
+        <Button
+          size="xl"
+          loading={running !== undefined}
+          disabled={blocked !== null || isUpdating}
+          onClick={() => void order(shown.grand_total)}
+        >
+          Place order · {formatPaise(shown.grand_total)}
+        </Button>
+      </div>
     </div>
   );
 }
@@ -237,20 +353,12 @@ function Totals({ quote, isUpdating }: { quote: Quote; isUpdating: boolean }) {
       aria-busy={isUpdating}
       className={cn("flex flex-col gap-2", isUpdating && "opacity-50")}
     >
-      <dl className="grid grid-cols-[1fr_auto] gap-y-2 text-body-md">
-        <dt>Items</dt>
-        <dd className="text-right">{formatPaise(quote.items_total)}</dd>
-        <dt>Delivery</dt>
-        <dd className="text-right">
-          {delivery_fee === 0 ? "Free" : formatPaise(delivery_fee)}
-        </dd>
-        <dt className="border-t border-line pt-2 text-heading-sm">
-          {isWeighed ? "Estimated total" : "Total"}
-        </dt>
-        <dd className="border-t border-line pt-2 text-right text-heading-sm">
-          {formatPaise(quote.grand_total)}
-        </dd>
-      </dl>
+      <PriceSummary
+        items={quote.items_total}
+        delivery={delivery_fee}
+        total={quote.grand_total}
+        isEstimate={isWeighed}
+      />
       {delivery_fee > 0 && free_delivery_above !== null ? (
         <p className="text-body-sm text-fg-secondary">
           Delivery is free from {formatPaise(free_delivery_above)}.
@@ -268,48 +376,34 @@ function Totals({ quote, isUpdating }: { quote: Quote; isUpdating: boolean }) {
 
 const METHODS = { cash: "Cash", upi: "UPI" };
 
-function Payment({ quote }: { quote: Quote }) {
-  const accepted = quote.accepted_payment_methods;
-  const [wanted, setWanted] = useState<PaymentMethod>();
-  // The shop can stop taking a method while this is open.
-  const method = wanted && accepted.includes(wanted) ? wanted : accepted[0];
+type PaymentProps = {
+  quote: Quote;
+  method: PaymentMethod;
+  onMethod: (method: PaymentMethod) => void;
+};
 
+function Payment({ quote, method, onMethod }: PaymentProps) {
   return (
     <section aria-label="Payment" className="flex flex-col gap-3">
       <ChipGroup label="Pay the shop when your order arrives">
-        {accepted.map((one) => (
+        {quote.accepted_payment_methods.map((one) => (
           <Chip
             key={one}
             type="radio"
             name="payment"
             checked={one === method}
-            onChange={() => setWanted(one)}
+            onChange={() => onMethod(one)}
           >
             {METHODS[one]}
           </Chip>
         ))}
       </ChipGroup>
       {method === "upi" ? (
-        <div className="flex items-center gap-4 rounded-lg border border-line bg-surface-1 p-4">
-          {quote.upi_qr_url ? (
-            <Image
-              src={photoUrl(quote.upi_qr_url)}
-              alt={`UPI QR code of ${quote.shop_name}`}
-              width={120}
-              height={120}
-              unoptimized
-              className="size-30 shrink-0 rounded-md"
-            />
-          ) : null}
-          {quote.upi_id ? (
-            <p className="min-w-0 text-body-md">
-              UPI ID of the shop
-              <span className="block text-heading-sm break-all select-all">
-                {quote.upi_id}
-              </span>
-            </p>
-          ) : null}
-        </div>
+        <UpiDetails
+          shopName={quote.shop_name}
+          upiId={quote.upi_id}
+          qrPath={quote.upi_qr_url}
+        />
       ) : null}
     </section>
   );

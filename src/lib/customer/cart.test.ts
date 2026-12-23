@@ -1,8 +1,18 @@
 import { expect, it } from "vitest";
 import { parseCart, withLine, type CartLine } from "./cart";
 
-const medium: CartLine = { productId: "shirt", sizeId: "m", amount: 1 };
-const large: CartLine = { productId: "shirt", sizeId: "l", amount: 2 };
+const medium: CartLine = {
+  productId: "shirt",
+  sizeId: "m",
+  mode: "size",
+  amount: 1,
+};
+const large: CartLine = {
+  productId: "shirt",
+  sizeId: "l",
+  mode: "size",
+  amount: 2,
+};
 
 it("keeps the sizes of one product apart", () => {
   expect(withLine([medium], large)).toEqual([medium, large]);
@@ -20,6 +30,13 @@ it("reads back what was saved, and nothing else", () => {
   expect(parseCart("{oops")).toEqual([]);
   expect(parseCart('{"a":1}')).toEqual([]);
   expect(
-    parseCart(JSON.stringify([null, { ...medium, amount: -1 }, large])),
+    parseCart(
+      JSON.stringify([
+        null,
+        { ...medium, amount: -1 },
+        { ...medium, mode: undefined },
+        large,
+      ]),
+    ),
   ).toEqual([large]);
 });

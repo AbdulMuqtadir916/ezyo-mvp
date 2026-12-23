@@ -1,4 +1,6 @@
 import { useMemo, useSyncExternalStore } from "react";
+import { readPhone, writePhone } from "@/lib/phone-storage";
+import type { ProductDetails } from "@/lib/shop/catalogue";
 
 /**
  * What the customer picked. There is no price in it: prices come from the database, and
@@ -8,6 +10,8 @@ export type CartLine = {
   productId: string;
   /** Null when the product does not come in sizes. */
   sizeId: string | null;
+  /** How it was sold when it was picked: 3 pieces must not turn into 3 kg. */
+  mode: ProductDetails["variant_mode"];
   /** How many, or the weight in the unit of the product. */
   amount: number;
 };
@@ -16,8 +20,6 @@ export const MOST_OF_ONE = 99;
 
 const storageKey = (shopId: string) => `ezyo.cart.${shopId}`;
 const listeners = new Set<() => void>();
-// Only used when storage is blocked.
-const memory = new Map<string, string>();
 
 /** The cart of one shop. It stays on this phone until the order is placed. */
 export function useCart(shopId: string) {
@@ -32,6 +34,7 @@ export function useCart(shopId: string) {
     /** Replaces the line of this product and size. An amount of 0 takes it out. */
     setLine: (line: CartLine) =>
       write(shopId, withLine(parseCart(read(shopId)), line)),
+    clear: () => write(shopId, []),
   };
 }
 
@@ -60,26 +63,16 @@ function isLine(value: unknown): value is CartLine {
   return (
     typeof line.productId === "string" &&
     (line.sizeId === null || typeof line.sizeId === "string") &&
+    ["none", "size", "weight"].includes(line.mode as string) &&
     typeof line.amount === "number" &&
     line.amount > 0
   );
 }
 
-function read(shopId: string): string {
-  try {
-    return localStorage.getItem(storageKey(shopId)) ?? "";
-  } catch {
-    return memory.get(shopId) ?? "";
-  }
-}
+const read = (shopId: string) => readPhone(storageKey(shopId)) ?? "";
 
 function write(shopId: string, lines: CartLine[]) {
-  const text = JSON.stringify(lines);
-  try {
-    localStorage.setItem(storageKey(shopId), text);
-  } catch {
-    memory.set(shopId, text);
-  }
+  writePhone(storageKey(shopId), JSON.stringify(lines));
   listeners.forEach((listener) => listener());
 }
 
