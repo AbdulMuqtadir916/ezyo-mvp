@@ -1,0 +1,146 @@
+import { formatPaise } from "@/lib/money";
+import type { MyShop } from "@/lib/shop/my-shop";
+import { getSupabase } from "@/lib/supabase/client";
+
+export type Category = {
+  id: string;
+  parent_id: string | null;
+  name: string;
+  depth: number;
+  child_kind: "empty" | "categories" | "products";
+};
+
+export type ProductDetails = {
+  unit: string;
+  variant_mode: "none" | "size" | "weight";
+  selling_price: number | null;
+  in_stock: boolean;
+  size_variant: { selling_price: number; in_stock: boolean }[];
+  weight_config: { price_per_unit: number } | null;
+};
+
+export type Item = {
+  id: string;
+  name: string;
+  image_urls: string[];
+  is_hidden: boolean;
+  /** Null for a category. */
+  product_details: ProductDetails | null;
+};
+
+export type SizeList = {
+  id: string;
+  name: string;
+  values: string[];
+  owner_shop_id: string | null;
+  linked_shop_category_ids: string[];
+};
+
+/** All categories of the shop: a few dozen, and enough to work out any path. */
+export async function loadCategories(shopId: string): Promise<Category[]> {
+  const { data } = await getSupabase()
+    .from("catalog_node")
+    .select("id, parent_id, name, depth, child_kind")
+    .eq("shop_id", shopId)
+    .eq("node_type", "category")
+    .throwOnError();
+  return data as unknown as Category[];
+}
+
+/** The items of one level in the seller's order. No parent means the top level. */
+export async function loadItems(
+  shopId: string,
+  parentId: string | null,
+): Promise<Item[]> {
+  const items = getSupabase()
+    .from("catalog_node")
+    .select(
+      `id, name, image_urls, is_hidden, product_details(
+        unit, variant_mode, selling_price, in_stock,
+        size_variant(selling_price, in_stock), weight_config(price_per_unit)
+      )`,
+    )
+    .eq("shop_id", shopId)
+    .order("sort_order");
+  const { data } = await (
+    parentId ? items.eq("parent_id", parentId) : items.is("parent_id", null)
+  ).throwOnError();
+  return data as unknown as Item[];
+}
+
+/** The size lists this shop can use: first its own and those for its kind of shop, then the rest. */
+export async function loadSizeLists(shop: MyShop) {
+  const { data } = await getSupabase()
+    .from("size_template")
+    .select("id, name, values, owner_shop_id, linked_shop_category_ids")
+    .or(`owner_shop_id.is.null,owner_shop_id.eq.${shop.id}`)
+    .order("name")
+    .throwOnError();
+  const lists = data as SizeList[];
+  const fits = (list: SizeList) =>
+    list.owner_shop_id === shop.id ||
+    list.linked_shop_category_ids.includes(shop.shop_category_id);
+  return {
+    main: lists.filter(fits),
+    more: lists.filter((list) => !fits(list)),
+  };
+}
+
+/** The categories from the top down to this one: none for the top level, null when it is gone. */
+export function pathTo(
+  categories: Category[],
+  id: string | null,
+): Category[] | null {
+  const path: Category[] = [];
+  for (let next = id; next; next = path[0].parent_id) {
+    const category = categories.find((one) => one.id === next);
+    if (!category) return null;
+    path.unshift(category);
+  }
+  return path;
+}
+
+/**
+ * Why a new category or product may not go in here (R2 and R3), so the form can say it
+ * beforehand. The database checks it again and uses the same words.
+ */
+export function whyNotHere(parent?: Category): {
+  category?: string;
+  product?: string;
+} {
+  if (parent?.child_kind === "categories") {
+    return {
+      product:
+        "This category holds sub-categories. Add the product inside one of them.",
+    };
+  }
+  if (parent?.child_kind === "products") {
+    return {
+      category:
+        "This category holds products. Add a new sub-category elsewhere or move the products first.",
+    };
+  }
+  return parent?.depth === 5 ? { category: "Maximum depth reached." } : {};
+}
+
+/** The price in one line: "₹40 / piece", "3 sizes, from ₹90". */
+export function priceLine(product: ProductDetails): string {
+  if (product.variant_mode === "size") {
+    const prices = product.size_variant.map((size) => size.selling_price);
+    const lowest = Math.min(...prices);
+    const from = prices.some((price) => price !== lowest) ? "from " : "";
+    return `${prices.length} ${prices.length === 1 ? "size" : "sizes"}, ${from}${formatPaise(lowest)}`;
+  }
+  const price =
+    product.weight_config?.price_per_unit ?? product.selling_price ?? 0;
+  return `${formatPaise(price)} / ${product.unit}`;
+}
+
+/** Out of stock as a whole, or in every size. */
+export function isOutOfStock(product: ProductDetails): boolean {
+  return (
+    !product.in_stock ||
+    (product.variant_mode === "size" &&
+      product.size_variant.every((size) => !size.in_stock))
+  );
+}
