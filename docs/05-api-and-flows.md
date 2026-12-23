@@ -8,8 +8,8 @@ Source: studio step 7, the [developer spec](source/developer-spec-catalogue-orde
 |---|---|---|---|---|
 | POST | `auth/session` | Add the `role: authenticated` claim to a new Firebase user, so Supabase accepts their token. The browser then calls `ensure_profile(shop_code)` | Firebase token | Yes |
 | POST | `nearby_shops(lat, lng)` | Shops that deliver to this place, with a paid subscription and something to buy. Open ones first, closed ones marked. Database function | Customer | n/a |
-| GET | `shops/:id/tree?parent` | Children of a node (hidden excluded for customers) | Any | n/a |
-| GET | `shops/:id/search?q` | Product search | Any | n/a |
+| GET | `catalog_node?parent_id` | Children of a node. Customer pages filter on `is_visible`, see [Reading the tree](#catalogue-functions) | Any | n/a |
+| GET | `catalog_node?name` | Product search: products of the shop with every word in the name, at any depth. Also filtered on `is_visible` | Any | n/a |
 | GET | `shops/:id/recent` | Recently ordered | Customer | n/a |
 | POST | `nodes` | Add category or product (R1 to R4) | catalogue.edit | No (client key) |
 | PATCH | `nodes/:id` | Edit, hide, stock, convert (R5, R6, R8) | catalogue.edit / stock.edit | Yes |

@@ -79,7 +79,10 @@ function Shops({ address }: { address: Address }) {
 
 function ShopCard({ shop }: { shop: NearbyShop }) {
   return (
-    <div className="flex min-h-20 items-center gap-3 rounded-lg border border-line bg-surface-1 p-3">
+    <Link
+      href={`/shops/${shop.id}`}
+      className="flex min-h-20 items-center gap-3 rounded-lg border border-line bg-surface-1 p-3 outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
+    >
       <span className="flex size-14 shrink-0 items-center justify-center rounded-md bg-surface-2">
         <Store aria-hidden className="size-6" />
       </span>
@@ -92,6 +95,6 @@ function ShopCard({ shop }: { shop: NearbyShop }) {
       <Badge variant={shop.is_open ? "open" : "closed"}>
         {shop.is_open ? "Open" : "Closed"}
       </Badge>
-    </div>
+    </Link>
   );
 }
