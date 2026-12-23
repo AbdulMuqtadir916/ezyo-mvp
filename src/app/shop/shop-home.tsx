@@ -1,9 +1,11 @@
 "use client";
 
 import { ClipboardList, Lock } from "lucide-react";
+import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
 import { ShoppingSwitch } from "@/components/shopping-switch";
 import { TopBar } from "@/components/top-bar";
+import { Button } from "@/components/ui/button";
 import type { ShopPermission } from "@/lib/shop/my-shop";
 import { ShopGate } from "./shop-gate";
 
@@ -21,7 +23,16 @@ export function ShopHome() {
     <ShopGate title="My shop" backHref="/" needs={anyJob}>
       {(shop) => (
         <>
-          <TopBar title={shop.name} />
+          <TopBar
+            title={shop.name}
+            trailing={
+              shop.can("catalogue.edit") || shop.can("stock.edit") ? (
+                <Button asChild variant="secondary" size="md">
+                  <Link href="/shop/products">Products</Link>
+                </Button>
+              ) : null
+            }
+          />
           <ShoppingSwitch current="/shop" />
           <main className="flex flex-1 flex-col">
             {shop.can("orders.view") ? (
