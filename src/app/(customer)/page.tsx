@@ -1,8 +1,7 @@
-import { Store } from "lucide-react";
-import { EmptyState } from "@/components/empty-state";
 import { Logo } from "@/components/logo";
 import { ShoppingSwitch } from "@/components/shopping-switch";
 import { TopBar } from "@/components/top-bar";
+import { Home } from "./home";
 
 export default function HomePage() {
   return (
@@ -10,11 +9,7 @@ export default function HomePage() {
       <TopBar title={<Logo />} />
       <ShoppingSwitch current="/" />
       <main className="flex flex-1 flex-col">
-        <EmptyState
-          icon={Store}
-          title="Shops are coming soon"
-          subtitle="Shops near you will show up here."
-        />
+        <Home />
       </main>
     </>
   );
