@@ -16,6 +16,7 @@ import {
   formatDay,
   loadOrders,
   orderNumber,
+  PAYMENT_TEXT,
   STATUS_TEXT,
   timeLeft,
   whyEnded,
@@ -184,7 +185,7 @@ function Row({ order, now }: { order: Order; now: number }) {
         <span className="text-body-md">
           {count} {count === 1 ? "item" : "items"} ·{" "}
           {formatPaise(order.grand_total)} ·{" "}
-          {order.payment_method === "upi" ? "UPI" : "Cash"}
+          {PAYMENT_TEXT[order.payment_method_recorded ?? order.payment_method]}
         </span>
         <span
           className={cn(

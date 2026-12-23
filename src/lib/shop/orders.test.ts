@@ -1,9 +1,11 @@
 import { expect, it } from "vitest";
 import {
+  amountOf,
   timeLeft,
   toWeight,
   weightRange,
   whyEnded,
+  withoutItems,
   withUnit,
   withWeights,
   type Order,
@@ -38,6 +40,7 @@ const order: Order = {
   delivery_fee: 2000,
   grand_total: 45000,
   payment_method: "cash",
+  payment_method_recorded: null,
   reject_reason: null,
   cancel_reason: null,
   cancelled_by: null,
@@ -98,12 +101,16 @@ it("works out the total with new weights and the same delivery fee", () => {
   expect(weighed.grand_total).toBe(45300);
 });
 
-it("leaves removed items out of the total", () => {
-  const changed = {
-    ...order,
-    order_item: [{ ...eggs, removed_by_seller: true }, tomatoes],
-  };
-  expect(withWeights(changed, {}).grand_total).toBe(5000);
+it("leaves removed items out of the total, with the same delivery fee", () => {
+  const changed = withoutItems(order, ["eggs"]);
+  expect(changed.order_item).toEqual([
+    { ...eggs, removed_by_seller: true },
+    tomatoes,
+  ]);
+  expect(changed.items_total).toBe(3000);
+  expect(changed.grand_total).toBe(5000);
+  expect(withWeights(changed, { tomatoes: 0.8 }).grand_total).toBe(5200);
+  expect(withoutItems(order, []).grand_total).toBe(45000);
 });
 
 it("says why an order ended", () => {
@@ -119,6 +126,12 @@ it("says why an order ended", () => {
   expect(whyEnded({ ...order, cancelled_by: "customer" })).toBe(
     "By the customer",
   );
+});
+
+it("says how much of an item is in the order", () => {
+  expect(amountOf(eggs)).toBe("× 2");
+  expect(amountOf(tomatoes)).toBe("0.75 kg");
+  expect(amountOf({ ...tomatoes, actual_weight: 0.8 })).toBe("0.8 kg");
 });
 
 it("leaves the unit out when the product is gone", () => {

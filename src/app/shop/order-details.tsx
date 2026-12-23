@@ -9,12 +9,15 @@ import { Button } from "@/components/ui/button";
 import { formatPaise } from "@/lib/money";
 import type { MyShop } from "@/lib/shop/my-shop";
 import {
-  acceptOrder,
+  amountOf,
+  cancelOrder,
   directionsHref,
   FINISHED,
   formatDay,
+  markDelivered,
   orderNumber,
   rejectOrder,
+  removeItems,
   saveWeights,
   STATUS_TEXT,
   timeLeft,
@@ -25,19 +28,17 @@ import {
   type OrderLine,
   type Weights,
 } from "@/lib/shop/orders";
-import { useChange } from "@/lib/use-change";
 import { useNow } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
-import { ReasonSheet, WeightSheet } from "./order-sheets";
+import { NextSteps } from "./next-steps";
+import {
+  PaymentSheet,
+  ReasonSheet,
+  RemoveSheet,
+  WeightSheet,
+} from "./order-sheets";
 
-const REJECT_REASONS = [
-  "Out of stock",
-  "Shop closed",
-  "Too busy",
-  "Can't deliver to area",
-];
-
-const DOUBLE_TAP_MS = 500;
+const PAYS = { cash: "in cash", upi: "with UPI" };
 
 type OrderDetailsProps = {
   shop: MyShop;
@@ -55,9 +56,10 @@ export function OrderDetails({
   onChanged,
 }: OrderDetailsProps) {
   const showToast = useToast();
-  const { running, failure, run } = useChange();
   const now = useNow();
-  const [isRejecting, setRejecting] = useState(false);
+  const [question, setQuestion] = useState<
+    "reject" | "remove" | "payment" | "cancel"
+  >();
   const [weighingId, setWeighingId] = useState<string>();
   // Of a new order. They are saved when it is accepted.
   const [weights, setWeights] = useState<Weights>({});
@@ -69,20 +71,16 @@ export function OrderDetails({
     window.scrollTo(0, 0);
   }, []);
 
-  // A double tap in the list would else hit the button that shows up in the same place.
-  const shownAt = useRef(0);
-  useLayoutEffect(() => {
-    shownAt.current = Date.now();
-  }, [saved.status]);
-
-  const isNew = saved.status === "new";
+  const { status } = saved;
+  const isNew = status === "new";
+  const isPacking = status === "accepted" || status === "preparing";
   const order = isNew ? withWeights(saved, weights) : saved;
   const { customer, delivery_address_snapshot: address } = order;
   const left = timeLeft(order, now);
   const why = whyEnded(order);
-  const canAnswer = shop.can("orders.accept");
-  const canWeigh =
-    canAnswer && ["new", "accepted", "preparing"].includes(order.status);
+  const canAccept = shop.can("orders.accept");
+  const canWeigh = canAccept && (isNew || isPacking);
+  const paidWith = order.payment_method_recorded;
   const weighing = order.order_item.find(({ id }) => id === weighingId);
 
   async function save(change: () => PromiseLike<unknown>, done: string) {
@@ -92,11 +90,6 @@ export function OrderDetails({
     } finally {
       onChanged();
     }
-  }
-
-  function act(name: string, change: () => PromiseLike<unknown>, done: string) {
-    if (Date.now() - shownAt.current < DOUBLE_TAP_MS) return;
-    void run(name, () => save(change, done));
   }
 
   return (
@@ -110,7 +103,7 @@ export function OrderDetails({
             tabIndex={-1}
             className="text-heading-xl outline-none"
           >
-            {STATUS_TEXT[order.status]}
+            {STATUS_TEXT[status]}
           </h2>
           {left ? (
             <p className="flex items-center gap-1 text-heading-sm text-warning">
@@ -176,63 +169,88 @@ export function OrderDetails({
             />
           ))}
         </ul>
+        {isNew && canAccept && order.order_item.length > 1 ? (
+          <Button
+            variant="tertiary"
+            size="md"
+            className="-mt-4 -ml-4 self-start px-4"
+            onClick={() => setQuestion("remove")}
+          >
+            Remove items
+          </Button>
+        ) : null}
         <PriceSummary
           items={order.items_total}
           delivery={order.delivery_fee}
           total={order.grand_total}
         />
-        {FINISHED.includes(order.status) ? null : (
+        {paidWith ? (
+          <p className="text-body-md">Paid {PAYS[paidWith]}.</p>
+        ) : FINISHED.includes(status) ? null : (
           <p className="text-body-md">
-            The customer pays{" "}
-            {order.payment_method === "upi" ? "with UPI" : "in cash"} at the
-            door.
+            The customer pays {PAYS[order.payment_method]} at the door.
           </p>
         )}
+        {isPacking && shop.can("orders.update") ? (
+          <Button
+            variant="destructive"
+            size="md"
+            className="self-start"
+            onClick={() => setQuestion("cancel")}
+          >
+            Cancel order
+          </Button>
+        ) : null}
       </main>
 
-      {isNew && canAnswer ? (
-        <div className="sticky bottom-0 z-10 flex flex-col gap-3 border-t border-line bg-app p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
-          {failure ? (
-            <p role="alert" className="text-body-md text-error">
-              {failure}
-            </p>
-          ) : null}
-          <div className="flex gap-3">
-            <Button
-              variant="destructive"
-              size="xl"
-              className="flex-1"
-              onClick={() => setRejecting(true)}
-            >
-              Reject
-            </Button>
-            <Button
-              size="xl"
-              className="flex-1"
-              loading={running === "accept"}
-              onClick={() =>
-                act(
-                  "accept",
-                  () => acceptOrder(order.id, weights),
-                  "Order accepted",
-                )
-              }
-            >
-              Accept
-            </Button>
-          </div>
-        </div>
-      ) : null}
+      <NextSteps
+        shop={shop}
+        order={order}
+        weights={weights}
+        onSave={save}
+        onAsk={setQuestion}
+      />
 
-      {isRejecting ? (
+      {question === "reject" ? (
         <ReasonSheet
           title={`Reject order ${orderNumber(order.id)}?`}
-          reasons={REJECT_REASONS}
           button="Reject order"
           onSave={(reason) =>
             save(() => rejectOrder(order.id, reason), "Order rejected")
           }
-          onClose={() => setRejecting(false)}
+          onClose={() => setQuestion(undefined)}
+        />
+      ) : null}
+      {question === "remove" ? (
+        <RemoveSheet
+          order={order}
+          canEditStock={shop.can("stock.edit")}
+          onSave={(ids, alsoOutOfStock) =>
+            save(
+              () => removeItems(order.id, ids, alsoOutOfStock, weights),
+              "Items removed",
+            )
+          }
+          onClose={() => setQuestion(undefined)}
+        />
+      ) : null}
+      {question === "payment" ? (
+        <PaymentSheet
+          chosen={order.payment_method}
+          onSave={(method) =>
+            save(() => markDelivered(order.id, method), "Marked as delivered")
+          }
+          onClose={() => setQuestion(undefined)}
+        />
+      ) : null}
+      {question === "cancel" ? (
+        <ReasonSheet
+          title={`Cancel order ${orderNumber(order.id)}?`}
+          button="Cancel order"
+          onSave={(reason) =>
+            save(() => cancelOrder(order.id, reason), "Order cancelled")
+          }
+          onClose={() => setQuestion(undefined)}
         />
       ) : null}
       {weighing ? (
@@ -272,9 +290,7 @@ function Line({ line, onWeigh }: { line: OrderLine; onWeigh?: () => void }) {
           ) : null}
         </span>
         <span className="text-label-md text-fg-secondary">
-          {ordered === null
-            ? `× ${line.quantity}`
-            : withUnit(line, actual ?? ordered)}
+          {amountOf(line)}
         </span>
         <span className="min-w-16 text-right text-heading-sm">
           {isGone ? "Removed" : formatPaise(line.line_total)}

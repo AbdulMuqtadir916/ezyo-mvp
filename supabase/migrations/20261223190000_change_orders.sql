@@ -79,7 +79,7 @@ declare
   next public.order_status := set_order_status.status;
   paid_with public.payment_method := set_order_status.payment_method;
 begin
-  if next not in ('preparing', 'out_for_delivery', 'delivered') then
+  if next is null or next not in ('preparing', 'out_for_delivery', 'delivered') then
     perform private.refuse('status', 'Choose Preparing, Out for delivery or Delivered.');
   end if;
   if next = 'delivered' and paid_with is null then

@@ -11,6 +11,8 @@ export type OrderStatus =
   | "rejected"
   | "cancelled";
 
+export type PaymentMethod = "cash" | "upi";
+
 export type OrderLine = {
   id: string;
   name_snapshot: string;
@@ -33,7 +35,10 @@ export type Order = {
   items_total: number;
   delivery_fee: number;
   grand_total: number;
-  payment_method: "cash" | "upi";
+  /** What the customer chose at checkout. */
+  payment_method: PaymentMethod;
+  /** What the customer paid with. Null until the order is delivered. */
+  payment_method_recorded: PaymentMethod | null;
   reject_reason: string | null;
   cancel_reason: string | null;
   cancelled_by: "customer" | "staff" | "system" | null;
@@ -62,9 +67,10 @@ export async function loadOrders(shopId: string) {
     getSupabase()
       .from("order")
       .select(
-        `id, status, items_total, delivery_fee, grand_total, payment_method, reject_reason,
-        cancel_reason, cancelled_by, created_at, accept_deadline, confirm_deadline,
-        delivery_address_snapshot, customer:profiles!customer_id(name, phone),
+        `id, status, items_total, delivery_fee, grand_total, payment_method,
+        payment_method_recorded, reject_reason, cancel_reason, cancelled_by, created_at,
+        accept_deadline, confirm_deadline, delivery_address_snapshot,
+        customer:profiles!customer_id(name, phone),
         order_item(id, name_snapshot, quantity, ordered_weight, actual_weight, unit_price,
           line_total, removed_by_seller, catalog_node(product_details(unit)))`,
       )
@@ -101,6 +107,34 @@ export const rejectOrder = (id: string, reason: string) =>
 export const saveWeights = (id: string, weights: Weights) =>
   call("set_weights", { order_id: id, weights });
 
+/** The customer then has to confirm what is left. */
+export const removeItems = (
+  id: string,
+  itemIds: string[],
+  alsoOutOfStock: boolean,
+  weights: Weights,
+) =>
+  call("remove_items", {
+    order_id: id,
+    item_ids: itemIds,
+    also_out_of_stock: alsoOutOfStock,
+    weights,
+  });
+
+export const moveOn = (id: string, status: "preparing" | "out_for_delivery") =>
+  call("set_order_status", { order_id: id, status });
+
+export const markDelivered = (id: string, paidWith: PaymentMethod) =>
+  call("set_order_status", {
+    order_id: id,
+    status: "delivered",
+    payment_method: paidWith,
+  });
+
+/** For an order that is accepted already. A new one is rejected. */
+export const cancelOrder = (id: string, reason: string) =>
+  call("cancel_order", { order_id: id, reason });
+
 // In words -------------------------------------------------------------------
 
 export const STATUS_TEXT: Record<OrderStatus, string> = {
@@ -112,6 +146,11 @@ export const STATUS_TEXT: Record<OrderStatus, string> = {
   delivered: "Delivered",
   rejected: "Rejected",
   cancelled: "Cancelled",
+};
+
+export const PAYMENT_TEXT: Record<PaymentMethod, string> = {
+  cash: "Cash",
+  upi: "UPI",
 };
 
 /** Short enough to read out on the phone. */
@@ -161,6 +200,13 @@ export function withUnit(line: OrderLine, weight: number): string {
   return `${weight} ${line.catalog_node?.product_details?.unit ?? ""}`.trim();
 }
 
+/** How much of it: "× 2" or "0.75 kg". What the scale said counts more than what was ordered. */
+export function amountOf(line: OrderLine): string {
+  return line.ordered_weight === null
+    ? `× ${line.quantity}`
+    : withUnit(line, line.actual_weight ?? line.ordered_weight);
+}
+
 /** What the seller may enter: at most 10% above or below, in whole grams or millilitres. */
 export function weightRange(ordered: number): { min: number; max: number } {
   const thousandths = Math.round(ordered * 1000);
@@ -178,17 +224,36 @@ export function toWeight(text: string, ordered: number): number | null {
   return weight >= min && weight <= max ? weight : null;
 }
 
-/** The order as it will be with these weights. The database works it out again. */
+// Changes that are not saved yet ----------------------------------------------
+
+/** The order as it will be with these weights. */
 export function withWeights(order: Order, weights: Weights): Order {
-  const lines = order.order_item.map((line) =>
-    line.id in weights
-      ? {
-          ...line,
-          actual_weight: weights[line.id],
-          line_total: weightPrice(line.unit_price, weights[line.id]),
-        }
-      : line,
+  return withLines(
+    order,
+    order.order_item.map((line) =>
+      line.id in weights
+        ? {
+            ...line,
+            actual_weight: weights[line.id],
+            line_total: weightPrice(line.unit_price, weights[line.id]),
+          }
+        : line,
+    ),
   );
+}
+
+/** The order as it will be when these lines are removed. */
+export function withoutItems(order: Order, ids: string[]): Order {
+  return withLines(
+    order,
+    order.order_item.map((line) =>
+      ids.includes(line.id) ? { ...line, removed_by_seller: true } : line,
+    ),
+  );
+}
+
+/** The totals follow, with the same delivery fee. The database works them out again. */
+function withLines(order: Order, lines: OrderLine[]): Order {
   const items = lines.reduce(
     (sum, line) => (line.removed_by_seller ? sum : sum + line.line_total),
     0,

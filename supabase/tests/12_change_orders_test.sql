@@ -2,7 +2,7 @@
 -- cancels it.
 begin;
 \ir fixtures.psql
-select plan(64);
+select plan(65);
 
 create function tests.remove(name text, items text[], also_out_of_stock boolean default false,
   weights text default '{}') returns text language sql as $$
@@ -182,6 +182,7 @@ select is(tests.move_on('big', 'accepted'), '422 status Choose Preparing, Out fo
   'accepting has its own function');
 select is(tests.move_on('big', 'cancelled'), '422 status Choose Preparing, Out for delivery or Delivered.',
   'and so has cancelling');
+select is(tests.move_on('big', null), '422 status Choose Preparing, Out for delivery or Delivered.', 'no status');
 select is(tests.move_on('big', 'delivered', 'cash'), '422 status This order is not out for delivery yet.',
   'nothing is delivered from the shop');
 select is(tests.move_on('big', 'preparing'), 'done', 'Accepted to Preparing');
