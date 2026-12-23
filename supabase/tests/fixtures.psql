@@ -1,0 +1,147 @@
+-- Two shops and the people around them, shared by the tests. Not a test itself:
+-- a test file includes it inside its own transaction, so nothing is kept.
+create extension if not exists pgtap with schema extensions;
+create schema tests;
+grant usage on schema tests to anon, authenticated;
+
+-- The same name always gives the same id: tests.id('shop_a')
+create function tests.id(name text) returns uuid
+language sql immutable as $$ select md5(name)::uuid $$;
+
+create table tests.people (who text primary key, phone text unique);
+grant select on tests.people to authenticated;
+insert into tests.people values
+  ('admin', '+12025550100'),
+  ('owner_a', '+12025550101'),
+  ('owner_b', '+12025550102'),
+  ('handler_a', '+12025550103'),      -- staff in shop A: view, accept and update orders
+  ('catalogue_a', '+12025550104'),    -- staff in shop A: edit products and stock
+  ('manager_a', '+12025550105'),      -- staff in shop A: everything
+  ('no_boxes_a', '+12025550106'),     -- staff in shop A: nothing ticked
+  ('customer_1', '+12025550107'),     -- ordered from shop A
+  ('customer_2', '+12025550108'),     -- ordered from shop B
+  ('stranger', '+12025550109');       -- has a login but no profile
+
+create function tests.login(who text) returns void
+language plpgsql as $$
+begin
+  perform set_config('role', 'postgres', true);
+  perform set_config('request.jwt.claims', (
+    select json_build_object('sub', p.who, 'role', 'authenticated', 'phone_number', p.phone)
+    from tests.people p where p.who = login.who
+  )::text, true);
+  perform set_config('role', 'authenticated', true);
+end $$;
+
+create function tests.logout() returns void
+language plpgsql as $$
+begin
+  perform set_config('role', 'postgres', true);
+  perform set_config('request.jwt.claims', '', true);
+end $$;
+
+-- Everyone for whom the statement finds or changes a row. Each try is undone.
+-- Being refused or finding nothing both count as "cannot". Any other error fails the test.
+create function tests.who_can(statement text) returns text
+language plpgsql as $$
+declare
+  person text;
+  touched bigint;
+  allowed text[] := '{}';
+begin
+  for person in select who from tests.people order by who loop
+    touched := 0;
+    begin
+      perform tests.login(person);
+      execute statement;
+      get diagnostics touched = row_count;
+      raise sqlstate 'UNDO0';
+    exception
+      when sqlstate 'UNDO0' or insufficient_privilege then null;
+    end;
+    if touched > 0 then
+      allowed := allowed || person;
+    end if;
+  end loop;
+  perform tests.logout();
+
+  -- "Nobody" only means something when the statement itself works.
+  if allowed = '{}' then
+    touched := 0;
+    begin
+      execute statement;
+      get diagnostics touched = row_count;
+      raise sqlstate 'UNDO0';
+    exception when sqlstate 'UNDO0' then null;
+    end;
+    if touched = 0 then
+      raise exception 'This does nothing even with full rights: %', statement;
+    end if;
+  end if;
+  return array_to_string(allowed, ' ');
+end $$;
+
+-- People and shops ------------------------------------------------------------
+
+insert into public.profiles (id, firebase_uid, phone, name, is_super_admin)
+  select tests.id(who), who, phone, who, who = 'admin'
+  from tests.people where who <> 'stranger';
+
+insert into public.shop_category (id, name) values (tests.id('groceries'), 'Test groceries');
+insert into public.shop (id, code, owner_user_id, shop_category_id, name, lat, lng, address) values
+  (tests.id('shop_a'), 'test-shop-a', tests.id('owner_a'), tests.id('groceries'), 'Shop A', 17.4, 78.4, 'A Street'),
+  (tests.id('shop_b'), 'test-shop-b', tests.id('owner_b'), tests.id('groceries'), 'Shop B', 17.4, 78.4, 'B Street');
+insert into public.subscription (shop_id, monthly_amount) values
+  (tests.id('shop_a'), 50000), (tests.id('shop_b'), 50000);
+insert into public.staff_member (id, shop_id, user_id, role_preset, permissions) values
+  (tests.id('handler_a'), tests.id('shop_a'), tests.id('handler_a'), 'order_handler',
+    '{"orders.view": true, "orders.accept": true, "orders.update": true}'),
+  (tests.id('catalogue_a'), tests.id('shop_a'), tests.id('catalogue_a'), 'catalogue_manager',
+    '{"catalogue.edit": true, "stock.edit": true}'),
+  (tests.id('manager_a'), tests.id('shop_a'), tests.id('manager_a'), 'manager',
+    '{"orders.view": true, "orders.accept": true, "orders.update": true, "catalogue.edit": true, "stock.edit": true}'),
+  (tests.id('no_boxes_a'), tests.id('shop_a'), tests.id('no_boxes_a'), 'order_handler', '{}');
+insert into public.customer_address (id, user_id, label, address, lat, lng) values
+  (tests.id('address_1'), tests.id('customer_1'), 'Home', '1 Test Road', 17.4, 78.4);
+insert into public.device (id, user_id, fcm_token) values
+  (tests.id('device_1'), tests.id('customer_1'), 'test-token-1');
+
+-- Catalogue -------------------------------------------------------------------
+-- Shop A: Fruit > Apples, and a hidden category "Secret" > Plums.
+-- Shop B: Bread, and a hidden product "Cake".
+
+insert into public.size_template (id, name, "values", owner_shop_id) values
+  (tests.id('preset'), 'Packs', '{500g,1kg}', null),
+  (tests.id('list_a'), 'Shop A sizes', '{Small,Big}', tests.id('shop_a'));
+insert into public.catalog_node (id, shop_id, parent_id, node_type, name, depth, sort_order, is_hidden) values
+  (tests.id('fruit'), tests.id('shop_a'), null, 'category', 'Fruit', 1, 1, false),
+  (tests.id('apples'), tests.id('shop_a'), tests.id('fruit'), 'product', 'Apples', 2, 1, false),
+  (tests.id('secret'), tests.id('shop_a'), null, 'category', 'Secret', 1, 2, true),
+  (tests.id('plums'), tests.id('shop_a'), tests.id('secret'), 'product', 'Plums', 2, 1, false),
+  (tests.id('bread'), tests.id('shop_b'), null, 'product', 'Bread', 1, 1, false),
+  (tests.id('cake'), tests.id('shop_b'), null, 'product', 'Cake', 1, 2, true);
+insert into public.product_details (node_id, unit, variant_mode, selling_price) values
+  (tests.id('apples'), 'kg', 'weight', null),
+  (tests.id('plums'), 'kg', 'weight', null),
+  (tests.id('bread'), 'loaf', 'none', 4000),
+  (tests.id('cake'), 'pack', 'size', null);
+insert into public.weight_config (product_node_id, unit, price_per_unit, min_qty, max_qty) values
+  (tests.id('apples'), 'kg', 12000, 0.5, 5),
+  (tests.id('plums'), 'kg', 20000, 0.5, 5);
+insert into public.size_variant (id, product_node_id, size_template_id, label, mrp, selling_price) values
+  (tests.id('cake_1kg'), tests.id('cake'), tests.id('preset'), '1kg', 80000, 75000);
+
+-- Orders ----------------------------------------------------------------------
+-- customer_1 bought apples from shop A. customer_2 and handler_a bought bread from shop B.
+
+insert into public."order" (id, idempotency_key, shop_id, customer_id, items_total, delivery_fee,
+    grand_total, payment_method, delivery_address_snapshot, accept_deadline) values
+  (tests.id('order_1'), tests.id('order_1'), tests.id('shop_a'), tests.id('customer_1'), 12000, 0, 12000, 'cash', '{}', now()),
+  (tests.id('order_2'), tests.id('order_2'), tests.id('shop_b'), tests.id('customer_2'), 4000, 0, 4000, 'upi', '{}', now()),
+  (tests.id('order_3'), tests.id('order_3'), tests.id('shop_b'), tests.id('handler_a'), 4000, 0, 4000, 'cash', '{}', now());
+insert into public.order_item (id, order_id, node_id, name_snapshot, quantity, ordered_weight, unit_price, line_total) values
+  (tests.id('item_1'), tests.id('order_1'), tests.id('apples'), 'Apples', null, 1, 12000, 12000),
+  (tests.id('item_2'), tests.id('order_2'), tests.id('bread'), 'Bread', 1, null, 4000, 4000),
+  (tests.id('item_3'), tests.id('order_3'), tests.id('bread'), 'Bread', 1, null, 4000, 4000);
+insert into public.order_event (id, order_id, to_status, actor_id) values
+  (tests.id('event_1'), tests.id('order_1'), 'new', tests.id('customer_1'));

@@ -13,3 +13,32 @@ Source: studio step 11.
 | Secrets | Supabase service key, Firebase admin key and the database webhook secret only in Vercel environment variables, never in the client or the repo. |
 | Audit | Activity log trigger on every change: who, what, before, after, shop, time. Staff cannot view it. |
 | Abuse | Firebase OTP rate limits; checkout idempotency key; Supabase rate limits on auth. |
+
+## Who can read and change what
+
+Enforced by the database for every request, whichever screen or tool it comes from. "Staff" means staff of that shop with the tick box named. Owners have every tick box in their own shop.
+
+| Table | Read | Change |
+|---|---|---|
+| profiles | Yourself; an owner's staff; customers of a shop, for people with `orders.view`; Super Admin | Your own name. Super Admin adds a person by phone, and so does an owner who adds staff |
+| customer_address, device | Only yourself | Only yourself |
+| shop | Everyone logged in | Owner: settings, pin and address. Super Admin: also adds shops and sets the code, name, owner and category |
+| shop_category, app_setting | Everyone logged in | Super Admin |
+| staff_member | That person; the owner; Super Admin | Owner: adds by phone number, sets the preset and tick boxes, removes |
+| subscription | Owner; Super Admin | Super Admin |
+| catalog_node, product_details, size_variant, weight_config | Everyone logged in, unless hidden. Hidden ones: staff with `catalogue.edit` or `stock.edit`; Super Admin | Database functions only |
+| size_template | Presets: everyone logged in. A shop's own: `catalogue.edit`; Super Admin | A shop's own: `catalogue.edit`. Presets: Super Admin |
+| order, order_item, order_event | The customer who placed it; `orders.view`; Super Admin | Database functions only |
+| activity_log | Owner; Super Admin | Nobody; triggers write it |
+
+- Nothing can be read before login.
+- The catalogue and orders have rules a policy cannot check (R1 to R9, totals, order states), so even the app cannot write to those tables directly. It calls a database function, which checks the permission first and answers 403 when it is missing.
+- Nobody can read `firebase_uid` or `referred_by_shop` from `profiles`, so a shop never learns which shop sent a customer. Only `ensure_profile` returns them, and only your own. List the columns you want: `select *` on `profiles` is refused.
+- After every OTP login the app calls `ensure_profile(shop_code)`. The first call makes the profile, or links the one made when that phone number was added as an owner or staff member. The phone number comes from the Firebase token, never from the request. Later calls save the number if it was changed in Firebase, so that the old number no longer opens this profile. If someone just stops using a number, its next holder still lands in the old profile: a phone login cannot tell them apart.
+- An owner adds staff with `add_staff(shop_id, phone, role_preset, permissions?, receives_order_alerts?)`: by phone number, never by id. Owners can read the phone numbers of their staff, so adding people by id would show them anyone's number.
+- The app saves a push token with `register_device(token)`. When someone else logs in on the same phone, the token moves to them, so the first person's alerts stop there.
+- Everyone logged in can read every shop, because past orders show its name. The shop list, the shop page and checkout have to leave out a shop that is hidden because its subscription lapsed ([ADR-013](decisions/ADR-013-offline-subscriptions.md)).
+
+## Catalogue photos
+
+The `catalogue-images` bucket holds category and product photos at `<shop_id>/<file name>`. Anyone can view a photo. Only people with `catalogue.edit` can add or delete one, and only in their own shop's folder. JPEG, PNG or WebP, 2 MB at most.
