@@ -3,9 +3,11 @@ import {
   isOutOfStock,
   pathTo,
   priceLine,
+  whyNotChange,
   whyNotHere,
   type Category,
   type ProductDetails,
+  type Size,
 } from "./catalogue";
 
 const category = (
@@ -21,9 +23,21 @@ const category = (
   ...rest,
 });
 
+const size = (selling_price: number, in_stock = true): Size => ({
+  id: "s1",
+  size_template_id: "letters",
+  label: "M",
+  mrp: selling_price,
+  selling_price,
+  in_stock,
+  image_url: null,
+});
+
 const product = (rest: Partial<ProductDetails>): ProductDetails => ({
+  brand: null,
   unit: "piece",
   variant_mode: "none",
+  mrp: null,
   selling_price: 4000,
   in_stock: true,
   size_variant: [],
@@ -71,15 +85,45 @@ describe("whyNotHere", () => {
   });
 });
 
+describe("whyNotChange", () => {
+  const level = [
+    category("fruit", null, { child_kind: "products" }),
+    category("clothes", null, { child_kind: "categories" }),
+    category("shirts", "clothes"),
+    category("deep", "clothes", { depth: 5, child_kind: "products" }),
+  ];
+  const change = (id: string, parent_id: string | null, alone: boolean) =>
+    whyNotChange(level, { id, parent_id }, alone);
+
+  it("allows a change at the top level, and for the only item of a category", () => {
+    expect(change("soap", null, false)).toEqual({});
+    expect(change("apple", "fruit", true)).toEqual({});
+    expect(change("shirts", "clothes", true)).toEqual({});
+  });
+
+  it("keeps an item the same kind as the others around it (R2)", () => {
+    expect(Object.keys(change("apple", "fruit", false))).toEqual(["category"]);
+    expect(Object.keys(change("shirts", "clothes", false))).toEqual([
+      "product",
+    ]);
+  });
+
+  it("keeps a category that still holds items (R6), and stops at five levels (R3)", () => {
+    expect(change("fruit", null, false)).toEqual({
+      product: "Empty this category first.",
+    });
+    expect(change("apple", "deep", true)).toEqual({
+      category: "Maximum depth reached.",
+    });
+  });
+});
+
 it("shows the price in one line", () => {
   const sizes = (...prices: number[]) =>
     product({
       variant_mode: "size",
       selling_price: null,
-      size_variant: prices.map((selling_price) => ({
-        selling_price,
-        in_stock: true,
-      })),
+      size_variant: prices.map((price) => size(price)),
     });
   expect(
     [
@@ -88,7 +132,13 @@ it("shows the price in one line", () => {
         unit: "kg",
         variant_mode: "weight",
         selling_price: null,
-        weight_config: { price_per_unit: 8050 },
+        weight_config: {
+          unit: "kg",
+          price_per_unit: 8050,
+          min_qty: 0.5,
+          max_qty: 5,
+          step: 0.25,
+        },
       }),
       sizes(9000, 12000),
       sizes(29900, 29900),
@@ -107,7 +157,7 @@ it("is out of stock as a whole or when every size is", () => {
   const sizes = (...stock: boolean[]) =>
     product({
       variant_mode: "size",
-      size_variant: stock.map((in_stock) => ({ selling_price: 1, in_stock })),
+      size_variant: stock.map((in_stock) => size(100, in_stock)),
     });
   expect(
     [

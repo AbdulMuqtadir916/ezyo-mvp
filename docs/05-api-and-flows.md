@@ -15,7 +15,6 @@ Source: studio step 7, the [developer spec](source/developer-spec-catalogue-orde
 | PATCH | `nodes/:id` | Edit, hide, stock, convert (R5, R6, R8) | catalogue.edit / stock.edit | Yes |
 | POST | `nodes/:id/move` | Move to a valid target (R9) | catalogue.edit | Yes |
 | GET | `nodes/:id/move-targets` | Valid targets only | catalogue.edit | n/a |
-| POST | `nodes/:id/duplicate` | Copy with variants, " (copy)" | catalogue.edit | No |
 | DELETE | `nodes/:id` | Refused if category has children (R7) | catalogue.edit | Yes |
 | POST | `nodes/reorder` | Save sort_order in a level | catalogue.edit | Yes |
 | GET/POST | `size-templates` | List (category-linked first) and add custom | catalogue.edit | No |
@@ -36,15 +35,16 @@ Source: studio step 7, the [developer spec](source/developer-spec-catalogue-orde
 
 ### Catalogue functions
 
-The rows for `nodes` are database functions. Call them with `supabase.rpc()` as the logged-in user. All of them need `catalogue.edit`. [ADR-019](decisions/ADR-019-rules-in-database-functions.md) says why they live in the database.
+The rows for `nodes` are database functions. Call them with `supabase.rpc()` as the logged-in user. They need `catalogue.edit`, except `set_stock`, which needs `stock.edit`. [ADR-019](decisions/ADR-019-rules-in-database-functions.md) says why they live in the database.
 
 | Row above | Function (`?` can be left out) |
 |---|---|
 | POST `nodes` | `add_category(shop_id, parent_id, name, image_url?, new_id?)` and `add_product(shop_id, parent_id, name, unit?, selling_price?, mrp?, brand?, image_urls?, in_stock?, size_template_id?, sizes?, weight?, new_id?)` |
-| PATCH `nodes/:id` | `set_hidden(node_id, hidden)`, `convert_to_category(node_id)` and `convert_to_product(node_id, unit, selling_price, mrp?, brand?, in_stock?)` |
+| PATCH `nodes/:id` | `edit_category(node_id, name, image_url?)`, `edit_product(node_id, name, unit?, selling_price?, mrp?, brand?, image_urls?, size_template_id?, sizes?, weight?)`, `set_stock(node_id, in_stock, size_id?)`, `set_hidden(node_id, hidden)`, `convert_to_category(node_id)` and `convert_to_product(node_id, unit, selling_price, mrp?, brand?, in_stock?)` |
 | POST `nodes/:id/move` | `move_node(node_id, new_parent_id)` |
 | GET `nodes/:id/move-targets` | `move_targets(node_id)` returns `id` and `path`, the category names from the top |
 | DELETE `nodes/:id` | `delete_node(node_id)` |
+| POST `nodes/reorder` | `reorder_level(shop_id, parent_id, node_ids)`, with the ids of the whole level from top to bottom |
 
 - A `parent_id` of null is the top level. In `move_targets`, the row with no `id` is the top level.
 - `new_id` is the client key. Make a UUID when the form opens and send it along: a double tap then returns the first item instead of adding a second one. It returns the first item unchanged even when the details differ, so after a try without an answer, look whether the item exists before you send changes.
@@ -53,7 +53,11 @@ The rows for `nodes` are database functions. Call them with `supabase.rpc()` as 
   - **Sizes:** `unit`, `size_template_id` and `sizes`, in the order to show them: `[{"label": "M", "selling_price": 29900, "mrp": 34900, "in_stock": true, "image_url": "<shop_id>/<file name>"}]`. Only `label` and `selling_price` are needed. The labels have to be on that size list. A size without an MRP gets its selling price as MRP.
   - **Weight:** `weight`: `{"unit": "kg", "price_per_unit": 4000, "mrp_per_unit": 5000, "min_qty": 0.5, "max_qty": 5, "step": 0.25}`. `mrp_per_unit` and `step` can be left out; the step is then 0.25. The unit is `kg` or `litre`, and is also the unit of the product.
 - `image_url` and `image_urls` take the path of a photo in the `catalogue-images` bucket, never a web address ([catalogue photos](06-security.md#catalogue-photos)).
-- Editing, stock, duplicate and reorder come with issue 15.
+- `edit_category` and `edit_product` take the whole form: what you leave out is emptied. Saving a product as a category converts it, and the other way round.
+- An edit leaves the stock alone, so a form that was open for a while cannot undo a stock change. A size keeps its row, and with it its stock, as long as its label stays. `in_stock` only counts for a size that is new.
+- `set_stock` switches a product, or one of its sizes. Each keeps its own switch: a product that is back in stock still has the sizes that ran out.
+- `reorder_level` puts items that are not in the list, because someone just added them, below it. It skips items that are gone.
+- Duplicate has no function. The app opens the Add item form, filled in with the product and with " (copy)" after its name. Nothing is saved until the seller taps Add product.
 
 **Reading the tree.** Read `catalog_node` directly. The database leaves hidden items out for customers. Shop staff do receive the hidden items of their own shop, so customer pages must also filter on `is_visible`. `is_visible` and `child_kind` come back like columns when you name them: `select('*, child_kind, is_visible')`.
 
@@ -64,6 +68,7 @@ The rows for `nodes` are database functions. Call them with `supabase.rpc()` as 
 - Converting an item checks R2 and R3 for the place it is in. A product with other products beside it cannot become a category.
 - Adding a product to a category that holds sub-categories answers "This category holds sub-categories. Add the product inside one of them."
 - A product in an open order cannot be deleted: "This product has open orders." Lines the seller removed do not count. Finished orders keep their copy of the name and price.
+- A product in an open order can still get another name, price, photo or stock. Until the order is finished, the size that was ordered cannot be removed, and the product cannot switch between one price, sizes and weight.
 - Converting a product to a category keeps its first photo only.
 
 ## Order state machine
@@ -154,7 +159,7 @@ classDiagram
 ## Errors, retries and timeouts
 
 - Rule violations return 422 with the seller-facing message from the spec (R1 to R9 table) in `message`, and the rule, such as `R2`, in `details`.
-- An item that was deleted, or never existed, returns 404 with "This item no longer exists."
+- Something that was deleted, or never existed, returns 404 with a message such as "This item no longer exists." or "This size no longer exists."
 - Permission failures return 403; RLS returns no rows, never another shop's data.
 - Checkout uses an idempotency key so a double tap creates one order.
 - Push sends retry twice with backoff; a failed push never blocks a state change.

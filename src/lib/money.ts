@@ -7,6 +7,11 @@ export function toPaise(text: string): number | null {
   return paise > 0 ? paise : null;
 }
 
+/** For filling in a price field: 129950 becomes "1299.50" and 4000 becomes "40". */
+export function toPriceText(paise: number | null): string {
+  return paise === null ? "" : (paise / 100).toFixed(2).replace(/\.00$/, "");
+}
+
 const rupees = new Intl.NumberFormat("en-IN", {
   style: "currency",
   currency: "INR",

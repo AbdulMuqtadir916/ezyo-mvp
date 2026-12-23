@@ -62,6 +62,8 @@ export function InStockSwitch({
 type SizePricesProps = PricesProps & {
   /** "main" fits this kind of shop, "more" is everything else. */
   lists: { main: SizeList[]; more: SizeList[] };
+  /** A switch for the stock of each size. */
+  showStock: boolean;
 };
 
 /** Pick a list, tick the sizes, and give them their prices. */
@@ -70,8 +72,12 @@ export function SizePrices({
   draft,
   problems,
   change,
+  showStock,
 }: SizePricesProps) {
-  const [showMore, setShowMore] = useState(lists.main.length === 0);
+  const [showMore, setShowMore] = useState(
+    lists.main.length === 0 ||
+      lists.more.some((one) => one.id === draft.sizeListId),
+  );
   const all = [...lists.main, ...lists.more];
   const list = all.find((one) => one.id === draft.sizeListId);
 
@@ -162,6 +168,7 @@ export function SizePrices({
                   usual={draft.samePrice ? draft : undefined}
                   problems={problems}
                   change={(part) => changeRow(label, part)}
+                  showStock={showStock}
                 />
               </li>
             ))}
@@ -179,9 +186,17 @@ type SizeFieldsProps = {
   usual?: { price: string; mrp: string };
   problems: Problems;
   change: Change<SizeRow>;
+  showStock: boolean;
 };
 
-function SizeFields({ label, row, usual, problems, change }: SizeFieldsProps) {
+function SizeFields({
+  label,
+  row,
+  usual,
+  problems,
+  change,
+  showStock,
+}: SizeFieldsProps) {
   return (
     <fieldset className="rounded-lg border border-line bg-surface-1 p-3">
       <legend className="sr-only">Size {label}</legend>
@@ -189,11 +204,13 @@ function SizeFields({ label, row, usual, problems, change }: SizeFieldsProps) {
         <span aria-hidden className="text-heading-sm">
           {label}
         </span>
-        <Switch
-          label="In stock"
-          checked={row.inStock}
-          onChange={(event) => change({ inStock: event.target.checked })}
-        />
+        {showStock ? (
+          <Switch
+            label="In stock"
+            checked={row.inStock}
+            onChange={(event) => change({ inStock: event.target.checked })}
+          />
+        ) : null}
       </div>
       <div className="mt-2 flex items-start gap-2">
         <div className="mt-6.5">

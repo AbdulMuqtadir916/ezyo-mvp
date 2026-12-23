@@ -5,23 +5,19 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Chip, ChipGroup } from "@/components/ui/chip";
 import { Input } from "@/components/ui/input";
+import { Sheet } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
-import { whyNotHere, type Category, type SizeList } from "@/lib/shop/catalogue";
+import type { Category, SizeList } from "@/lib/shop/catalogue";
 import {
   checkDraft,
   emptyDraft,
-  newItemSaver,
   type Draft,
+  type NewItem,
 } from "@/lib/shop/new-item";
 import type { Photo } from "@/lib/shop/photos";
 import { describeError } from "@/lib/supabase/describe-error";
-import { PhotoPicker } from "../photo-picker";
-import {
-  InStockSwitch,
-  PriceFields,
-  SizePrices,
-  WeightPrices,
-} from "../prices";
+import { PhotoPicker } from "./photo-picker";
+import { InStockSwitch, PriceFields, SizePrices, WeightPrices } from "./prices";
 
 const MAX_PHOTOS = 5;
 
@@ -32,31 +28,36 @@ const modes = [
 ] as const;
 
 type ItemFormProps = {
-  shopId: string;
   /** The categories from the top down to where the item goes. */
   path: Category[];
   sizeLists: { main: SizeList[]; more: SizeList[] };
-  onSaved: (item: { id: string; name: string; changesLost: boolean }) => void;
+  /** Why it can't be a category, or can't be a product, in this place. */
+  notHere: { category?: string; product?: string };
+  /** What is filled in at the start. Nothing for a new item. */
+  start?: { draft: Draft; photos: Photo[] };
+  /** For an item that exists already. Its stock has its own switches in the list. */
+  editing?: boolean;
+  /** Saves the item and leaves the form. It throws what the seller should read. */
+  onSave: (item: NewItem, photos: Photo[]) => Promise<void>;
 };
 
-/** Give it a new key for every item: the form and its id are for one item only. */
-export function ItemForm({ shopId, path, sizeLists, onSaved }: ItemFormProps) {
-  const parent = path.at(-1);
-  const [saveItem] = useState(() =>
-    newItemSaver({
-      shopId,
-      parentId: parent?.id ?? null,
-      newId: crypto.randomUUID(),
-    }),
-  );
-  const [draft, setDraft] = useState(emptyDraft);
-  const [photos, setPhotos] = useState<Photo[]>([]);
+/** Give it a new key for every item, because it is filled in only once. */
+export function ItemForm({
+  path,
+  sizeLists,
+  notHere,
+  start,
+  editing = false,
+  onSave,
+}: ItemFormProps) {
+  const [draft, setDraft] = useState(start?.draft ?? emptyDraft);
+  const [photos, setPhotos] = useState<Photo[]>(start?.photos ?? []);
   const [failedChecks, setFailedChecks] = useState(0);
   const [failure, setFailure] = useState<string>();
+  const [asking, setAsking] = useState(false);
   const [saving, setSaving] = useState(false);
   const form = useRef<HTMLFormElement>(null);
 
-  const notHere = whyNotHere(parent);
   const isCategory = notHere.product
     ? true
     : notHere.category
@@ -79,17 +80,21 @@ export function ItemForm({ shopId, path, sizeLists, onSaved }: ItemFormProps) {
     }));
   }
 
-  async function save(event: FormEvent) {
+  function submit(event: FormEvent) {
     event.preventDefault();
     if (saving) return;
     setFailure(undefined);
-    if (!checked.item) {
-      setFailedChecks((count) => count + 1);
-      return;
-    }
+    if (!checked.item) setFailedChecks((count) => count + 1);
+    // R5: a product that becomes a category loses its prices.
+    else if (editing && isCategory && !start?.draft.isCategory) setAsking(true);
+    else void save(checked.item);
+  }
+
+  async function save(item: NewItem) {
+    setAsking(false);
     setSaving(true);
     try {
-      onSaved(await saveItem(checked.item, photosInUse));
+      await onSave(item, photosInUse);
     } catch (reason) {
       const { message, unexpected } = describeError(reason);
       if (unexpected) Sentry.captureException(reason);
@@ -102,11 +107,11 @@ export function ItemForm({ shopId, path, sizeLists, onSaved }: ItemFormProps) {
     <form
       ref={form}
       noValidate
-      onSubmit={(event) => void save(event)}
+      onSubmit={submit}
       className="flex flex-col gap-6 p-4"
     >
       <p className="text-body-md text-fg-secondary">
-        {parent
+        {path.length > 0
           ? `In ${path.map((category) => category.name).join(" › ")}`
           : "At the top level of your products"}
       </p>
@@ -190,8 +195,9 @@ export function ItemForm({ shopId, path, sizeLists, onSaved }: ItemFormProps) {
               draft={draft}
               problems={problems}
               change={change}
+              showStock={!editing}
             />
-          ) : (
+          ) : editing ? null : (
             <InStockSwitch draft={draft} change={change} />
           )}
         </>
@@ -204,9 +210,33 @@ export function ItemForm({ shopId, path, sizeLists, onSaved }: ItemFormProps) {
           </p>
         ) : null}
         <Button type="submit" size="xl" loading={saving}>
-          {isCategory ? "Add category" : "Add product"}
+          {editing ? "Save" : isCategory ? "Add category" : "Add product"}
         </Button>
       </div>
+
+      {asking && checked.item ? (
+        <Sheet
+          title={`Make ${checked.item.name} a category?`}
+          onClose={() => setAsking(false)}
+        >
+          <p className="text-body-md text-fg-secondary">
+            Its prices, sizes, stock and other photos are deleted. This
+            can&apos;t be undone.
+          </p>
+          <div className="mt-2 flex flex-col gap-3">
+            <Button
+              variant="destructive"
+              className="bg-app"
+              onClick={() => void save(checked.item)}
+            >
+              Make it a category
+            </Button>
+            <Button variant="secondary" onClick={() => setAsking(false)}>
+              Cancel
+            </Button>
+          </div>
+        </Sheet>
+      ) : null}
     </form>
   );
 }

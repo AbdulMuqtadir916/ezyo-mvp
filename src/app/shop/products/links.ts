@@ -8,3 +8,13 @@ export function addItemHref(categoryId: string | null) {
     ? `/shop/products/new?in=${categoryId}`
     : "/shop/products/new";
 }
+
+/** The Add item form, filled in with this product. */
+export function copyItemHref(item: { id: string; parent_id: string | null }) {
+  const place = item.parent_id ? `in=${item.parent_id}&` : "";
+  return `/shop/products/new?${place}copy=${item.id}`;
+}
+
+export function editItemHref(id: string) {
+  return `/shop/products/edit?item=${id}`;
+}

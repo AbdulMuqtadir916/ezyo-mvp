@@ -10,17 +10,36 @@ export type Category = {
   child_kind: "empty" | "categories" | "products";
 };
 
+export type Size = {
+  id: string;
+  size_template_id: string;
+  label: string;
+  mrp: number;
+  selling_price: number;
+  in_stock: boolean;
+  image_url: string | null;
+};
+
 export type ProductDetails = {
+  brand: string | null;
   unit: string;
   variant_mode: "none" | "size" | "weight";
+  mrp: number | null;
   selling_price: number | null;
   in_stock: boolean;
-  size_variant: { selling_price: number; in_stock: boolean }[];
-  weight_config: { price_per_unit: number } | null;
+  size_variant: Size[];
+  weight_config: {
+    unit: "kg" | "litre";
+    price_per_unit: number;
+    min_qty: number;
+    max_qty: number;
+    step: number;
+  } | null;
 };
 
 export type Item = {
   id: string;
+  parent_id: string | null;
   name: string;
   /** Paths in the storage: photoUrl() makes a web address of one. */
   image_urls: string[];
@@ -48,25 +67,48 @@ export async function loadCategories(shopId: string): Promise<Category[]> {
   return data as unknown as Category[];
 }
 
+const selectItems = (shopId: string) =>
+  getSupabase()
+    .from("catalog_node")
+    .select(
+      `id, parent_id, name, image_urls, is_hidden, product_details(
+        brand, unit, variant_mode, mrp, selling_price, in_stock,
+        size_variant(id, size_template_id, label, mrp, selling_price, in_stock, image_url),
+        weight_config(unit, price_per_unit, min_qty, max_qty, step)
+      )`,
+    )
+    .eq("shop_id", shopId)
+    .order("sort_order")
+    .order("sort_order", { referencedTable: "product_details.size_variant" });
+
 /** The items of one level in the seller's order. No parent means the top level. */
 export async function loadItems(
   shopId: string,
   parentId: string | null,
 ): Promise<Item[]> {
-  const items = getSupabase()
-    .from("catalog_node")
-    .select(
-      `id, name, image_urls, is_hidden, product_details(
-        unit, variant_mode, selling_price, in_stock,
-        size_variant(selling_price, in_stock), weight_config(price_per_unit)
-      )`,
-    )
-    .eq("shop_id", shopId)
-    .order("sort_order");
+  const items = selectItems(shopId);
   const { data } = await (
     parentId ? items.eq("parent_id", parentId) : items.is("parent_id", null)
   ).throwOnError();
   return data as unknown as Item[];
+}
+
+/** One item, or null when it is gone. */
+export async function loadItem(
+  shopId: string,
+  id: string,
+): Promise<Item | null> {
+  const { data } = await selectItems(shopId)
+    .eq("id", id)
+    .maybeSingle()
+    .throwOnError();
+  return data as unknown as Item | null;
+}
+
+/** Every photo of an item, also those of its sizes, as paths. */
+export function photosOf(item: Item): string[] {
+  const sizes = item.product_details?.size_variant ?? [];
+  return [...item.image_urls, ...sizes.flatMap((size) => size.image_url ?? [])];
 }
 
 /** The size lists this shop can use: first its own and those for its kind of shop, then the rest. */
@@ -122,6 +164,25 @@ export function whyNotHere(parent?: Category): {
     };
   }
   return parent?.depth === 5 ? { category: "Maximum depth reached." } : {};
+}
+
+/**
+ * The same for an item that is in there already, and may change from one to the other.
+ * alone: nothing else is in its category, so nothing there decides what it has to be.
+ */
+export function whyNotChange(
+  categories: Category[],
+  item: Pick<Item, "id" | "parent_id">,
+  alone: boolean,
+): ReturnType<typeof whyNotHere> {
+  const self = categories.find((one) => one.id === item.id);
+  if (self && self.child_kind !== "empty") {
+    return { product: "Empty this category first." };
+  }
+  const parent = categories.find((one) => one.id === item.parent_id);
+  return whyNotHere(
+    parent && alone ? { ...parent, child_kind: "empty" } : parent,
+  );
 }
 
 /** The price in one line: "₹40 / piece", "3 sizes, from ₹90". */

@@ -254,27 +254,36 @@ async function findItem(id: string): Promise<SavedItem | null> {
   return data;
 }
 
-/** Uploads the photos, then adds the item at the bottom of its level. */
+/** Adds the item at the bottom of its level. */
 async function saveNewItem(
   place: Place,
   item: NewItem,
   photos: Photo[],
 ): Promise<SavedItem> {
-  const upload = (photo: Photo) => uploadPhoto(place.shopId, photo);
-  const images = await Promise.all(photos.map(upload));
-  const target = {
-    shop_id: place.shopId,
-    parent_id: place.parentId,
-    // The same id on every try, so a double tap adds one item.
-    new_id: place.newId,
-    name: item.name,
-  };
+  const details = await uploadDetails(place.shopId, item, photos);
+  const { data } = await getSupabase()
+    .rpc(item.type === "category" ? "add_category" : "add_product", {
+      shop_id: place.shopId,
+      parent_id: place.parentId,
+      // The same id on every try, so a double tap adds one item.
+      new_id: place.newId,
+      ...details,
+      ...(item.type === "product" && { in_stock: item.in_stock }),
+    })
+    .throwOnError();
+  return data as SavedItem;
+}
 
+/** Uploads the photos, and gives the details as the add and edit functions take them. */
+export async function uploadDetails(
+  shopId: string,
+  item: NewItem,
+  photos: Photo[],
+) {
+  const upload = (photo: Photo) => uploadPhoto(shopId, photo);
+  const images = await Promise.all(photos.map(upload));
   if (item.type === "category") {
-    const { data } = await getSupabase()
-      .rpc("add_category", { ...target, image_url: images[0] ?? null })
-      .throwOnError();
-    return data as SavedItem;
+    return { name: item.name, image_url: images[0] ?? null };
   }
 
   const { prices } = item;
@@ -287,15 +296,11 @@ async function saveNewItem(
           })),
         )
       : undefined;
-  const { data } = await getSupabase()
-    .rpc("add_product", {
-      ...target,
-      brand: item.brand,
-      in_stock: item.in_stock,
-      image_urls: images,
-      ...prices,
-      ...(sizes && { sizes }),
-    })
-    .throwOnError();
-  return data as SavedItem;
+  return {
+    name: item.name,
+    brand: item.brand,
+    image_urls: images,
+    ...prices,
+    ...(sizes && { sizes }),
+  };
 }
