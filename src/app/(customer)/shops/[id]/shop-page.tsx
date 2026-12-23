@@ -11,11 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { WithAddress } from "@/components/with-address";
 import type { Address } from "@/lib/customer/addresses";
-import {
-  isId,
-  loadShop,
-  loadVisibleCategories,
-} from "@/lib/customer/browse";
+import { isId, loadShop, loadVisibleCategories } from "@/lib/customer/browse";
 import { pathTo } from "@/lib/shop/catalogue";
 import { useLoad } from "@/lib/use-load";
 import { Catalogue } from "./catalogue";
@@ -39,9 +35,7 @@ export function ShopPage() {
   }
   return (
     <WithAddress frame={Frame}>
-      {(address) => (
-        <Shop key={id} id={id} inside={inside} address={address} />
-      )}
+      {(address) => <Shop key={id} id={id} inside={inside} address={address} />}
     </WithAddress>
   );
 }
@@ -112,6 +106,7 @@ function Shop({ id, inside, address }: ShopProps) {
       )}
       <Catalogue
         shopId={id}
+        isOpen={is_open}
         inside={inside}
         categories={categories}
         text={text}

@@ -1,6 +1,13 @@
 "use client";
 
-import { ChevronRight, LayoutGrid, Package, SearchX } from "lucide-react";
+import {
+  ChevronRight,
+  LayoutGrid,
+  Package,
+  Pencil,
+  Plus,
+  SearchX,
+} from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -8,23 +15,29 @@ import { EmptyState } from "@/components/empty-state";
 import { LoadFailed, LoadingCards } from "@/components/signed-in";
 import { Badge } from "@/components/ui/badge";
 import { SearchBar } from "@/components/ui/search-bar";
+import { RoundButton, Stepper } from "@/components/ui/stepper";
 import {
   loadLevel,
   searchProducts,
   type ShopItem,
 } from "@/lib/customer/browse";
+import { MOST_OF_ONE, useCart, type CartLine } from "@/lib/customer/cart";
 import {
   isOutOfStock,
   pathTo,
   priceLine,
   type Category,
+  type ProductDetails,
 } from "@/lib/shop/catalogue";
 import { photoUrl } from "@/lib/shop/photos";
 import { useLoad, type Loaded } from "@/lib/use-load";
 import { cn } from "@/lib/utils";
+import { PickSheet } from "./pick-sheet";
 
 type CatalogueProps = {
   shopId: string;
+  /** A closed shop takes no orders, so nothing can go into the cart. */
+  isOpen: boolean;
   inside: string | null;
   categories: Loaded<Category[]>;
   /** What is typed in the search bar. */
@@ -34,6 +47,7 @@ type CatalogueProps = {
 
 export function Catalogue({
   shopId,
+  isOpen,
   inside,
   categories,
   text,
@@ -62,9 +76,19 @@ export function Catalogue({
         />
       </div>
       {text.trim() ? (
-        <Results shopId={shopId} text={wanted} categories={categories.data} />
+        <Results
+          shopId={shopId}
+          isOpen={isOpen}
+          text={wanted}
+          categories={categories.data}
+        />
       ) : (
-        <Level shopId={shopId} inside={inside} categories={categories.data} />
+        <Level
+          shopId={shopId}
+          isOpen={isOpen}
+          inside={inside}
+          categories={categories.data}
+        />
       )}
     </>
   );
@@ -72,11 +96,12 @@ export function Catalogue({
 
 type LevelProps = {
   shopId: string;
+  isOpen: boolean;
   inside: string | null;
   categories: Category[];
 };
 
-function Level({ shopId, inside, categories }: LevelProps) {
+function Level({ shopId, isOpen, inside, categories }: LevelProps) {
   const path = pathTo(categories, inside);
   const items = useLoad(path && `${shopId} ${inside}`, () =>
     loadLevel(shopId, inside),
@@ -113,7 +138,7 @@ function Level({ shopId, inside, categories }: LevelProps) {
           {items.data.map((item) => (
             <li key={item.id} className="border-b border-line last:border-0">
               {item.product_details ? (
-                <ProductRow item={item} />
+                <ProductRow item={item} shopId={shopId} isOpen={isOpen} />
               ) : (
                 <CategoryRow item={item} shopId={shopId} />
               )}
@@ -162,9 +187,14 @@ function Trail({ shopId, path }: { shopId: string; path: Category[] }) {
   );
 }
 
-type ResultsProps = { shopId: string; text: string; categories: Category[] };
+type ResultsProps = {
+  shopId: string;
+  isOpen: boolean;
+  text: string;
+  categories: Category[];
+};
 
-function Results({ shopId, text, categories }: ResultsProps) {
+function Results({ shopId, isOpen, text, categories }: ResultsProps) {
   const found = useLoad(text ? `${shopId} ${text}` : null, () =>
     searchProducts(shopId, text),
   );
@@ -189,6 +219,8 @@ function Results({ shopId, text, categories }: ResultsProps) {
         <li key={item.id} className="border-b border-line last:border-0">
           <ProductRow
             item={item}
+            shopId={shopId}
+            isOpen={isOpen}
             where={pathTo(categories, item.parent_id)
               ?.map((category) => category.name)
               .join(" › ")}
@@ -212,10 +244,24 @@ function CategoryRow({ item, shopId }: { item: ShopItem; shopId: string }) {
   );
 }
 
-function ProductRow({ item, where }: { item: ShopItem; where?: string }) {
+type ProductRowProps = {
+  item: ShopItem;
+  shopId: string;
+  isOpen: boolean;
+  where?: string;
+};
+
+function ProductRow({ item, shopId, isOpen, where }: ProductRowProps) {
+  const cart = useCart(shopId);
   const product = item.product_details;
   if (!product) return null;
   const out = isOutOfStock(product);
+  // The shop can change a product from sizes to weight, or back, after it was picked.
+  const hasSizes = product.variant_mode === "size";
+  const lines = cart.lines.filter(
+    (line) => line.productId === item.id && (line.sizeId !== null) === hasSizes,
+  );
+  const picked = out ? "" : pickedText(product, lines);
 
   return (
     <div className="flex min-h-22 items-center gap-3 py-2">
@@ -234,10 +280,76 @@ function ProductRow({ item, where }: { item: ShopItem; where?: string }) {
             </span>
           ) : null}
           <span className="text-heading-sm">{priceLine(product)}</span>
+          {picked ? (
+            <span className="text-body-sm text-primary-500">
+              In cart: {picked}
+            </span>
+          ) : null}
         </div>
       </div>
-      {out ? <Badge variant="outOfStock">Out of stock</Badge> : null}
+      {out ? (
+        <Badge variant="outOfStock">Out of stock</Badge>
+      ) : isOpen ? (
+        <AddToCart item={item} lines={lines} setLine={cart.setLine} />
+      ) : null}
     </div>
+  );
+}
+
+/** Sizes and weights, such as "M × 2, L × 1" or "0.75 kg". The stepper shows a plain count. */
+function pickedText(product: ProductDetails, lines: CartLine[]): string {
+  if (product.weight_config) {
+    return lines
+      .map((line) => `${line.amount} ${product.weight_config?.unit}`)
+      .join(", ");
+  }
+  return product.size_variant
+    .flatMap((size) => {
+      const line = lines.find((one) => one.sizeId === size.id);
+      return line ? `${size.label} × ${line.amount}` : [];
+    })
+    .join(", ");
+}
+
+type AddToCartProps = {
+  item: ShopItem;
+  lines: CartLine[];
+  setLine: (line: CartLine) => void;
+};
+
+function AddToCart({ item, lines, setLine }: AddToCartProps) {
+  const [picking, setPicking] = useState(false);
+
+  if (item.product_details?.variant_mode === "none") {
+    const count = lines[0]?.amount ?? 0;
+    const setCount = (amount: number) =>
+      setLine({ productId: item.id, sizeId: null, amount });
+    return (
+      <Stepper
+        label={item.name}
+        value={count || null}
+        onLess={() => setCount(count - 1)}
+        onMore={count < MOST_OF_ONE ? () => setCount(count + 1) : undefined}
+      />
+    );
+  }
+
+  return (
+    <>
+      <RoundButton
+        label={`${lines.length > 0 ? "Change" : "Add"} ${item.name}`}
+        icon={lines.length > 0 ? Pencil : Plus}
+        onClick={() => setPicking(true)}
+      />
+      {picking ? (
+        <PickSheet
+          item={item}
+          lines={lines}
+          onPick={setLine}
+          onClose={() => setPicking(false)}
+        />
+      ) : null}
+    </>
   );
 }
 
