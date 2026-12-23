@@ -23,7 +23,7 @@ erDiagram
   shop ||--o{ order : receives
   order ||--o{ order_item : contains
   order ||--o{ order_event : history
-  catalog_node ||--o{ order_item : "ordered as"
+  catalog_node |o--o{ order_item : "ordered as"
   shop ||--o{ activity_log : records
 ```
 
@@ -31,23 +31,37 @@ erDiagram
 
 | Table | Key columns | Notes |
 |---|---|---|
-| profiles | id (= auth user), phone, name, is_super_admin, referred_by_shop | One row per person, whatever roles they hold |
-| customer_address | id, user_id, label, address, landmark, lat, lng | Needed for the radius check |
-| shop_category | id, name, icon | Admin-owned |
-| shop | id, owner_user_id, shop_category_id, name, lat, lng, address, opening_hours, delivery_radius_km, min_order_value?, delivery_fee, free_delivery_above?, accepted_payment_methods[], upi_id?, upi_qr_url? | Exactly one category |
-| catalog_node | id, shop_id, parent_id?, node_type (category/product), name, image_urls[], sort_order, is_hidden, depth, child_kind (derived) | Depth 1 to 5; R1 to R9 enforced in the database and server |
+| profiles | id, firebase_uid?, phone (unique), name?, is_super_admin, referred_by_shop? | One row per person, whatever roles they hold. `firebase_uid` is the login id. It is empty until the first OTP login, so owners and staff can be added by phone number first |
+| customer_address | id, user_id, label, address, landmark?, lat, lng | Needed for the radius check |
+| shop_category | id, name, icon? | Admin-owned |
+| shop | id, code (unique), owner_user_id, shop_category_id, name, lat, lng, address, opening_hours, delivery_radius_km, min_order_value?, delivery_fee, free_delivery_above?, accepted_payment_methods[], upi_id?, upi_qr_url? | Exactly one category. `code` is the readable name in `?shop=<code>` links, set by the Super Admin |
+| catalog_node | id, shop_id, parent_id?, node_type (category/product), name, image_urls[], sort_order, is_hidden, depth, child_kind (derived) | Categories go 1 to 5 deep; a product inside a level-5 category has depth 6. R1 to R9 enforced in the database and server |
 | product_details | node_id, brand?, unit, mrp?, selling_price?, in_stock, variant_mode (none/size/weight) | 1:1 with a product node |
-| size_template | id, name, values[], owner (admin or shop_id), linked_shop_category_ids[] | Admin presets plus shop custom lists |
+| size_template | id, name, values[], owner_shop_id?, linked_shop_category_ids[] | Admin presets (no `owner_shop_id`) plus shop custom lists |
 | size_variant | id, product_node_id, size_template_id, label, mrp, selling_price, in_stock, stock_count?, image_url?, sort_order | stock_count stored, no screen |
 | weight_config | product_node_id, unit (kg/litre), price_per_unit, mrp_per_unit?, min_qty, max_qty, step (0.25), in_stock | One per weight product |
-| order | id, idempotency_key (unique), shop_id, customer_id, status, items_total, delivery_fee, grand_total, payment_method_recorded?, reject_reason?, cancel_reason?, cancelled_by?, delivery_address_snapshot, created_at, accept_deadline, confirm_deadline? | |
-| order_item | id, order_id, node_id, size_variant_id?, quantity?, ordered_weight?, actual_weight?, name_snapshot, unit_price, line_total, removed_by_seller | Snapshot at order time |
-| order_event | id, order_id, from_status, to_status, actor_id, created_at | Status history and dashboard timings |
-| staff_member | id, shop_id, user_id, role_preset, permissions{}, receives_order_alerts | Owner-managed |
-| subscription | shop_id, status, paid_until, monthly_amount, owner_marked_paid_at, confirmed_by, payment_note | Offline, 3-day grace |
-| activity_log | id, shop_id, actor_id, entity, entity_id, action, before, after, created_at | Written by triggers on every change |
+| order | id, idempotency_key (unique), shop_id, customer_id, status, items_total, delivery_fee, grand_total, payment_method, payment_method_recorded?, reject_reason?, cancel_reason?, cancelled_by?, delivery_address_snapshot, created_at, accept_deadline, confirm_deadline? | `payment_method` is what the customer chose, `payment_method_recorded` what the seller took at the door |
+| order_item | id, order_id, node_id?, size_variant_id?, quantity?, ordered_weight?, actual_weight?, name_snapshot, unit_price, line_total, removed_by_seller | Snapshot at order time. `node_id` empties if the product is deleted later; the snapshot stays |
+| order_event | id, order_id, from_status?, to_status, actor_id?, created_at | Status history and dashboard timings. No actor means the timeout job did it |
+| staff_member | id, shop_id, user_id, role_preset, permissions{}, receives_order_alerts | Owner-managed. Tick boxes: `orders.view`, `orders.accept`, `orders.update`, `catalogue.edit`, `stock.edit`. Accept and update need view |
+| subscription | shop_id, status, paid_until?, monthly_amount, owner_marked_paid_at?, confirmed_by?, payment_note? | Offline, 3-day grace |
+| activity_log | id, shop_id?, actor_id?, entity, entity_id?, action, before?, after?, created_at | Written by triggers on every change. No shop for platform changes such as settings |
 | device | id, user_id, fcm_token, created_at, last_seen_at | One row per phone or browser that allowed push |
 | app_setting | key, value | order_accept_timeout_min = 15, customer_confirm_timeout_min = 10 |
+
+A `?` marks a column that can be empty.
+
+**Fixed values**, stored as Postgres enums:
+
+| Column | Values |
+|---|---|
+| order.status | new, awaiting_customer, accepted, preparing, out_for_delivery, delivered, rejected, cancelled |
+| order.cancelled_by | customer, staff, system (the timeout job) |
+| payment methods | cash, upi |
+| staff_member.role_preset | order_handler, catalogue_manager, manager |
+| subscription.status | active, payment_sent (the owner tapped "Paid, notify Ezyo"), lapsed (also a new shop that has not paid yet) |
+
+`shop.opening_hours` holds the open periods per day in India time: `{"mon": [["09:00", "13:00"], ["16:00", "21:00"]]}`. A missing day is closed, and a closing time earlier than the opening time is after midnight.
 
 ## Access patterns
 

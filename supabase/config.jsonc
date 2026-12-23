@@ -1,0 +1,9 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  // Anything not set here uses the Supabase defaults.
+  "project_id": "ezyo-mvp",
+  "db": {
+    // Has to match the hosted project.
+    "major_version": 17
+  }
+}

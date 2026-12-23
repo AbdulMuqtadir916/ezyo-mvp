@@ -5,7 +5,7 @@ Shops deliver themselves and customers pay cash or UPI at the door. Pilot: 10 sh
 
 **Status:** M2 Catalogue core, due Wed 23 Dec 2026 · M1 Foundation is past its date with 0 of 8 done · 37 issues open, 0 closed · launch Wed 30 Dec 2026
 
-## Documents (16)
+## Documents (17)
 
 | File | What it answers | Owner | Last updated |
 |---|---|---|---|
@@ -22,6 +22,7 @@ Shops deliver themselves and customers pay cash or UPI at the door. Pilot: 10 sh
 | [docs/design.json](docs/design.json) | The studio project, for importing again | abdul | 2026-12-22 |
 | [docs/decisions/](docs/decisions/) | 18 decision records (ADRs) | abdul | 2026-12-22 |
 | [docs/source/](docs/source/) | The two specs and the design system | abdul | 2026-12-22 |
+| [supabase/README.md](supabase/README.md) | How to run the database on your computer, and its tests | Arbaz | 2026-12-22 |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Branches, pull requests, issues | abdul | 2026-12-22 |
 | [AGENTS.md](AGENTS.md) | Rules for AI coding agents (Claude Code, Codex) | abdul | 2026-12-22 |
 | [CLAUDE.md](CLAUDE.md) | One line that loads AGENTS.md in Claude Code | abdul | 2026-12-22 |
