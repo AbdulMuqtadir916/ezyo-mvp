@@ -309,6 +309,7 @@ describe("products", () => {
 describe("staff, shop and subscription", () => {
   const shop = { name: "Fresh Basket", delivery_fee: 2000, upi_id: "a@b" };
   const paid = { status: "active", paid_until: "2026-12-31" };
+  const unpaid = { status: "lapsed", paid_until: null };
 
   it.each<[string, ActivityType, Change[]]>([
     ["added Ravi as order handler", "staff", [added("staff_member", ravi)]],
@@ -353,6 +354,11 @@ describe("staff, shop and subscription", () => {
       [changed("subscription", paid, { status: "payment_sent" })],
     ],
     [
+      "paid the subscription and told Ezyo",
+      "subscription",
+      [changed("subscription", unpaid, { status: "payment_sent" })],
+    ],
+    [
       "confirmed the payment: paid until 31 Jan 2027",
       "subscription",
       [
@@ -367,6 +373,44 @@ describe("staff, shop and subscription", () => {
       "ended the subscription: paid until 31 Dec 2026",
       "subscription",
       [changed("subscription", paid, { status: "lapsed" })],
+    ],
+    [
+      "ended the subscription",
+      "subscription",
+      [
+        changed(
+          "subscription",
+          { ...unpaid, status: "active" },
+          { status: "lapsed" },
+        ),
+      ],
+    ],
+    // Ezyo did not find the money.
+    [
+      "changed the subscription: status Payment sent → Active and no payment date",
+      "subscription",
+      [
+        changed(
+          "subscription",
+          {
+            ...paid,
+            status: "payment_sent",
+            owner_marked_paid_at: "2026-12-23T18:00:00Z",
+          },
+          { status: "active", owner_marked_paid_at: null },
+        ),
+      ],
+    ],
+    [
+      "changed the subscription: status Payment sent → Lapsed",
+      "subscription",
+      [
+        changed(
+          "subscription",
+          { ...unpaid, status: "payment_sent" },
+          { status: "lapsed" },
+        ),
+      ],
     ],
     [
       "changed the subscription: note Paid in cash",
