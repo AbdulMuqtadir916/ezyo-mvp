@@ -20,6 +20,7 @@ import {
   type PaymentMethod,
 } from "@/lib/shop/orders";
 import { useChange } from "@/lib/use-change";
+import { useDoubleTap } from "@/lib/use-double-tap";
 
 type QuestionSheetProps = {
   title: string;
@@ -45,9 +46,11 @@ function QuestionSheet({
 }: QuestionSheetProps) {
   const { running, failure, run } = useChange();
   const [isChecked, setChecked] = useState(false);
+  const isDoubleTap = useDoubleTap();
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (isDoubleTap()) return;
     setChecked(true);
     if (save && (await run("save", save))) onClose();
   }
