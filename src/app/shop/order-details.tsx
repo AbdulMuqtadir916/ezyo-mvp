@@ -13,6 +13,7 @@ import {
   directionsHref,
   FINISHED,
   formatDay,
+  isEstimate,
   orderNumber,
   rejectOrder,
   saveWeights,
@@ -180,6 +181,7 @@ export function OrderDetails({
           items={order.items_total}
           delivery={order.delivery_fee}
           total={order.grand_total}
+          isEstimate={isEstimate(order)}
         />
         {FINISHED.includes(order.status) ? null : (
           <p className="text-body-md">

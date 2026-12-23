@@ -55,6 +55,12 @@ export type Weights = Record<string, number>;
 
 export const FINISHED: OrderStatus[] = ["delivered", "rejected", "cancelled"];
 const MOST_FINISHED = 20;
+const IN_THE_SHOP: OrderStatus[] = [
+  "new",
+  "awaiting_customer",
+  "accepted",
+  "preparing",
+];
 
 /** Open orders with the oldest first, and the latest finished ones. */
 export async function loadOrders(shopId: string) {
@@ -177,6 +183,16 @@ export function toWeight(text: string, ordered: number): number | null {
   const weight = Number(text);
   return weight >= min && weight <= max ? weight : null;
 }
+
+/** Until everything sold by weight is weighed, the total can still change. */
+export const isEstimate = (order: Order): boolean =>
+  IN_THE_SHOP.includes(order.status) &&
+  order.order_item.some(
+    (line) =>
+      line.ordered_weight !== null &&
+      line.actual_weight === null &&
+      !line.removed_by_seller,
+  );
 
 /** The order as it will be with these weights. The database works it out again. */
 export function withWeights(order: Order, weights: Weights): Order {

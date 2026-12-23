@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import {
+  isEstimate,
   timeLeft,
   toWeight,
   weightRange,
@@ -96,6 +97,16 @@ it("works out the total with new weights and the same delivery fee", () => {
   ]);
   expect(weighed.items_total).toBe(43300);
   expect(weighed.grand_total).toBe(45300);
+});
+
+it("calls the total an estimate until everything is weighed", () => {
+  expect(isEstimate(order)).toBe(true);
+  expect(isEstimate(withWeights(order, { tomatoes: 0.8 }))).toBe(false);
+  expect(isEstimate({ ...order, order_item: [eggs] })).toBe(false);
+  const removed = { ...tomatoes, removed_by_seller: true };
+  expect(isEstimate({ ...order, order_item: [eggs, removed] })).toBe(false);
+  // It left the shop without another weight, so it weighs what was ordered.
+  expect(isEstimate({ ...order, status: "out_for_delivery" })).toBe(false);
 });
 
 it("leaves removed items out of the total", () => {

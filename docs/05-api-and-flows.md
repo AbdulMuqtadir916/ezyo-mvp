@@ -119,7 +119,7 @@ These rows are database functions as well. Each one holds the order, checks the 
 - **The delivery fee stays as it was at checkout** when an order changes, also when the total passes `free_delivery_above`. A changed order may be below the minimum order value.
 - The same answer twice is fine, for example after a try that got no answer. Another answer is refused with a sentence such as "This order was cancelled."
 - A 422 has `status`, `weight` or `reason` in `details`.
-- `accept_deadline` and `confirm_deadline` are worked out from `app_setting` when their time starts. A changed setting counts from the next order on. An order past its deadline is cancelled within a minute, with `cancelled_by` set to `system`.
+- `accept_deadline` and `confirm_deadline` are worked out from `app_setting` when their time starts, so a changed setting does not move a time that is already running. An order past its deadline is cancelled within a minute, with `cancelled_by` set to `system`.
 
 **Live updates.** Every new or changed order sends the event `changed` to the private channel `orders:<shop_id>`. It has no details: the screen loads the orders again, so the access rules apply. The live connection can be down without telling, so the screen also looks every minute, and when the phone wakes up.
 
