@@ -1,7 +1,13 @@
 "use client";
 
 import { Navigation, Phone, Timer } from "lucide-react";
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { PriceSummary } from "@/components/price-summary";
 import { useToast } from "@/components/toast";
 import { TopBar } from "@/components/top-bar";
@@ -72,6 +78,13 @@ export function OrderDetails({
   }, []);
 
   const { status } = saved;
+  // The button that was just used may be gone. A keyboard or a screen reader goes on from here.
+  useEffect(() => {
+    if (document.activeElement === document.body) {
+      heading.current?.focus({ preventScroll: true });
+    }
+  }, [status]);
+
   const isNew = status === "new";
   const isPacking = status === "accepted" || status === "preparing";
   const order = isNew ? withWeights(saved, weights) : saved;
