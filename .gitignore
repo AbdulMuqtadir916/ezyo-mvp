@@ -10,8 +10,9 @@ next-env.d.ts
 # testing
 /coverage
 
-# secrets: never commit any env file
+# secrets: never commit an env file with values. The example holds names only.
 .env*
+!.env.example
 
 # vercel
 .vercel
