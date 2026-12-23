@@ -186,7 +186,7 @@ const FIELDS: Record<string, Record<string, Field>> = {
       show: (value) => formatDate(String(value)),
     },
     monthly_amount: money("Each month"),
-    owner_marked_paid_at: time("The owner paid"),
+    owner_marked_paid_at: time("Payment date"),
     confirmed_by: named("Confirmed by"),
     payment_note: text("Note"),
   },
@@ -576,14 +576,18 @@ function aboutShop({ changes }: Entry, names: Names): Deed {
 function aboutSubscription({ changes: [change] }: Entry, names: Names): Deed {
   const { before, after, action } = change;
   if (action === "update" && before?.status !== after?.status) {
-    const until = `paid until ${formatDate(String(after?.paid_until))}`;
-    switch (after?.status) {
-      case "payment_sent":
-        return ["paid the subscription and told Ezyo"];
-      case "active":
-        return ["confirmed the payment", [until]];
-      case "lapsed":
-        return ["ended the subscription", [until]];
+    // A shop that has never paid has no date.
+    const until = after?.paid_until
+      ? [`paid until ${formatDate(String(after.paid_until))}`]
+      : [];
+    if (after?.status === "payment_sent") {
+      return ["paid the subscription and told Ezyo"];
+    }
+    if (after?.status === "active" && before?.paid_until !== after.paid_until) {
+      return ["confirmed the payment", until];
+    }
+    if (after?.status === "lapsed" && before?.status === "active") {
+      return ["ended the subscription", until];
     }
   }
   return [
