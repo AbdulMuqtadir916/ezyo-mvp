@@ -23,7 +23,7 @@ If two documents disagree and the lines above do not settle it, stop and ask the
 - Supabase in Mumbai: Postgres, row-level security, Realtime, Storage, pg_cron.
 - Firebase: phone OTP login and web push. OpenStreetMap for pins. Sentry and PostHog. Hosted on Vercel.
 
-Commands (Node 22, npm):
+Commands (Node 26, npm):
 
 | Task | Command |
 | --- | --- |
