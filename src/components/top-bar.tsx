@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 type TopBarProps = {
-  title: string;
+  title: ReactNode;
   backHref?: string;
   /** Right side, for example the cart button. */
   trailing?: ReactNode;

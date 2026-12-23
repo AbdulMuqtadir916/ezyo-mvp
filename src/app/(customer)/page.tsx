@@ -1,11 +1,12 @@
 import { Store } from "lucide-react";
 import { EmptyState } from "@/components/empty-state";
+import { Logo } from "@/components/logo";
 import { TopBar } from "@/components/top-bar";
 
 export default function HomePage() {
   return (
     <>
-      <TopBar title="Ezyo" />
+      <TopBar title={<Logo />} />
       <main className="flex flex-1 flex-col">
         <EmptyState
           icon={Store}
