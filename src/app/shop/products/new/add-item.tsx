@@ -162,6 +162,7 @@ function NewItemForm({ shopId, onSaved, path, ...form }: NewItemFormProps) {
   return (
     <ItemForm
       {...form}
+      shopId={shopId}
       path={path}
       notHere={whyNotHere(parent)}
       onSave={async (item, photos) => onSaved(await saveItem(item, photos))}

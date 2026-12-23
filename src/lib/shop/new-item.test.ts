@@ -126,6 +126,15 @@ describe("a product in sizes", () => {
     ).toBeUndefined();
   });
 
+  it("takes any name for a size, also one that every object has", () => {
+    const ticked = ["constructor", "__proto__"];
+    expect(sizes({ ticked, price: "299" }).item).toMatchObject({
+      prices: {
+        sizes: ticked.map((label) => ({ label, selling_price: 29900 })),
+      },
+    });
+  });
+
   it("takes any price for a size, also one above the MRP", () => {
     const rows = { XL: { ...emptyRow, price: "450" } };
     expect(sizes({ price: "299", mrp: "399", rows }).item).toMatchObject({

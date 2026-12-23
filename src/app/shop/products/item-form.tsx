@@ -16,6 +16,7 @@ import {
 } from "@/lib/shop/new-item";
 import type { Photo } from "@/lib/shop/photos";
 import { describeError } from "@/lib/supabase/describe-error";
+import { CustomSizes } from "./custom-sizes";
 import { PhotoPicker } from "./photo-picker";
 import { InStockSwitch, PriceFields, SizePrices, WeightPrices } from "./prices";
 
@@ -28,6 +29,7 @@ const modes = [
 ] as const;
 
 type ItemFormProps = {
+  shopId: string;
   /** The categories from the top down to where the item goes. */
   path: Category[];
   sizeLists: { main: SizeList[]; more: SizeList[] };
@@ -43,6 +45,7 @@ type ItemFormProps = {
 
 /** Give it a new key for every item, because it is filled in only once. */
 export function ItemForm({
+  shopId,
   path,
   sizeLists,
   notHere,
@@ -56,6 +59,9 @@ export function ItemForm({
   const [failure, setFailure] = useState<string>();
   const [asking, setAsking] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [addingSizes, setAddingSizes] = useState(false);
+  const [newListId, setNewListId] = useState(() => crypto.randomUUID());
+  const [customLists, setCustomLists] = useState<SizeList[]>([]);
   const form = useRef<HTMLFormElement>(null);
 
   const isCategory = notHere.product
@@ -67,6 +73,14 @@ export function ItemForm({
   const checked = checkDraft({ ...draft, isCategory }, photosInUse.length);
   // Stay quiet until the first try. After that, messages go as soon as they are fixed.
   const problems = (failedChecks > 0 && checked.problems) || {};
+  // A list made in this form comes with sizeLists too, once the page loads them again.
+  const newLists = customLists.filter(
+    (made) => !sizeLists.main.some((list) => list.id === made.id),
+  );
+  const lists = {
+    main: [...sizeLists.main, ...newLists],
+    more: sizeLists.more,
+  };
 
   useEffect(() => {
     if (failedChecks === 0) return;
@@ -78,6 +92,14 @@ export function ItemForm({
       ...old,
       ...(typeof part === "function" ? part(old) : part),
     }));
+  }
+
+  function addSizes() {
+    // Keep the id until its list is there: an earlier try may be saved, but its answer lost.
+    if (lists.main.some((list) => list.id === newListId)) {
+      setNewListId(crypto.randomUUID());
+    }
+    setAddingSizes(true);
   }
 
   function submit(event: FormEvent) {
@@ -104,139 +126,156 @@ export function ItemForm({
   }
 
   return (
-    <form
-      ref={form}
-      noValidate
-      onSubmit={submit}
-      className="flex flex-col gap-6 p-4"
-    >
-      <p className="text-body-md text-fg-secondary">
-        {path.length > 0
-          ? `In ${path.map((category) => category.name).join(" › ")}`
-          : "At the top level of your products"}
-      </p>
-      <Input
-        label="Name"
-        name="name"
-        autoComplete="off"
-        maxLength={80}
-        value={draft.name}
-        onChange={(event) => change({ name: event.target.value })}
-        error={problems.name}
-      />
-      <Switch
-        label="Mark as category?"
-        hint={
-          notHere.category ??
-          notHere.product ??
-          "A category holds other items, such as Vegetables."
-        }
-        checked={isCategory}
-        disabled={Boolean(notHere.category ?? notHere.product)}
-        onChange={(event) => change({ isCategory: event.target.checked })}
-      />
-      <PhotoPicker
-        label={isCategory ? "Photo, optional" : `Photos, up to ${MAX_PHOTOS}`}
-        max={isCategory ? 1 : MAX_PHOTOS}
-        photos={photosInUse}
-        error={problems.photos}
-        onAdd={(added) =>
-          setPhotos((old) => [...old, ...added].slice(0, MAX_PHOTOS))
-        }
-        onRemove={(id) =>
-          setPhotos((old) =>
-            isCategory ? [] : old.filter((photo) => photo.id !== id),
-          )
-        }
-      />
+    <>
+      <form
+        ref={form}
+        noValidate
+        onSubmit={submit}
+        className="flex flex-col gap-6 p-4"
+      >
+        <p className="text-body-md text-fg-secondary">
+          {path.length > 0
+            ? `In ${path.map((category) => category.name).join(" › ")}`
+            : "At the top level of your products"}
+        </p>
+        <Input
+          label="Name"
+          name="name"
+          autoComplete="off"
+          maxLength={80}
+          value={draft.name}
+          onChange={(event) => change({ name: event.target.value })}
+          error={problems.name}
+        />
+        <Switch
+          label="Mark as category?"
+          hint={
+            notHere.category ??
+            notHere.product ??
+            "A category holds other items, such as Vegetables."
+          }
+          checked={isCategory}
+          disabled={Boolean(notHere.category ?? notHere.product)}
+          onChange={(event) => change({ isCategory: event.target.checked })}
+        />
+        <PhotoPicker
+          label={isCategory ? "Photo, optional" : `Photos, up to ${MAX_PHOTOS}`}
+          max={isCategory ? 1 : MAX_PHOTOS}
+          photos={photosInUse}
+          error={problems.photos}
+          onAdd={(added) =>
+            setPhotos((old) => [...old, ...added].slice(0, MAX_PHOTOS))
+          }
+          onRemove={(id) =>
+            setPhotos((old) =>
+              isCategory ? [] : old.filter((photo) => photo.id !== id),
+            )
+          }
+        />
 
-      {isCategory ? null : (
-        <>
-          <Input
-            label="Brand, optional"
-            name="brand"
-            autoComplete="off"
-            maxLength={40}
-            value={draft.brand}
-            onChange={(event) => change({ brand: event.target.value })}
-          />
-          <ChipGroup label="Does this product come in sizes?">
-            {modes.map(({ value, label }) => (
-              <Chip
-                key={value}
-                type="radio"
-                name="mode"
-                checked={draft.mode === value}
-                onChange={() => change({ mode: value })}
-              >
-                {label}
-              </Chip>
-            ))}
-          </ChipGroup>
-          {draft.mode === "weight" ? (
-            <WeightPrices draft={draft} problems={problems} change={change} />
-          ) : (
+        {isCategory ? null : (
+          <>
             <Input
-              label="Unit, such as piece or pack"
-              name="unit"
+              label="Brand, optional"
+              name="brand"
               autoComplete="off"
-              maxLength={20}
-              value={draft.unit}
-              onChange={(event) => change({ unit: event.target.value })}
-              error={problems.unit}
+              maxLength={40}
+              value={draft.brand}
+              onChange={(event) => change({ brand: event.target.value })}
             />
-          )}
-          {draft.mode === "none" ? (
-            <PriceFields draft={draft} problems={problems} change={change} />
+            <ChipGroup label="Does this product come in sizes?">
+              {modes.map(({ value, label }) => (
+                <Chip
+                  key={value}
+                  type="radio"
+                  name="mode"
+                  checked={draft.mode === value}
+                  onChange={() => change({ mode: value })}
+                >
+                  {label}
+                </Chip>
+              ))}
+            </ChipGroup>
+            {draft.mode === "weight" ? (
+              <WeightPrices draft={draft} problems={problems} change={change} />
+            ) : (
+              <Input
+                label="Unit, such as piece or pack"
+                name="unit"
+                autoComplete="off"
+                maxLength={20}
+                value={draft.unit}
+                onChange={(event) => change({ unit: event.target.value })}
+                error={problems.unit}
+              />
+            )}
+            {draft.mode === "none" ? (
+              <PriceFields draft={draft} problems={problems} change={change} />
+            ) : null}
+            {draft.mode === "size" ? (
+              <SizePrices
+                lists={lists}
+                onCustom={addSizes}
+                draft={draft}
+                problems={problems}
+                change={change}
+                showStock={!editing}
+              />
+            ) : editing ? null : (
+              <InStockSwitch draft={draft} change={change} />
+            )}
+          </>
+        )}
+
+        <div className="flex flex-col gap-3">
+          {failure ? (
+            <p role="alert" className="text-body-md text-error">
+              {failure}
+            </p>
           ) : null}
-          {draft.mode === "size" ? (
-            <SizePrices
-              lists={sizeLists}
-              draft={draft}
-              problems={problems}
-              change={change}
-              showStock={!editing}
-            />
-          ) : editing ? null : (
-            <InStockSwitch draft={draft} change={change} />
-          )}
-        </>
-      )}
+          <Button type="submit" size="xl" loading={saving}>
+            {editing ? "Save" : isCategory ? "Add category" : "Add product"}
+          </Button>
+        </div>
 
-      <div className="flex flex-col gap-3">
-        {failure ? (
-          <p role="alert" className="text-body-md text-error">
-            {failure}
-          </p>
+        {asking && checked.item ? (
+          <Sheet
+            title={`Make ${checked.item.name} a category?`}
+            onClose={() => setAsking(false)}
+          >
+            <p className="text-body-md text-fg-secondary">
+              Its prices, sizes, stock and other photos are deleted. This
+              can&apos;t be undone.
+            </p>
+            <div className="mt-2 flex flex-col gap-3">
+              <Button
+                variant="destructive"
+                className="bg-app"
+                onClick={() => void save(checked.item)}
+              >
+                Make it a category
+              </Button>
+              <Button variant="secondary" onClick={() => setAsking(false)}>
+                Cancel
+              </Button>
+            </div>
+          </Sheet>
         ) : null}
-        <Button type="submit" size="xl" loading={saving}>
-          {editing ? "Save" : isCategory ? "Add category" : "Add product"}
-        </Button>
-      </div>
-
-      {asking && checked.item ? (
-        <Sheet
-          title={`Make ${checked.item.name} a category?`}
-          onClose={() => setAsking(false)}
-        >
-          <p className="text-body-md text-fg-secondary">
-            Its prices, sizes, stock and other photos are deleted. This
-            can&apos;t be undone.
-          </p>
-          <div className="mt-2 flex flex-col gap-3">
-            <Button
-              variant="destructive"
-              className="bg-app"
-              onClick={() => void save(checked.item)}
-            >
-              Make it a category
-            </Button>
-            <Button variant="secondary" onClick={() => setAsking(false)}>
-              Cancel
-            </Button>
-          </div>
-        </Sheet>
+      </form>
+      {/* It has a form of its own, which can't be inside this one. */}
+      {addingSizes ? (
+        <CustomSizes
+          id={newListId}
+          shopId={shopId}
+          lists={[...lists.main, ...lists.more]}
+          onSaved={(list) => {
+            setCustomLists((old) => [...old, list]);
+            change({ sizeListId: list.id, ticked: list.values });
+            setAddingSizes(false);
+          }}
+          onClose={() => setAddingSizes(false)}
+        />
       ) : null}
-    </form>
+    </>
   );
 }

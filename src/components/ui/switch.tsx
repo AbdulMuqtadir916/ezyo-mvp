@@ -12,7 +12,7 @@ export function Switch({ label, hint, className, ...props }: SwitchProps) {
 
   return (
     <div className={cn("flex flex-col gap-1", className)}>
-      <label className="relative flex min-h-11 items-center justify-between gap-3 text-label-lg">
+      <label className="relative flex min-h-11 items-center justify-between gap-3 text-label-lg wrap-anywhere">
         {label}
         <input
           type="checkbox"

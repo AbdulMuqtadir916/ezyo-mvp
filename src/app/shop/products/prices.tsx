@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Chip, ChipGroup } from "@/components/ui/chip";
@@ -7,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import type { SizeList } from "@/lib/shop/catalogue";
 import {
-  emptyRow,
+  rowOf,
   weightChoices,
   type Draft,
   type Problems,
@@ -62,6 +63,8 @@ export function InStockSwitch({
 type SizePricesProps = PricesProps & {
   /** "main" fits this kind of shop, "more" is everything else. */
   lists: { main: SizeList[]; more: SizeList[] };
+  /** The seller wants sizes that are in none of the lists. */
+  onCustom: () => void;
   /** A switch for the stock of each size. */
   showStock: boolean;
 };
@@ -69,6 +72,7 @@ type SizePricesProps = PricesProps & {
 /** Pick a list, tick the sizes, and give them their prices. */
 export function SizePrices({
   lists,
+  onCustom,
   draft,
   problems,
   change,
@@ -83,7 +87,7 @@ export function SizePrices({
 
   function changeRow(label: string, part: Parameters<Change<SizeRow>>[0]) {
     change(({ rows }) => {
-      const row = rows[label] ?? emptyRow;
+      const row = rowOf(rows, label);
       const next = typeof part === "function" ? part(row) : part;
       return { rows: { ...rows, [label]: { ...row, ...next } } };
     });
@@ -113,11 +117,21 @@ export function SizePrices({
           <Button
             variant="tertiary"
             size="sm"
+            className="px-2"
             onClick={() => setShowMore(true)}
           >
             More types
           </Button>
         )}
+        <Button
+          variant="tertiary"
+          size="sm"
+          className="px-2"
+          onClick={onCustom}
+        >
+          <Plus aria-hidden />
+          Custom
+        </Button>
       </ChipGroup>
 
       {list ? (
@@ -164,7 +178,7 @@ export function SizePrices({
               <li key={label}>
                 <SizeFields
                   label={label}
-                  row={draft.rows[label] ?? emptyRow}
+                  row={rowOf(draft.rows, label)}
                   usual={draft.samePrice ? draft : undefined}
                   problems={problems}
                   change={(part) => changeRow(label, part)}
@@ -201,12 +215,13 @@ function SizeFields({
     <fieldset className="rounded-lg border border-line bg-surface-1 p-3">
       <legend className="sr-only">Size {label}</legend>
       <div className="flex items-center justify-between gap-3">
-        <span aria-hidden className="text-heading-sm">
+        <span aria-hidden className="text-heading-sm wrap-anywhere">
           {label}
         </span>
         {showStock ? (
           <Switch
             label="In stock"
+            className="shrink-0"
             checked={row.inStock}
             onChange={(event) => change({ inStock: event.target.checked })}
           />
