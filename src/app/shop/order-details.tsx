@@ -20,6 +20,7 @@ import {
   directionsHref,
   FINISHED,
   formatDay,
+  isEstimate,
   markDelivered,
   orderNumber,
   rejectOrder,
@@ -196,6 +197,7 @@ export function OrderDetails({
           items={order.items_total}
           delivery={order.delivery_fee}
           total={order.grand_total}
+          isEstimate={isEstimate(order)}
         />
         {paidWith ? (
           <p className="text-body-md">Paid {PAYS[paidWith]}.</p>
