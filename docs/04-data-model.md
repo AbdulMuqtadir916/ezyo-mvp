@@ -32,8 +32,8 @@ erDiagram
 | Table | Key columns | Notes |
 |---|---|---|
 | profiles | id, firebase_uid?, phone (unique), name?, is_super_admin, referred_by_shop? | One row per person, whatever roles they hold. `firebase_uid` is the login id. It is empty until the first OTP login, so owners and staff can be added by phone number first |
-| customer_address | id, user_id, label, address, landmark, lat, lng | Needed for the radius check |
-| shop_category | id, name, icon | Admin-owned |
+| customer_address | id, user_id, label, address, landmark?, lat, lng | Needed for the radius check |
+| shop_category | id, name, icon? | Admin-owned |
 | shop | id, code (unique), owner_user_id, shop_category_id, name, lat, lng, address, opening_hours, delivery_radius_km, min_order_value?, delivery_fee, free_delivery_above?, accepted_payment_methods[], upi_id?, upi_qr_url? | Exactly one category. `code` is the readable name in `?shop=<code>` links, set by the Super Admin |
 | catalog_node | id, shop_id, parent_id?, node_type (category/product), name, image_urls[], sort_order, is_hidden, depth, child_kind (derived) | Categories go 1 to 5 deep; a product inside a level-5 category has depth 6. R1 to R9 enforced in the database and server |
 | product_details | node_id, brand?, unit, mrp?, selling_price?, in_stock, variant_mode (none/size/weight) | 1:1 with a product node |
@@ -45,7 +45,7 @@ erDiagram
 | order_event | id, order_id, from_status?, to_status, actor_id?, created_at | Status history and dashboard timings. No actor means the timeout job did it |
 | staff_member | id, shop_id, user_id, role_preset, permissions{}, receives_order_alerts | Owner-managed. Tick boxes: `orders.view`, `orders.accept`, `orders.update`, `catalogue.edit`, `stock.edit`. Accept and update need view |
 | subscription | shop_id, status, paid_until?, monthly_amount, owner_marked_paid_at?, confirmed_by?, payment_note? | Offline, 3-day grace |
-| activity_log | id, shop_id?, actor_id?, entity, entity_id, action, before, after, created_at | Written by triggers on every change. No shop for platform changes such as settings |
+| activity_log | id, shop_id?, actor_id?, entity, entity_id?, action, before?, after?, created_at | Written by triggers on every change. No shop for platform changes such as settings |
 | device | id, user_id, fcm_token, created_at, last_seen_at | One row per phone or browser that allowed push |
 | app_setting | key, value | order_accept_timeout_min = 15, customer_confirm_timeout_min = 10 |
 
