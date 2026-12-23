@@ -126,7 +126,7 @@ Shops deliver themselves and customers pay cash or UPI at the door. Pilot: 10 sh
 
 Names only. Values live in Vercel; never put them in git, an issue, Slack or a prompt.
 
-**One environment for now:** Production, previews and laptops all use the same Supabase and Firebase projects. Use only test data, and clear it before the pilot launch.
+**One environment for now:** Production, previews and laptops all use the same Supabase and Firebase projects. Use only test data, and clear it before the first real shop is added ([how](supabase/README.md#test-data)).
 
 **Public:** readable in the browser. The `NEXT_PUBLIC_` prefix is required.
 

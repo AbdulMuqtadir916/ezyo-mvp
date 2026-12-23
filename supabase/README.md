@@ -30,11 +30,28 @@ These commands touch only your computer. To apply merged migrations to the share
 | +1 650 555 0106 | Customer |
 | +1 650 555 0107 | Customer with a second address too far away to deliver to |
 
-The codes are set in Firebase, under the test numbers for phone sign-in. This repository is public, so never write a code here, in an issue or in a prompt.
+The codes are set in Firebase, under the test numbers for phone sign-in. Give every number its own random code, never one like 123456: anyone can read the numbers here, so the code is all that protects the Super Admin. This repository is public, so never write a code here, in an issue or in a prompt.
 
 Fresh Basket is open all day. Style Corner has a lunch break and is closed on Sundays.
 
-**Before launch, all of this has to go**, because the first person is a Super Admin:
+**Before the first real shop is added ([#36](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/36)), all of this has to go**, because the first person is a Super Admin:
 
-- Rebuild the shared database from empty, without the test data. Ask abdul first, it deletes everything. Deleting single people does not work: shops, orders and the log point at them.
-- Delete the test numbers in Firebase.
+1. Rebuild the shared database from empty, without the test data (`--no-seed`). Ask abdul first, it deletes everything. Deleting single people does not work: shops, orders and the log point at them. The shop categories and size templates come back by themselves, because a migration adds them.
+2. Delete the test numbers in Firebase.
+3. Make the first real Super Admin.
+
+## The first Super Admin
+
+Only a Super Admin can add shops, and no screen can make one. In an empty database, do this:
+
+1. The person logs in to the app with their own number.
+2. Run this in the SQL editor of the Supabase dashboard, with that number:
+
+   ```sql
+   update public.profiles set is_super_admin = true
+   where phone = '+91XXXXXXXXXX' returning phone;
+   ```
+
+3. Check that it shows one row. No row means that nobody has logged in with that number.
+
+Log in first, so that a typing mistake finds nobody instead of making a stranger Super Admin. Never write the real number here, in an issue or in a prompt.
