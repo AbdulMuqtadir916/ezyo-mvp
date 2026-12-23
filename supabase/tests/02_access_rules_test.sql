@@ -1,7 +1,7 @@
 -- Issue #4: who can read and change what. The people are in fixtures.psql.
 begin;
 \ir fixtures.psql
-select plan(70);
+select plan(78);
 
 -- Before login, and after login without a profile ------------------------------
 
@@ -133,15 +133,23 @@ insert into public.shop (id, code, owner_user_id, shop_category_id, name, lat, l
 select is(tests.who_can($$ insert into public.subscription (shop_id, monthly_amount) values (tests.id('shop_c'), 50000) $$),
   'admin', 'only the Super Admin starts a subscription');
 
-select is(tests.who_can($$ insert into public.staff_member (shop_id, user_id, role_preset)
-    values (tests.id('shop_a'), tests.id('customer_2'), 'manager') $$),
+select is(tests.who_can($$ select public.add_staff(tests.id('shop_a'), '+12025550108', 'manager') $$),
   'owner_a', 'only the owner adds staff');
+select is(tests.who_can($$ insert into public.staff_member (shop_id, user_id, role_preset)
+    values (tests.id('shop_a'), tests.id('owner_b'), 'manager') $$),
+  '', 'never by id: an owner could add anyone and then read their phone number');
+select is(tests.who_can($$ update public.staff_member set user_id = tests.id('owner_b') where id = tests.id('no_boxes_a') $$),
+  '', 'nobody changes the person on a staff row, for the same reason');
 select is(tests.who_can($$ update public.staff_member set permissions = '{"stock.edit": true}' where id = tests.id('no_boxes_a') $$),
   'owner_a', 'only the owner changes permissions, staff cannot tick their own boxes');
 select is(tests.who_can($$ delete from public.staff_member where id = tests.id('no_boxes_a') $$),
   'owner_a', 'only the owner removes staff');
 select is(tests.who_can($$ update public.staff_member set shop_id = tests.id('shop_b') where id = tests.id('no_boxes_a') $$),
   '', 'nobody moves a staff row to another shop');
+select tests.login('owner_a');
+select is((select permissions from public.add_staff(tests.id('shop_a'), '+12025550130', 'order_handler', '{"orders.view": true}')),
+  '{"orders.view": true}', 'staff can be added before their first login');
+select tests.logout();
 
 -- Changing: size lists, people, platform ---------------------------------------
 
@@ -168,8 +176,18 @@ select is(tests.who_can($$ insert into public.profiles (phone, name) values ('+1
 select is(tests.who_can($$ insert into public.customer_address (user_id, label, address, lat, lng)
     values (tests.id('customer_1'), 'Work', '2 Test Road', 17, 78) $$),
   'customer_1', 'people add addresses only for themselves');
+select is(tests.who_can($$ select public.register_device('test-token-2') $$),
+  'admin catalogue_a customer_1 customer_2 handler_a manager_a no_boxes_a owner_a owner_b',
+  'everyone with a profile saves a push token');
 select is(tests.who_can($$ insert into public.device (user_id, fcm_token) values (tests.id('customer_1'), 'test-token-2') $$),
-  'customer_1', 'people add devices only for themselves');
+  '', 'only through that function');
+select is(tests.who_can($$ delete from public.device $$),
+  'customer_1', 'people remove only their own devices');
+select tests.login('customer_2');
+select public.register_device('test-token-1');
+select tests.logout();
+select is((select user_id from public.device where fcm_token = 'test-token-1'), tests.id('customer_2'),
+  'when someone else logs in on the same phone, its alerts go to them');
 select is(tests.who_can($$ update public.app_setting set value = '20' where key = 'order_accept_timeout_min' $$),
   'admin', 'only the Super Admin changes the timeouts');
 select is(tests.who_can($$ update public.shop_category set name = 'New name' where id = tests.id('groceries') $$),
@@ -222,6 +240,15 @@ select throws_ok($$ select public.ensure_profile() $$, '42501', 'Log in with you
   'a login without a verified phone number gets no profile');
 select tests.login('new_customer');
 select is((select count(*) from public.profiles), 1::bigint, 'a new customer sees no one else');
+
+select tests.logout();
+update tests.people set phone = '+12025550131' where who = 'customer_2';
+insert into tests.people values ('next_holder', '+12025550108');
+select tests.login('customer_2');
+select is((select phone from public.ensure_profile()), '+12025550131', 'a changed phone number is saved at the next login');
+select tests.login('next_holder');
+select isnt((select id from public.ensure_profile()), tests.id('customer_2'),
+  'so whoever gets the old number later starts with a profile of their own');
 
 select tests.logout();
 select * from finish();
