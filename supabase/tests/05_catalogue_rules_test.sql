@@ -3,23 +3,6 @@ begin;
 \ir fixtures.psql
 select plan(58);
 
--- "done", or the status code, the rule and the message the seller would see.
-create function tests.outcome(statement text) returns text
-language plpgsql as $$
-declare
-  code text;
-  rule text;
-  message text;
-begin
-  execute statement;
-  return 'done';
-exception when others then
-  get stacked diagnostics code = returned_sqlstate, rule = pg_exception_detail, message = message_text;
-  return concat_ws(' ',
-    case code when 'PT422' then '422' when 'PT404' then '404' when '42501' then '403' else code end,
-    nullif(rule, ''), message);
-end $$;
-
 -- Items in shop A by name. Names are unique in this file.
 create function tests.item(item_name text) returns public.catalog_node
 language sql stable security definer as $$
