@@ -1,0 +1,70 @@
+import { expect, test } from "vitest";
+import { alertsFor, customerText, shopText, type PushEvent } from "./messages";
+
+const event = (change: Partial<PushEvent>): PushEvent => ({
+  order_id: "o1",
+  from_status: "new",
+  to_status: "accepted",
+  cancelled_by: null,
+  reason: null,
+  grand_total: 23000,
+  shop_name: "Fresh Basket",
+  customer_tokens: ["customer"],
+  shop_tokens: ["owner", "staff"],
+  ...change,
+});
+const titles = (change: Partial<PushEvent>) => ({
+  customer: customerText(event(change))?.title,
+  shop: shopText(event(change))?.title,
+});
+
+test("the shop hears about a new order, and the customer has just placed it", () => {
+  expect(titles({ from_status: null, to_status: "new" })).toEqual({
+    shop: "New order",
+  });
+});
+
+test("the customer hears about every step of the shop", () => {
+  const steps = [
+    "accepted",
+    "awaiting_customer",
+    "preparing",
+    "out_for_delivery",
+    "delivered",
+    "rejected",
+  ] as const;
+  for (const to_status of steps) {
+    const { customer, shop } = titles({ to_status });
+    expect(customer, to_status).toBeTruthy();
+    expect(shop, to_status).toBeUndefined();
+  }
+});
+
+test("the shop hears that a changed order is confirmed", () => {
+  expect(
+    titles({ from_status: "awaiting_customer", to_status: "accepted" }),
+  ).toEqual({ shop: "The customer confirmed" });
+});
+
+test("a cancelled order tells the side that did not do it, or both", () => {
+  const to_status = "cancelled";
+  expect(titles({ to_status, cancelled_by: "customer" })).toEqual({
+    shop: "The customer cancelled",
+  });
+  expect(titles({ to_status, cancelled_by: "staff" })).toEqual({
+    customer: "Fresh Basket cancelled your order",
+  });
+  expect(titles({ to_status, cancelled_by: "system" })).toEqual({
+    customer: "Your order from Fresh Basket was cancelled",
+    shop: "Order cancelled",
+  });
+});
+
+test("each side opens its own page, and a side without phones is left out", () => {
+  const cancelled = event({ to_status: "cancelled", cancelled_by: "system" });
+  expect(alertsFor(cancelled).map(({ url, tokens }) => [url, tokens])).toEqual([
+    ["/orders/o1", ["customer"]],
+    ["/shop?order=o1", ["owner", "staff"]],
+  ]);
+  expect(alertsFor({ ...cancelled, shop_tokens: [] })).toHaveLength(1);
+});

@@ -12,6 +12,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { forgetDevice, keepAlerts } from "@/lib/alerts";
 import { completeLogin, type Profile } from "@/lib/auth/complete-login";
 import { getFirebaseAuth, isFirebaseConfigured } from "@/lib/firebase/client";
 
@@ -62,6 +63,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return onAuthStateChanged(getFirebaseAuth(), () => void refresh());
   }, [refresh]);
 
+  // The alerts on this phone follow whoever logs in on it.
+  const profileId = state.profile?.id;
+  useEffect(() => {
+    if (profileId) void keepAlerts();
+  }, [profileId]);
+
   const setName = useCallback((name: string) => {
     setState((old) =>
       old.profile ? { ...old, profile: { ...old.profile, name } } : old,
@@ -72,7 +79,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => ({
       ...state,
       retry: () => void refresh(),
-      logOut: () => signOut(getFirebaseAuth()),
+      logOut: async () => {
+        // First, because the database only lets a person remove their own phone.
+        await forgetDevice();
+        await signOut(getFirebaseAuth());
+      },
       setName,
     }),
     [state, refresh, setName],

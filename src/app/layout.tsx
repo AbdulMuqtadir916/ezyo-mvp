@@ -12,6 +12,7 @@ const jakarta = Plus_Jakarta_Sans({
 export const metadata: Metadata = {
   title: { default: "Ezyo", template: "%s | Ezyo" },
   description: "Order from the shops in your neighbourhood.",
+  appleWebApp: { title: "Ezyo" },
 };
 
 export const viewport: Viewport = {

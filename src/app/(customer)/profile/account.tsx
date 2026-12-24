@@ -11,6 +11,7 @@ import {
   User,
 } from "lucide-react";
 import Link from "next/link";
+import { AlertsCard } from "@/components/alerts-card";
 import { useAuth } from "@/components/auth-provider";
 import { CARD, CARD_LINK, IconCircle } from "@/components/card";
 import { EmptyState } from "@/components/empty-state";
@@ -60,6 +61,7 @@ export function Account() {
         <div className="flex flex-col gap-4 p-4">
           <Person profile={profile} />
           <Links profile={profile} />
+          <AlertsCard why="We tell you when something happens with your orders." />
           <Button
             variant="secondary"
             className="bg-app"

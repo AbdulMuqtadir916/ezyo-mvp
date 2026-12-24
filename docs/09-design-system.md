@@ -92,6 +92,7 @@ From the customer mock-ups of 24 Dec 2026 (Home, Shop, Cart, Checkout), which ab
 | Bottom sheet | Top radius 28, drag handle, 24px padding | Opens over a navy scrim |
 | Cart row | Height 44: name, quantity, price |  |
 | Empty state | 80px icon, title, subtitle, primary button |  |
+| Alerts card | 24px bell, title, reason; Turn on | Hidden once alerts are on. Blocked: says where to allow them. iPhone in the browser: the three steps to put Ezyo on the home screen, because it has no alerts without that |
 | Toast | Above bottom nav, radius 12 | Closes after 2.5 seconds |
 | Skeleton loader | Matches the shape it replaces | Shimmer left to right |
 
