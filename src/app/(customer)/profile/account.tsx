@@ -15,6 +15,7 @@ import { AlertsCard } from "@/components/alerts-card";
 import { useAuth } from "@/components/auth-provider";
 import { CARD, CARD_LINK, IconCircle } from "@/components/card";
 import { EmptyState } from "@/components/empty-state";
+import { InstallCard } from "@/components/install-card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Profile } from "@/lib/auth/complete-login";
@@ -62,6 +63,11 @@ export function Account() {
           <Person profile={profile} />
           <Links profile={profile} />
           <AlertsCard why="We tell you when something happens with your orders." />
+          <InstallCard
+            isPermanent
+            hasAlertsCard
+            why="Open Ezyo with one tap."
+          />
           <Button
             variant="secondary"
             className="bg-app"
