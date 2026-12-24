@@ -109,8 +109,7 @@ function Form({ shopId, start }: { shopId: string; start: SettingsForm }) {
       return;
     }
     void run("save", async () => {
-      await saveSettings(shopId, settings, form.qr, savedQr);
-      setSavedQr(form.qr);
+      setSavedQr(await saveSettings(shopId, settings, form.qr, savedQr));
       setMapOpen(false);
       showToast("Saved");
     });

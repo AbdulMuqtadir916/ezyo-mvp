@@ -173,13 +173,16 @@ export function checkSettings(
   };
 }
 
-/** Saves everything in one go. oldQr is the code that was there when the form opened. */
+/**
+ * Saves everything in one go. oldQr is the code that was saved until now. Gives back the
+ * one that is saved now, so that the next save can delete it.
+ */
 export async function saveSettings(
   shopId: string,
   settings: SettingsToSave,
   qr: Photo | null,
   oldQr: Photo | null,
-) {
+): Promise<Photo | null> {
   const path = qr ? await uploadPhoto(shopId, qr, "upi/") : null;
   await getSupabase()
     .from("shop")
@@ -192,4 +195,5 @@ export async function saveSettings(
   if (oldQr && "path" in oldQr && oldQr.path !== path) {
     void deleteUnusedPhotos([oldQr.path]);
   }
+  return path ? savedPhoto(path) : null;
 }

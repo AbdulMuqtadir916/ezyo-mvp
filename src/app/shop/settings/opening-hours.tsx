@@ -1,7 +1,7 @@
 "use client";
 
 import { Plus, X } from "lucide-react";
-import { useId } from "react";
+import { useEffect, useId, useRef, type RefObject } from "react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -57,6 +57,21 @@ type DayRowProps = {
 function DayRow({ name, periods, error, onChange, onCopy }: DayRowProps) {
   const errorId = useId();
   const isOpen = periods.length > 0;
+  const breakButton = useRef<HTMLButtonElement>(null);
+  const secondPart = useRef<HTMLInputElement>(null);
+  const isFocusLost = useRef(false);
+
+  // Adding or removing a break takes away the button that was used.
+  useEffect(() => {
+    if (!isFocusLost.current) return;
+    isFocusLost.current = false;
+    (secondPart.current ?? breakButton.current)?.focus();
+  }, [periods.length]);
+
+  function changeParts(parts: Period[]) {
+    isFocusLost.current = true;
+    onChange(parts);
+  }
 
   function setTime(index: number, side: 0 | 1, time: string) {
     onChange(
@@ -84,6 +99,7 @@ function DayRow({ name, periods, error, onChange, onCopy }: DayRowProps) {
           <div key={index} className="flex flex-col gap-1">
             <div className="flex items-center gap-2">
               <TimeField
+                field={index === 1 ? secondPart : undefined}
                 label={`${name} opens${which}`}
                 value={opens}
                 isWrong={isWrong}
@@ -106,7 +122,7 @@ function DayRow({ name, periods, error, onChange, onCopy }: DayRowProps) {
                   size="icon"
                   aria-label={`Remove part ${index + 1} of ${name}`}
                   onClick={() =>
-                    onChange(periods.filter((_, at) => at !== index))
+                    changeParts(periods.filter((_, at) => at !== index))
                   }
                 >
                   <X aria-hidden />
@@ -135,7 +151,8 @@ function DayRow({ name, periods, error, onChange, onCopy }: DayRowProps) {
               variant="tertiary"
               size="md"
               className="px-0"
-              onClick={() => onChange(withBreak(periods[0]!))}
+              ref={breakButton}
+              onClick={() => changeParts(withBreak(periods[0]!))}
             >
               <Plus aria-hidden />
               Add a break
@@ -172,6 +189,7 @@ function withBreak([opens, closes]: Period): Period[] {
 }
 
 type TimeFieldProps = {
+  field?: RefObject<HTMLInputElement | null>;
   label: string;
   value: string;
   isWrong: boolean;
@@ -180,6 +198,7 @@ type TimeFieldProps = {
 };
 
 function TimeField({
+  field,
   label,
   value,
   isWrong,
@@ -188,6 +207,7 @@ function TimeField({
 }: TimeFieldProps) {
   return (
     <input
+      ref={field}
       type="time"
       aria-label={label}
       value={value}
