@@ -2,7 +2,7 @@
 -- answers are cancelled.
 begin;
 \ir fixtures.psql
-select plan(55);
+select plan(59);
 
 create function tests.accept(name text, weights text default '{}') returns text language sql as $$
   select tests.outcome(format('select public.accept_order(%L, %L)', tests.id(name), weights))
@@ -98,7 +98,8 @@ select results_eq(
   $$ select from_status::text, actor_id from public.order_event
      where order_id = tests.id('big') and to_status = 'accepted' $$,
   $$ values ('new', tests.id('handler_a')) $$, 'the history says who accepted it');
-select is(tests.accept('big'), 'done', 'a second tap is fine');
+select is(tests.accept('big', tests.line('apples_line', 0.8251)), 'done', 'a second tap is fine');
+select is(tests.accept('big'), 'done', 'also without the weights');
 select is(tests.order_now('big'), 'accepted 19567 + 2000 = 21567', 'and changes nothing');
 select is((select count(*) from public.order_event where order_id = tests.id('big')), 2::bigint,
   'the history has it once');
@@ -110,6 +111,9 @@ select is(tests.order_now('order_1'), 'accepted 12000 + 0 = 12000', 'the totals 
 select is(tests.weigh('big', tests.line('plums_line', 0.525)), 'done', 'a weight after accepting');
 select is(tests.line_now('plums_line'), '0.500 0.525 1750', 'is rounded to whole paise');
 select is(tests.order_now('big'), 'accepted 19650 + 2000 = 21650', 'and added up');
+select is(tests.accept('big', tests.line('plums_line', 0.5)),
+  '422 status This order is already accepted.', 'accepting with an older weight is another answer');
+select is(tests.line_now('plums_line'), '0.500 0.525 1750', 'and does not undo the newer one');
 select tests.set_status('big', 'preparing');
 select is(tests.weigh('big', tests.line('apples_line', 0.75)), 'done', 'while preparing');
 select is(tests.order_now('big'), 'preparing 18750 + 2000 = 20750', 'a weight can be put right');
@@ -152,18 +156,23 @@ insert into public."order" (id, idempotency_key, shop_id, customer_id, status, i
     o.status::public.order_status, 100, 0, 100, 'cash', '{}', now() + o.accept, now() + o.confirm
   from (values
     ('late new', 'new', interval '-1 second', null::interval),
+    ('answered late', 'new', interval '-1 second', null),
     ('new', 'new', interval '1 second', null),
     ('late waiting', 'awaiting_customer', interval '-9 minutes', interval '-1 second'),
     ('waiting', 'awaiting_customer', interval '-9 minutes', interval '1 second'),
     ('accepted', 'accepted', interval '-9 minutes', null)
   ) as o (name, status, accept, confirm);
+select tests.login('handler_a');
+select is(tests.accept('answered late'), 'done', 'until the timer runs, a late answer still counts');
+select tests.logout();
 select lives_ok('select private.cancel_expired_orders()', 'the timer runs');
 select results_eq(
   $$ select o.name, x.status::text, x.cancelled_by::text, x.cancel_reason
-     from unnest('{late new,new,late waiting,waiting,accepted}'::text[]) with ordinality as o (name, place)
+     from unnest('{late new,answered late,new,late waiting,waiting,accepted}'::text[]) with ordinality as o (name, place)
      join public."order" x on x.id = tests.id(o.name) order by o.place $$,
   $$ values
     ('late new', 'cancelled', 'system', 'No answer from the shop'),
+    ('answered late', 'accepted', null, null),
     ('new', 'new', null, null),
     ('late waiting', 'cancelled', 'system', 'No answer from the customer'),
     ('waiting', 'awaiting_customer', null, null),

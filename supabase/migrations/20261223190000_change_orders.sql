@@ -29,10 +29,21 @@ begin
   ) then
     raise sqlstate 'PT404' using message = 'This item is no longer in the order.';
   end if;
-  -- The same items again: a second tap, or a try that got no answer.
+  -- The same answer again is fine: it is a second tap, or a try that got no answer. With other
+  -- weights, or a stock that does not match what was chosen, it can be another answer. The shop
+  -- then hears how the order is now, and not that everything was saved.
   if held.status = 'awaiting_customer' and not exists (
     select from public.order_item i
-    where i.order_id = held.id and i.removed_by_seller <> (i.id = any(item_ids))
+    left join public.product_details d on d.node_id = i.node_id
+    left join public.size_variant v on v.id = i.size_variant_id
+    where i.order_id = held.id and (
+      i.removed_by_seller <> (i.id = any(item_ids))
+      or (i.id = any(item_ids) and coalesce(v.in_stock, d.in_stock) = also_out_of_stock)
+    )
+  ) and not exists (
+    select from jsonb_each_text(weights) w
+    left join public.order_item i on i.id = w.key::uuid and i.order_id = held.id
+    where i.actual_weight is distinct from round(w.value::numeric, 3)
   ) then
     return;
   end if;

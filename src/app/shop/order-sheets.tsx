@@ -50,9 +50,11 @@ function QuestionSheet({
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    const form = event.currentTarget;
     if (isDoubleTap()) return;
     setChecked(true);
-    if (save && (await run("save", save))) onClose();
+    // Closed while it was saving? Then a sheet that is open by now is another one.
+    if (save && (await run("save", save)) && form.isConnected) onClose();
   }
 
   return (
