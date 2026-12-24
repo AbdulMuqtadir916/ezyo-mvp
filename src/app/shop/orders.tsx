@@ -33,7 +33,7 @@ import { ShopNav } from "./shop-nav";
 export function Orders({ shop }: { shop: MyShop }) {
   const openedId = useSearchParams().get("order");
   const orders = useLoad(shop.id, () => loadOrders(shop.id, openedId));
-  useOrderChanges(shop.id, orders.reload);
+  useOrderChanges(`orders:${shop.id}`, orders.reload);
   const hasSound = useOrderSound(orders.data?.open, shop.hasAlerts);
 
   // Loading again can fail, for example without internet. Then keep the last list.

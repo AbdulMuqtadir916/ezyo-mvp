@@ -7,14 +7,15 @@ import { getSupabase } from "@/lib/supabase/client";
 const EVERY_MS = 60_000;
 const REOPEN_AFTER_MS = 5_000;
 
-// A shop has one channel. It can only open again once it is closed.
+// A topic has one channel. It can only open again once it is closed.
 let lastClosed: Promise<unknown> = Promise.resolve();
 
 /**
- * Calls back when an order of this shop is new or has changed. The live connection can be
- * down without telling us, so it also calls back every minute, and when the phone wakes up.
+ * Calls back when an order is new or has changed. The topic is orders:<shop id> for a shop,
+ * and customer:<profile id> for a customer. The live connection can be down without telling
+ * us, so it also calls back every minute, and when the phone wakes up.
  */
-export function useOrderChanges(shopId: string, onChange: () => void) {
+export function useOrderChanges(topic: string, onChange: () => void) {
   const changed = useEffectEvent(onChange);
   const [attempt, setAttempt] = useState(0);
 
@@ -30,7 +31,7 @@ export function useOrderChanges(shopId: string, onChange: () => void) {
       await supabase.realtime.setAuth();
       if (isLeft) return;
       channel = supabase
-        .channel(`orders:${shopId}`, { config: { private: true } })
+        .channel(topic, { config: { private: true } })
         .on("broadcast", { event: "changed" }, () => changed())
         .subscribe((status) => {
           // Also after a lost connection: messages from that time are not sent again.
@@ -50,7 +51,7 @@ export function useOrderChanges(shopId: string, onChange: () => void) {
       clearTimeout(reopen);
       if (channel) lastClosed = supabase.removeChannel(channel);
     };
-  }, [shopId, attempt]);
+  }, [topic, attempt]);
 
   useEffect(() => {
     const timer = setInterval(() => changed(), EVERY_MS);

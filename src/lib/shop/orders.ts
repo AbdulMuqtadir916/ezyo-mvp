@@ -184,7 +184,10 @@ const dayAndTime = new Intl.DateTimeFormat("en-IN", {
 export const formatDay = (at: string) => dayAndTime.format(new Date(at));
 
 /** Until the order is cancelled by itself. Null when no time is running. */
-export function timeLeft(order: Order, now: number): string | null {
+export function timeLeft(
+  order: Pick<Order, "status" | "accept_deadline" | "confirm_deadline">,
+  now: number,
+): string | null {
   const deadline =
     order.status === "new"
       ? order.accept_deadline
@@ -240,7 +243,9 @@ export function toWeight(text: string, ordered: number): number | null {
 }
 
 /** Until everything sold by weight is weighed, the total can still change. */
-export const isEstimate = (order: Order): boolean =>
+export const isEstimate = (
+  order: Pick<Order, "status" | "order_item">,
+): boolean =>
   IN_THE_SHOP.includes(order.status) &&
   order.order_item.some(
     (line) =>
