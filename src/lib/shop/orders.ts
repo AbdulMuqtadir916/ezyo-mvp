@@ -190,8 +190,11 @@ export function timeLeft(order: Order, now: number): string | null {
         ? order.confirm_deadline
         : null;
   if (!deadline) return null;
-  const minutes = Math.ceil((Date.parse(deadline) - now) / 60_000);
-  return minutes > 0 ? `${minutes} min left` : "Time is up";
+  const left = Date.parse(deadline) - now;
+  if (left <= 0) return "Time is up";
+  // To the nearest minute. "now" can be some seconds behind, and rounded up, a new order
+  // would start with 16 minutes.
+  return `${Math.max(1, Math.round(left / 60_000))} min left`;
 }
 
 /** Why an order ended without a delivery. */
