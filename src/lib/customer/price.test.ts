@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import type { ProductDetails, Size } from "@/lib/shop/catalogue";
-import { cardPrice } from "./price";
+import { cardPrice, countText } from "./price";
 
 const eggs: ProductDetails = {
   brand: null,
@@ -39,6 +39,31 @@ it("starts from the cheapest size", () => {
     unit: "1 size",
     isFrom: false,
   });
+});
+
+it("shows the price of the chosen size with its own MRP", () => {
+  const large = { selling_price: 44900, mrp: 54900, in_stock: true } as Size;
+  const shirt = {
+    ...eggs,
+    unit: "piece",
+    variant_mode: "size" as const,
+    size_variant: [size(39900), large],
+  };
+  expect(cardPrice(shirt, large)).toEqual({
+    unit: "piece",
+    price: 44900,
+    isFrom: false,
+    mrp: 54900,
+    percentOff: 18,
+  });
+});
+
+it.each([
+  [1, "piece", "1 piece"],
+  [2, "pair", "2 × pair"],
+  [1, "500 ml pack", "1 × 500 ml pack"],
+])("writes %i of %s as %s", (count, unit, text) => {
+  expect(countText(count, unit)).toBe(text);
 });
 
 it("shows the price of one kg for a weighed product", () => {

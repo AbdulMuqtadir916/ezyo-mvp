@@ -1,6 +1,6 @@
 import { useMemo, useSyncExternalStore } from "react";
 import { readPhone, writePhone } from "@/lib/phone-storage";
-import type { ProductDetails } from "@/lib/shop/catalogue";
+import type { Item, ProductDetails } from "@/lib/shop/catalogue";
 
 /**
  * What the customer picked. There is no price in it: prices come from the database, and
@@ -49,6 +49,16 @@ export function useCartCounts(shopIds: string[]) {
     .map((shopId, index) => ({ shopId, count: Number(counts[index] ?? 0) }))
     .filter(({ count }) => count > 0);
 }
+
+/** The lines of one product. The shop can sell it another way after it was picked. */
+export const linesOf = (
+  lines: CartLine[],
+  { id, product_details }: Pick<Item, "id" | "product_details">,
+) =>
+  lines.filter(
+    (line) =>
+      line.productId === id && line.mode === product_details?.variant_mode,
+  );
 
 export function withLine(lines: CartLine[], line: CartLine): CartLine[] {
   const isSame = (one: CartLine) =>
