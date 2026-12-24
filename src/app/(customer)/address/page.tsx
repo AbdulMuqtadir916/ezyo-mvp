@@ -7,8 +7,8 @@ export const metadata: Metadata = { title: "Deliver to" };
 export default function AddressPage() {
   return (
     <>
-      <TopBar title="Deliver to" backHref="/" />
-      <main className="flex flex-1 flex-col">
+      <TopBar isNarrow title="Deliver to" backHref="/" />
+      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col">
         <Addresses />
       </main>
     </>

@@ -10,6 +10,7 @@ import {
   useTransition,
   type ReactNode,
 } from "react";
+import { BottomBar } from "@/components/bottom-bar";
 import { EmptyState } from "@/components/empty-state";
 import { PriceSummary } from "@/components/price-summary";
 import { LoadFailed, LoadingCards } from "@/components/signed-in";
@@ -169,6 +170,29 @@ function Quoted({ shopId, address, children }: QuotedProps) {
     reload: quote.reload,
     showOrder,
   });
+}
+
+type CartColumnsProps = {
+  children: ReactNode;
+  /** The total and what stands in the way. Beside the rest on a wide screen. */
+  summary: ReactNode;
+  /** The BottomBar button. On a wide screen it is under the summary. */
+  button: ReactNode;
+};
+
+export function CartColumns({ children, summary, button }: CartColumnsProps) {
+  return (
+    <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col lg:grid lg:max-w-6xl lg:flex-none lg:grid-cols-[1fr_24rem] lg:items-start">
+      <div className="flex min-w-0 flex-col gap-4 p-4">{children}</div>
+      {/* "contents" keeps the button at the bottom of the whole page on a phone. */}
+      <div className="contents lg:sticky lg:top-36 lg:block">
+        <div className="flex flex-col gap-4 px-4 pb-4 lg:pt-4 lg:pb-0">
+          {summary}
+        </div>
+        <BottomBar className="lg:static">{button}</BottomBar>
+      </div>
+    </div>
+  );
 }
 
 /** A white card on the grey page. */

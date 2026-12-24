@@ -7,29 +7,32 @@ import { cn } from "@/lib/utils";
 
 export type Tab = { href: string; label: string; icon: LucideIcon };
 
-const customerTabs: Tab[] = [
+export const customerTabs: Tab[] = [
   { href: "/", label: "Home", icon: House },
   { href: "/orders", label: "Orders", icon: ReceiptText },
   { href: "/profile", label: "Profile", icon: User },
 ];
 
-export function BottomNav() {
-  const pathname = usePathname();
-  const current = customerTabs.find(
+export function openTab(pathname: string) {
+  return customerTabs.find(
     ({ href }) =>
       pathname === href || (href !== "/" && pathname.startsWith(`${href}/`)),
-  );
+  )?.href;
+}
 
+/** For phones. Wider screens have the SiteHeader. */
+export function BottomNav() {
+  const pathname = usePathname();
   // Inside a shop, the bar with the cart takes this place.
   if (pathname.startsWith("/shops/")) return null;
   return (
-    <>
+    <div className="md:hidden">
       <div
         aria-hidden
         className="h-[calc(var(--spacing-bottomnav)+env(safe-area-inset-bottom))] shrink-0"
       />
-      <NavBar tabs={customerTabs} current={current?.href} />
-    </>
+      <NavBar tabs={customerTabs} current={openTab(pathname)} />
+    </div>
   );
 }
 

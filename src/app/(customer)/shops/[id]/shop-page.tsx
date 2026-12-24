@@ -241,7 +241,7 @@ function CartBar({ shopId, address }: { shopId: string; address: Address }) {
   );
   if (lines.length === 0) return null;
   return (
-    <BottomBar>
+    <BottomBar className="md:ml-auto md:w-full md:max-w-md">
       <div className="flex items-center gap-4 rounded-xl bg-app p-4 shadow-lg">
         <BarText
           title={`${lines.length} ${lines.length === 1 ? "item" : "items"}`}
@@ -292,7 +292,9 @@ function Frame({
       >
         {below}
       </TopBar>
-      <main className="flex flex-1 flex-col">{children}</main>
+      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col">
+        {children}
+      </main>
     </>
   );
 }
