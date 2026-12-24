@@ -1,7 +1,7 @@
 -- Issue #24: who gets a push alert, and that a missing one never stops an order.
 begin;
 \ir fixtures.psql
-select plan(17);
+select plan(19);
 
 insert into public.device (user_id, fcm_token)
   select tests.id(who), 'phone of ' || who
@@ -70,6 +70,15 @@ select is(tests.who_can($$ select 1 from private.pushed_event $$), '', 'or what 
 set local role service_role;
 select lives_ok($$ delete from public.device where fcm_token = 'phone of admin' $$, 'the server removes a phone that is gone');
 reset role;
+
+-- When the Vault cannot be read ------------------------------------------------------------
+
+-- The function now runs as someone who may not open the Vault, so reading it fails.
+delete from net.http_request_queue;
+grant usage, create on schema private to authenticated;
+alter function private.ask_for_push() owner to authenticated;
+select lives_ok($$ select tests.change('rejected') $$, 'a Vault that cannot be read does not stop the order');
+select is((select count(*)::int from net.http_request_queue), 0, 'it only sends nothing');
 
 select * from finish();
 rollback;
