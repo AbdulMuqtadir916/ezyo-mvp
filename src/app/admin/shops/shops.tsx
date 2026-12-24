@@ -1,6 +1,6 @@
 "use client";
 
-import { Store } from "lucide-react";
+import { Shapes, Store } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { EmptyState } from "@/components/empty-state";
@@ -32,6 +32,23 @@ export function Shops() {
   const openedId = params.get("id");
   const opened = loaded.data?.shops.find(({ id }) => id === openedId);
 
+  // A shop needs a category. Shops that are there already have one.
+  if (loaded.data?.categories.length === 0 && params.has("add")) {
+    return (
+      <ListPage title="Add shop" backHref={LIST}>
+        <EmptyState
+          icon={Shapes}
+          title="Add a category first"
+          subtitle="Every shop is in a category, and there are none yet."
+          action={
+            <Button asChild>
+              <Link href="/admin/categories">Shop categories</Link>
+            </Button>
+          }
+        />
+      </ListPage>
+    );
+  }
   if (loaded.data && (params.has("add") || opened)) {
     return (
       <ShopForm
