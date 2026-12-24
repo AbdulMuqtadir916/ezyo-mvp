@@ -24,9 +24,9 @@ it("says how much is missing, not counting the delivery fee", () => {
   );
 });
 
-it("names the address the shop does not deliver to", () => {
-  expect(whyBlocked({ ...quote, blocked_by: "address" }, "Work")).toContain(
-    "Fresh Basket does not deliver to Work.",
+it("names the address the shop cannot deliver to", () => {
+  expect(whyBlocked({ ...quote, blocked_by: "address" }, "Work")).toBe(
+    "Fresh Basket can't deliver to Work right now.",
   );
 });
 

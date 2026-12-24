@@ -19,7 +19,7 @@ Source: studio step 7, the [developer spec](source/developer-spec-catalogue-orde
 | DELETE | `nodes/:id` | Refused if category has children (R7) | catalogue.edit | Yes |
 | POST | `nodes/reorder` | Save sort_order in a level | catalogue.edit | Yes |
 | GET/POST | `size_template` | List (category-linked first) and add custom. The app reads and writes the table directly | Read Ezyo's lists: any. Read or add the shop's own: catalogue.edit | Yes (client id) |
-| POST | `orders` | Checkout: hours, radius, minimum, steps, snapshots | Customer | Yes (idempotency key) |
+| POST | `place_order(idempotency_key, shop_id, address_id, cart, payment_method, seen_total)` | Checkout: hours, radius, minimum, steps, stock, snapshots. See [Placing an order](#placing-an-order). Database function | Customer | Yes (idempotency key) |
 | POST | `orders/:id/accept` | Accept, optional actual weights (±10%) | orders.accept | Yes |
 | POST | `orders/:id/reject` | Reject with reason | orders.accept | Yes |
 | POST | `orders/:id/remove-items` | Remove lines → Awaiting customer | orders.accept | Yes |
@@ -32,7 +32,7 @@ Source: studio step 7, the [developer spec](source/developer-spec-catalogue-orde
 | GET | `activity-log?shop&actor&type` | View-only log | Owner (own shop) / Super Admin | n/a |
 | EVENT | push `order.*` | New order, confirmed, declined, auto-cancel, status changes | Firebase | n/a |
 | WEBHOOK | `hooks/order-cancelled` | Called by the database after an auto-cancel; sends the push to both sides | Shared secret header | Yes (one push per order_event id) |
-| CRON | `cancel_expired_orders()` | Every minute | Database | Yes |
+| CRON | `cancel_expired_orders()` | Every minute. Cancels orders that nobody answered in time | Database | Yes |
 
 ### Catalogue functions
 
@@ -77,12 +77,20 @@ The rows for `nodes` are database functions. Call them with `supabase.rpc()` as 
 
 The browser keeps what the customer picked, never a price. `quote_order` works out the rest from the database, for one of the customer's own addresses.
 
-- `cart` is `[{"product_id": "...", "size_id": null, "amount": 0.75}]`. `amount` is a count from 1 to 99, or a weight on one of the steps of the product.
+- `cart` is `[{"product_id": "...", "size_id": null, "amount": 0.75, "variant_mode": "weight"}]`. `amount` is a count from 1 to 99, or a weight on one of the steps of the product. `variant_mode` is how the product was sold when it was picked: when the shop sells it another way now, the line gets the problem `amount`.
 - Each line comes back with its name, unit price and `line_total`, or with a `problem`: `gone`, `out_of_stock` or `amount`. A line with a problem is not in the total.
 - `delivery_fee` is 0 when `items_total` is at least `free_delivery_above`. The minimum order value counts the items without the fee.
 - `blocked_by` is the first reason why the cart cannot be ordered: `address` (outside the radius, or the shop's subscription ran out), `closed`, `items` or `minimum`. It is null when it can be.
 
-Placing an order has to check all of this again. `private.price_lines(shop_id, cart)` gives the priced lines.
+### Placing an order
+
+`place_order` checks all of this again, and saves the order with its lines and copies of the names, prices and address. It answers `{"id": "...", "is_new": true}`.
+
+- Keep the `idempotency_key` until there is an answer. The same key gives the first order back with `is_new` false, also when the cart is different by then, so tell the customer that later changes are not in it.
+- `seen_total` is the total on the screen. It is never used as a price. When the shop changed a price in the meantime, the order is refused, so that nobody orders for an amount they did not see.
+- A 422 has the reason in `details`: one of `blocked_by`, or `payment` or `total`. Nothing is saved then.
+- `delivery_address_snapshot` has `label`, `address`, `landmark`, `lat` and `lng`.
+- Checkout asks for a name when `profiles.name` is empty and saves it there. The function does not check it.
 
 ## Order state machine
 
@@ -105,6 +113,28 @@ stateDiagram-v2
   Rejected --> [*]
   Cancelled --> [*]
 ```
+
+### Order functions
+
+These rows are database functions as well. Each one holds the order, checks the permission and the state, and saves everything in one go. Triggers write the `order_event` and the activity log.
+
+| Row above | Function (`?` can be left out) |
+|---|---|
+| POST `orders/:id/accept` | `accept_order(order_id, weights?)`, and `set_weights(order_id, weights)` while the order is Accepted or Preparing |
+| POST `orders/:id/reject` | `reject_order(order_id, reason)` |
+| POST `orders/:id/remove-items` | `remove_items(order_id, item_ids, also_out_of_stock?, weights?)` |
+| POST `orders/:id/status` | `set_order_status(order_id, status, payment_method?)` |
+| POST `orders/:id/cancel`, for staff | `cancel_order(order_id, reason)` |
+
+- `weights` is what the scale said, by the id of the line: `{"<order_item id>": 1.05}`. Only lines sold by weight can have one. It is kept in whole grams or millilitres, and gives the line its new price.
+- **The delivery fee stays as it was at checkout** when an order changes, also when the total passes `free_delivery_above`. A changed order may be below the minimum order value.
+- `remove_items` takes whole lines out of a New order. With `also_out_of_stock` those products, or only those sizes, are out of stock from then on; that needs `stock.edit` too. Taking out every line is refused: the shop rejects the order instead.
+- `set_order_status` needs `payment_method` for Delivered: what the customer paid with. It is kept next to what they chose at checkout.
+- The same answer twice is fine, for example after a try that got no answer. Another answer is refused with a sentence such as "This order was cancelled." It is also another answer when the weights differ, or when `remove_items` finds a stock that does not match `also_out_of_stock`.
+- A 422 has `status`, `weight`, `reason`, `items` or `payment` in `details`.
+- `accept_deadline` and `confirm_deadline` are worked out from `app_setting` when their time starts, so a changed setting does not move a time that is already running. An order past its deadline is cancelled within a minute, with `cancelled_by` set to `system`. Until then the shop can still answer a new one.
+
+**Live updates.** Every new or changed order sends the event `changed` to the private channel `orders:<shop_id>`. It has no details: the screen loads the orders again, so the access rules apply. The live connection can be down without telling, so the screen also looks every minute, and when the phone wakes up.
 
 ## Place and change an order
 

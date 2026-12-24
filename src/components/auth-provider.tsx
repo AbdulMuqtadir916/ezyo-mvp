@@ -23,6 +23,8 @@ type AuthContextValue = AuthState & {
   /** After "error": finish the login again without a new code. */
   retry: () => void;
   logOut: () => Promise<void>;
+  /** After the person saved a new name. */
+  setName: (name: string) => void;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -46,10 +48,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setState({ status: "loading", profile: null });
     try {
       const profile = await completeLogin(user);
-      if (current === attempt.current) setState({ status: "signed-in", profile });
+      if (current === attempt.current)
+        setState({ status: "signed-in", profile });
     } catch (error) {
       Sentry.captureException(error);
-      if (current === attempt.current) setState({ status: "error", profile: null });
+      if (current === attempt.current)
+        setState({ status: "error", profile: null });
     }
   }, []);
 
@@ -58,13 +62,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return onAuthStateChanged(getFirebaseAuth(), () => void refresh());
   }, [refresh]);
 
+  const setName = useCallback((name: string) => {
+    setState((old) =>
+      old.profile ? { ...old, profile: { ...old.profile, name } } : old,
+    );
+  }, []);
+
   const value = useMemo(
     () => ({
       ...state,
       retry: () => void refresh(),
       logOut: () => signOut(getFirebaseAuth()),
+      setName,
     }),
-    [state, refresh],
+    [state, refresh, setName],
   );
 
   return <AuthContext value={value}>{children}</AuthContext>;
