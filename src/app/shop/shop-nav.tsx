@@ -1,14 +1,20 @@
-import { Package, ReceiptText } from "lucide-react";
+import { Ellipsis, Package, ReceiptText } from "lucide-react";
 import { NavBar, type Tab } from "@/components/bottom-nav";
 import type { MyShop } from "@/lib/shop/my-shop";
 
-type ShopNavProps = { shop: MyShop; current: "/shop" | "/shop/products" };
+type ShopNavProps = {
+  shop: MyShop;
+  current: "/shop" | "/shop/products" | "/shop/more";
+};
 
 /** Put it last on the main seller screens. It keeps the room it covers free. */
 export function ShopNav({ shop, current }: ShopNavProps) {
   const tabs: Tab[] = [{ href: "/shop", label: "Orders", icon: ReceiptText }];
   if (shop.can("catalogue.edit") || shop.can("stock.edit")) {
     tabs.push({ href: "/shop/products", label: "Products", icon: Package });
+  }
+  if (shop.isOwner) {
+    tabs.push({ href: "/shop/more", label: "More", icon: Ellipsis });
   }
   if (tabs.length === 1) return null;
 

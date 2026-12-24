@@ -9,14 +9,11 @@ function tick(changed: () => void) {
   return () => clearInterval(timer);
 }
 
-/**
- * The time in milliseconds, for counting down minutes. It moves on every 10 seconds, and is
- * a little ahead, so that 10 minutes do not start as 11.
- */
+/** The time in milliseconds, for counting down minutes. It moves on every 10 seconds. */
 export function useNow() {
   return useSyncExternalStore(
     tick,
-    () => Math.ceil(Date.now() / EVERY_MS) * EVERY_MS,
+    () => Math.floor(Date.now() / EVERY_MS) * EVERY_MS,
     () => 0,
   );
 }
