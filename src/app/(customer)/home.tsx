@@ -149,7 +149,7 @@ function Browse({ shops }: { shops: NearbyShop[] }) {
     <div className="flex flex-col gap-5 py-4">
       <section aria-labelledby="by-category">
         <h2 id="by-category" className="text-center text-heading-md">
-          Shop stores by category
+          Shop by category
         </h2>
         <ul className="mx-auto mt-2 flex w-fit max-w-full scroll-px-4 gap-3 overflow-x-auto max-md:mx-0 md:gap-6 px-4 py-1">
           {[null, ...categories].map((one) => (
