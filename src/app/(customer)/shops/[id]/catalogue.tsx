@@ -22,6 +22,7 @@ import {
   loadLevel,
   loadRecentlyOrdered,
   searchProducts,
+  withRecent,
   type ShopItem,
 } from "@/lib/customer/browse";
 import { MOST_OF_ONE, useCart, type CartLine } from "@/lib/customer/cart";
@@ -109,18 +110,16 @@ type LevelProps = {
 
 function Level({ shopId, isOpen, inside, categories }: LevelProps) {
   const path = pathTo(categories, inside);
-  const items = useLoad(path && `${shopId} ${inside}`, () =>
-    loadLevel(shopId, inside),
-  );
   const { profile } = useAuth();
-  const isFirstPage = path?.length === 0;
-  const recent = useLoad(
-    isFirstPage ? `${profile?.id} ${shopId}` : null,
-    async () => (profile ? loadRecentlyOrdered(profile.id, shopId) : []),
+  // Both at once, so nothing moves under a finger.
+  const level = useLoad(path && `${profile?.id} ${shopId} ${inside}`, () =>
+    withRecent(
+      loadLevel(shopId, inside),
+      profile && !inside
+        ? loadRecentlyOrdered(profile.id, shopId)
+        : Promise.resolve([]),
+    ),
   );
-  // Both at once, so nothing moves under a finger. Without the recent ones the shop still opens.
-  const isLoading =
-    items.status === "loading" || (isFirstPage && recent.status === "loading");
 
   if (!path) {
     return (
@@ -135,17 +134,14 @@ function Level({ shopId, isOpen, inside, categories }: LevelProps) {
   return (
     <>
       {path.length > 0 ? <Trail shopId={shopId} path={path} /> : null}
-      {isLoading ? (
+      {level.status === "loading" ? (
         <LoadingCards />
-      ) : items.status === "error" ? (
+      ) : level.status === "error" ? (
         <LoadFailed
           title="We could not load these items"
-          retry={() => {
-            items.reload();
-            recent.reload();
-          }}
+          retry={level.reload}
         />
-      ) : items.data.length === 0 ? (
+      ) : level.data.items.length === 0 ? (
         <EmptyState
           icon={Package}
           title="Nothing here yet"
@@ -153,10 +149,10 @@ function Level({ shopId, isOpen, inside, categories }: LevelProps) {
         />
       ) : (
         <>
-          {recent.data?.length ? (
+          {level.data.recent.length > 0 ? (
             <>
               <RecentlyOrdered
-                items={recent.data}
+                items={level.data.recent}
                 shopId={shopId}
                 isOpen={isOpen}
               />
@@ -164,9 +160,12 @@ function Level({ shopId, isOpen, inside, categories }: LevelProps) {
             </>
           ) : null}
           <ul
-            className={cn("flex flex-col p-4", recent.data?.length && "pt-0")}
+            className={cn(
+              "flex flex-col p-4",
+              level.data.recent.length > 0 && "pt-0",
+            )}
           >
-            {items.data.map((item) => (
+            {level.data.items.map((item) => (
               <li key={item.id} className="border-b border-line last:border-0">
                 {item.product_details ? (
                   <ProductRow item={item} shopId={shopId} isOpen={isOpen} />

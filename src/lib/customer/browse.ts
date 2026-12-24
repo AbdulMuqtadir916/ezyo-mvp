@@ -1,5 +1,7 @@
+import * as Sentry from "@sentry/nextjs";
 import { isOutOfStock, type Category, type Item } from "@/lib/shop/catalogue";
 import { getSupabase } from "@/lib/supabase/client";
+import { describeError } from "@/lib/supabase/describe-error";
 import type { Address } from "./addresses";
 import type { NearbyShop } from "./nearby-shops";
 
@@ -12,6 +14,7 @@ const MOST_RESULTS = 50;
 const MOST_RECENT = 10;
 /** Enough to find those ten, unless someone orders the same few things every time. */
 const ORDERS_TO_LOOK_AT = 20;
+const LONGEST_WAIT_MS = 1000;
 
 export type ShopItem = Item & { parent_id: string | null };
 
@@ -107,6 +110,26 @@ export function pickRecent(orders: PastOrder[]): ShopItem[] {
     }
   }
   return [...products.values()].slice(0, MOST_RECENT);
+}
+
+/** Items with what the person ordered before. That is an extra: the page opens without it
+ * when it fails, or takes a second longer than the items. */
+export async function withRecent(
+  items: Promise<ShopItem[]>,
+  recent: Promise<ShopItem[]>,
+) {
+  const recentOrNone = recent.catch((error) => {
+    if (describeError(error).unexpected) Sentry.captureException(error);
+    return [];
+  });
+  const loaded = await items;
+  const tooLate = new Promise<ShopItem[]>((resolve) => {
+    setTimeout(resolve, LONGEST_WAIT_MS, []);
+  });
+  return {
+    items: loaded,
+    recent: await Promise.race([recentOrNone, tooLate]),
+  };
 }
 
 /** One "contains" pattern per word. %, _ and \ are ordinary characters in a search, and so is
