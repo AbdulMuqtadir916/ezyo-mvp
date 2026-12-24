@@ -146,7 +146,7 @@ function Period({ title, note, numbers, empty }: PeriodProps) {
 
 type StatProps = { label: string; value: string | number; note: string };
 
-function Stat({ label, value, note }: StatProps) {
+export function Stat({ label, value, note }: StatProps) {
   return (
     <div className={cn(CARD, "flex min-w-0 flex-col gap-1")}>
       <dt className="text-label-lg text-fg-secondary">{label}</dt>
