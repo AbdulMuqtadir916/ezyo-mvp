@@ -27,7 +27,7 @@ Source: studio step 7, the [developer spec](source/developer-spec-catalogue-orde
 | POST | `orders/:id/status` | Preparing, Out for delivery, Delivered (+payment method) | orders.update | Yes |
 | POST | `orders/:id/cancel` | Staff after accept (reason) or customer while New | orders.update / customer | Yes |
 | CRUD | `shop/settings`, `shop/staff` | Delivery settings, staff presets and tick boxes. Staff are added with `add_staff`, see [Security](06-security.md#who-can-read-and-change-what). The app reads, changes and removes rows of `staff_member` directly | Owner | Yes |
-| POST | `subscription/mark-paid` · `confirm` | Owner notifies with `mark_subscription_paid`, see [Subscription](#subscription); Super Admin confirms (+1 month) | Owner / Super Admin | Yes |
+| POST | `subscription/mark-paid` · `confirm` | Owner notifies with `mark_subscription_paid`, see [Subscription](#subscription); Super Admin confirms with `confirm_payment` (+1 month) | Owner / Super Admin | Yes |
 | CRUD | `admin/shops`, `admin/shop-categories`, `admin/size-templates`, `admin/settings` | Platform admin, see [Super Admin](#super-admin) | Super Admin | Yes |
 | GET | `activity-log?shop&actor&type` | View-only log: `read_activity` and `activity_people`, see [Activity log and dashboard](#activity-log-and-dashboard) | Owner (own shop) / Super Admin | n/a |
 | GET | `shop_numbers(shop_id)` | Dashboard of a shop, for today and this week. Database function | Owner (own shop) / Super Admin | n/a |
@@ -174,6 +174,7 @@ These are database functions too. The owner sends the `shop_id` of their shop. T
 
 - `paid_until` is the last paid day, in India. Customers see the shop for 3 more days ([ADR-013](decisions/ADR-013-offline-subscriptions.md)). That depends on this date alone, not on `status`.
 - `mark_subscription_paid(shop_id)` is the owner's "Paid, notify Ezyo". It sets `payment_sent` and the time, and a second call keeps the first time. It leaves `paid_until` alone, so a hidden shop comes back when Ezyo confirms the payment, not before.
+- `confirm_payment(shop_id, seen_paid_until, note?)` is for the Super Admin, after looking for the money. It adds a month and returns the new `paid_until`. `seen_paid_until` is the date on the screen: when it is another one by now, the payment was confirmed already and nothing is added. The month follows the last paid day, also in the 3 days after it. For a new shop, and for one that was hidden, it starts today.
 - When `paid_until` is over, `active` becomes `lapsed`. `payment_sent` stays until Ezyo has looked for the money.
 - Owners pay to `ezyo_upi_id` with the name `ezyo_upi_name`, both in `app_setting`.
 - The owner is reminded above the orders of the shop, from 5 days before the end.
