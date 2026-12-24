@@ -2,8 +2,9 @@
 
 import { Check, ChevronDown, ChevronRight, History } from "lucide-react";
 import { useId, useState } from "react";
+import { CARD, CARD_LINK } from "@/components/card";
 import { EmptyState } from "@/components/empty-state";
-import { TopBar } from "@/components/top-bar";
+import { ListPage } from "@/components/list-page";
 import { Button } from "@/components/ui/button";
 import { Chip, ChipGroup } from "@/components/ui/chip";
 import { Sheet } from "@/components/ui/sheet";
@@ -21,6 +22,7 @@ import { tell, toBlocks } from "@/lib/activity-text";
 import { formatDay } from "@/lib/shop/orders";
 import { useChange } from "@/lib/use-change";
 import { useLoad } from "@/lib/use-load";
+import { cn } from "@/lib/utils";
 import { LoadFailed, LoadingRows, ShopGate } from "../shop-gate";
 
 export function ShopActivity() {
@@ -60,9 +62,8 @@ export function ActivityLog({ shopId, backHref }: ActivityLogProps) {
 
   return (
     <>
-      <TopBar title="Activity log" backHref={backHref} />
-      <main className="flex flex-1 flex-col">
-        <div className="flex flex-col gap-4 px-4 pt-4">
+      <ListPage title="Activity log" backHref={backHref}>
+        <div className={cn(CARD, "mx-4 mt-4 flex flex-col gap-4")}>
           <ChipGroup label="Changes to">
             {TYPES.map((one) => (
               <Chip
@@ -101,7 +102,7 @@ export function ActivityLog({ shopId, backHref }: ActivityLogProps) {
               : undefined
           }
         />
-      </main>
+      </ListPage>
       {choosing === "person" ? (
         <ChoiceSheet
           title="Changes by"
@@ -328,7 +329,11 @@ function EntryButton({
       type="button"
       autoFocus={autoFocus}
       onClick={onClick}
-      className="flex min-h-20 w-full items-center gap-3 rounded-lg border border-line bg-surface-1 p-4 text-left outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
+      className={cn(
+        CARD,
+        CARD_LINK,
+        "flex w-full items-center gap-3 text-left",
+      )}
     >
       <span className="flex min-w-0 flex-1 flex-col gap-1 wrap-anywhere">
         <span className="text-heading-sm">{deed}</span>
@@ -337,7 +342,7 @@ function EntryButton({
           <When entry={entry} showShop={showShop} />
         </span>
       </span>
-      <ChevronRight aria-hidden className="size-6 shrink-0" />
+      <ChevronRight aria-hidden className="size-5 shrink-0" />
     </button>
   );
 }

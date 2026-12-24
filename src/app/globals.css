@@ -1,5 +1,5 @@
 @import "tailwindcss";
-@import "./customer-theme.css";
+@import "./light-theme.css";
 
 /*
  * Ezyo design tokens. Source: docs/09-design-system.md, including the colour
@@ -156,7 +156,7 @@
 
   html {
     background-color: var(--color-app);
-    color-scheme: dark;
+    color-scheme: light;
   }
 
   body {

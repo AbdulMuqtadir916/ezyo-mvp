@@ -1,6 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 
-/** A white card on a grey customer page. */
+/** A white card on a grey page. */
 export const CARD = "rounded-xl bg-app p-4";
 
 /** Goes with CARD when the whole card can be tapped. */

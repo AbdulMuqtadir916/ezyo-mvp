@@ -1,5 +1,5 @@
 /*
- * The customer screens are light, with navy bars. The shop and admin screens stay navy.
+ * Every page is light, with navy bars: the body has theme-light, a navy part has theme-navy.
  * Both classes change the tokens of globals.css, so every component works in both.
  * The greys are the navy-tinted ones of docs/source/ezyo-variables.json.
  */
@@ -28,7 +28,7 @@
   color-scheme: light;
 }
 
-/* A navy part of a light screen. The same values as in globals.css. */
+/* A navy part of a page. The same values as in globals.css. */
 .theme-navy {
   --color-app: #06054b;
   --color-app-alt: #0a0960;
@@ -52,7 +52,7 @@
   color-scheme: dark;
 }
 
-/* The green ring of the navy screens is too pale on white. */
+/* The green ring of the navy parts is too pale on white. */
 .theme-light :focus-visible,
 .theme-light :has(:focus-visible) {
   --tw-ring-color: var(--color-line-primary);

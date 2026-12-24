@@ -2,9 +2,10 @@
 
 import { BadgeIndianRupee, Copy } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { CARD } from "@/components/card";
 import { EmptyState } from "@/components/empty-state";
+import { ListPage } from "@/components/list-page";
 import { useToast } from "@/components/toast";
-import { TopBar } from "@/components/top-bar";
 import { Button } from "@/components/ui/button";
 import { dayInIndia, formatDate } from "@/lib/dates";
 import { formatPaise } from "@/lib/money";
@@ -19,6 +20,7 @@ import {
 import { useLoad } from "@/lib/use-load";
 import { useNow } from "@/lib/use-now";
 import { useRegularly } from "@/lib/use-regularly";
+import { cn } from "@/lib/utils";
 import { QuestionSheet } from "../question-sheet";
 import { LoadFailed, LoadingRows, ShopGate } from "../shop-gate";
 
@@ -78,10 +80,9 @@ function SubscriptionOf({ shopId }: { shopId: string }) {
   }
 
   return (
-    <>
-      <TopBar title="Subscription" backHref="/shop/more" />
-      <main className="flex flex-1 flex-col">{content}</main>
-    </>
+    <ListPage title="Subscription" backHref="/shop/more">
+      {content}
+    </ListPage>
   );
 }
 
@@ -125,8 +126,8 @@ function Details({ shopId, subscription, payTo, onPaid }: DetailsProps) {
   }
 
   return (
-    <div className="flex flex-col gap-6 p-4">
-      <section aria-label="Status" className="flex flex-col gap-1">
+    <div className="flex flex-col gap-4 p-4">
+      <section aria-label="Status" className={cn(CARD, "flex flex-col gap-1")}>
         <h2
           ref={heading}
           tabIndex={-1}
@@ -137,14 +138,16 @@ function Details({ shopId, subscription, payTo, onPaid }: DetailsProps) {
         <p className="text-body-md">{text}</p>
       </section>
 
-      <Facts>
-        <Fact label="Paid until">
-          {paid_until ? formatDate(paid_until) : "Not paid yet"}
-        </Fact>
-        <Fact label="Amount">{amount} a month</Fact>
-      </Facts>
+      <div className={cn(CARD, "py-1")}>
+        <Facts>
+          <Fact label="Paid until">
+            {paid_until ? formatDate(paid_until) : "Not paid yet"}
+          </Fact>
+          <Fact label="Amount">{amount} a month</Fact>
+        </Facts>
+      </div>
 
-      <section className="flex flex-col gap-3">
+      <section className={cn(CARD, "flex flex-col gap-3")}>
         <h2 className="text-heading-md">Pay by UPI</h2>
         {payTo.upiId ? (
           <Facts>
@@ -199,11 +202,7 @@ function Details({ shopId, subscription, payTo, onPaid }: DetailsProps) {
 }
 
 function Facts({ children }: { children: ReactNode }) {
-  return (
-    <dl className="rounded-lg border border-line bg-surface-1 px-4 text-body-md">
-      {children}
-    </dl>
-  );
+  return <dl className="text-body-md">{children}</dl>;
 }
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {

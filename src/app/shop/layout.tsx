@@ -1,11 +1,15 @@
 import { ToastProvider } from "@/components/toast";
 import { ShopProvider } from "./shop-gate";
+import { ShopHeader } from "./shop-nav";
 
 export default function ShopLayout({ children }: LayoutProps<"/shop">) {
   return (
-    <div className="mx-auto flex min-h-dvh max-w-md flex-col">
+    <div className="flex min-h-dvh flex-col">
       <ToastProvider>
-        <ShopProvider>{children}</ShopProvider>
+        <ShopProvider>
+          <ShopHeader />
+          {children}
+        </ShopProvider>
       </ToastProvider>
     </div>
   );

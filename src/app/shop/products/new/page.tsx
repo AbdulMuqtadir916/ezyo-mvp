@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { TopBar } from "@/components/top-bar";
+import { ListPage } from "@/components/list-page";
 import { LoadingRows } from "../../shop-gate";
 import { AddItem } from "./add-item";
 
@@ -10,10 +10,9 @@ export default function AddItemPage() {
   return (
     <Suspense
       fallback={
-        <>
-          <TopBar title="Add item" backHref="/shop/products" />
+        <ListPage title="Add item" backHref="/shop/products">
           <LoadingRows />
-        </>
+        </ListPage>
       }
     >
       <AddItem />

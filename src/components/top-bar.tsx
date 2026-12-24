@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 
 type TopBarProps = {
   title: ReactNode;
-  /** A line under the title, on the customer screens. */
+  /** A line under the title. */
   subtitle?: ReactNode;
   isCentered?: boolean;
   /** For a page of text and lists, which is narrower on a wide screen. */
@@ -30,14 +30,9 @@ export function TopBar({
   children,
 }: TopBarProps) {
   return (
-    <header className="sticky top-0 z-10 bg-app light:border-b light:md:top-siteheader light:pb-2 pt-[max(0.75rem,env(safe-area-inset-top))]">
-      <div
-        className={cn(
-          "light:mx-auto light:max-w-6xl",
-          isNarrow && "light:max-w-2xl",
-        )}
-      >
-        <div className="flex h-topbar items-center gap-2 px-4 light:gap-3">
+    <header className="sticky top-0 z-10 bg-app pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 md:top-siteheader light:border-b">
+      <div className={cn("mx-auto max-w-6xl", isNarrow && "max-w-2xl")}>
+        <div className="flex h-topbar items-center gap-3 px-4">
           {backHref ? (
             <Link
               href={backHref}
@@ -49,7 +44,7 @@ export function TopBar({
                   onBack();
                 })
               }
-              className="-ml-2.5 flex size-11 shrink-0 items-center justify-center light:ml-0 light:rounded-full light:bg-surface-2"
+              className="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface-2"
             >
               <ArrowLeft aria-hidden className="size-6" />
             </Link>

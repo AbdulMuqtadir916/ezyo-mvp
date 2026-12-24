@@ -4,7 +4,7 @@ import { SiteHeader } from "@/components/site-header";
 
 export default function CustomerLayout({ children }: LayoutProps<"/">) {
   return (
-    <div className="theme-light flex min-h-dvh flex-col bg-app">
+    <div className="flex min-h-dvh flex-col">
       <Suspense
         fallback={
           <div className="theme-navy h-siteheader bg-app max-md:hidden" />

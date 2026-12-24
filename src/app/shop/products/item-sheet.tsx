@@ -184,7 +184,6 @@ export function ItemSheet({
             {!holdsItems ? (
               <Button
                 variant="destructive"
-                className="bg-app"
                 loading={running === "delete"}
                 onClick={() =>
                   void finish(

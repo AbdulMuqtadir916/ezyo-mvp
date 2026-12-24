@@ -25,7 +25,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={jakarta.variable}>
-      <body>
+      <body className="theme-light">
         <AuthProvider>{children}</AuthProvider>
       </body>
     </html>

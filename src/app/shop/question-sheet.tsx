@@ -57,7 +57,6 @@ export function QuestionSheet({
         <Button
           type="submit"
           variant={isDestructive ? "destructive" : "primary"}
-          className={isDestructive ? "bg-app" : undefined}
           loading={running !== undefined}
         >
           {button}

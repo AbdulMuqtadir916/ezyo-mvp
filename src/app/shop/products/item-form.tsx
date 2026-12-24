@@ -2,6 +2,7 @@
 
 import * as Sentry from "@sentry/nextjs";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { CARD } from "@/components/card";
 import { Button } from "@/components/ui/button";
 import { Chip, ChipGroup } from "@/components/ui/chip";
 import { Input } from "@/components/ui/input";
@@ -16,6 +17,7 @@ import {
 } from "@/lib/shop/new-item";
 import type { Photo } from "@/lib/shop/photos";
 import { describeError } from "@/lib/supabase/describe-error";
+import { cn } from "@/lib/utils";
 import { CustomSizes } from "./custom-sizes";
 import { PhotoPicker } from "./photo-picker";
 import { InStockSwitch, PriceFields, SizePrices, WeightPrices } from "./prices";
@@ -132,50 +134,54 @@ export function ItemForm({
         ref={form}
         noValidate
         onSubmit={submit}
-        className="flex flex-col gap-6 p-4"
+        className="flex flex-col gap-4 p-4"
       >
         <p className="text-body-md text-fg-secondary">
           {path.length > 0
             ? `In ${path.map((category) => category.name).join(" › ")}`
             : "At the top level of your products"}
         </p>
-        <Input
-          label="Name"
-          name="name"
-          autoComplete="off"
-          maxLength={80}
-          value={draft.name}
-          onChange={(event) => change({ name: event.target.value })}
-          error={problems.name}
-        />
-        <Switch
-          label="Mark as category?"
-          hint={
-            notHere.category ??
-            notHere.product ??
-            "A category holds other items, such as Vegetables."
-          }
-          checked={isCategory}
-          disabled={Boolean(notHere.category ?? notHere.product)}
-          onChange={(event) => change({ isCategory: event.target.checked })}
-        />
-        <PhotoPicker
-          label={isCategory ? "Photo, optional" : `Photos, up to ${MAX_PHOTOS}`}
-          max={isCategory ? 1 : MAX_PHOTOS}
-          photos={photosInUse}
-          error={problems.photos}
-          onAdd={(added) =>
-            setPhotos((old) => [...old, ...added].slice(0, MAX_PHOTOS))
-          }
-          onRemove={(id) =>
-            setPhotos((old) =>
-              isCategory ? [] : old.filter((photo) => photo.id !== id),
-            )
-          }
-        />
+        <div className={cn(CARD, "flex flex-col gap-6")}>
+          <Input
+            label="Name"
+            name="name"
+            autoComplete="off"
+            maxLength={80}
+            value={draft.name}
+            onChange={(event) => change({ name: event.target.value })}
+            error={problems.name}
+          />
+          <Switch
+            label="Mark as category?"
+            hint={
+              notHere.category ??
+              notHere.product ??
+              "A category holds other items, such as Vegetables."
+            }
+            checked={isCategory}
+            disabled={Boolean(notHere.category ?? notHere.product)}
+            onChange={(event) => change({ isCategory: event.target.checked })}
+          />
+          <PhotoPicker
+            label={
+              isCategory ? "Photo, optional" : `Photos, up to ${MAX_PHOTOS}`
+            }
+            max={isCategory ? 1 : MAX_PHOTOS}
+            photos={photosInUse}
+            error={problems.photos}
+            onAdd={(added) =>
+              setPhotos((old) => [...old, ...added].slice(0, MAX_PHOTOS))
+            }
+            onRemove={(id) =>
+              setPhotos((old) =>
+                isCategory ? [] : old.filter((photo) => photo.id !== id),
+              )
+            }
+          />
+        </div>
 
         {isCategory ? null : (
-          <>
+          <div className={cn(CARD, "flex flex-col gap-6")}>
             <Input
               label="Brand, optional"
               name="brand"
@@ -226,7 +232,7 @@ export function ItemForm({
             ) : editing ? null : (
               <InStockSwitch draft={draft} change={change} />
             )}
-          </>
+          </div>
         )}
 
         <div className="flex flex-col gap-3">
@@ -252,7 +258,6 @@ export function ItemForm({
             <div className="mt-2 flex flex-col gap-3">
               <Button
                 variant="destructive"
-                className="bg-app"
                 onClick={() => void save(checked.item)}
               >
                 Make it a category

@@ -5,7 +5,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { useAuth } from "@/components/auth-provider";
 import { EmptyState } from "@/components/empty-state";
-import { TopBar } from "@/components/top-bar";
+import { ListPage } from "@/components/list-page";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -24,8 +24,8 @@ export function AdminGate({ children }: { children: ReactNode }) {
         <p role="status" className="sr-only">
           Loading
         </p>
-        <Skeleton className="h-20" />
-        <Skeleton className="h-20" />
+        <Skeleton className="h-20 rounded-xl" />
+        <Skeleton className="h-20 rounded-xl" />
       </div>
     );
   } else if (status === "error") {
@@ -66,9 +66,8 @@ export function AdminGate({ children }: { children: ReactNode }) {
   }
 
   return (
-    <>
-      <TopBar title="Admin" backHref="/" />
-      <main className="flex flex-1 flex-col">{state}</main>
-    </>
+    <ListPage title="Admin" backHref="/">
+      {state}
+    </ListPage>
   );
 }

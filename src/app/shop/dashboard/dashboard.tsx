@@ -1,7 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { TopBar } from "@/components/top-bar";
+import { CARD } from "@/components/card";
+import { WidePage } from "@/components/list-page";
 import { formatPaise } from "@/lib/money";
 import {
   endedText,
@@ -11,11 +12,17 @@ import {
 } from "@/lib/shop/numbers";
 import { useOrderChanges } from "@/lib/shop/order-changes";
 import { useLoad } from "@/lib/use-load";
+import { cn } from "@/lib/utils";
 import { LoadFailed, LoadingRows, ShopGate } from "../shop-gate";
 
 export function Dashboard() {
   return (
-    <ShopGate title="Dashboard" backHref="/shop/more" needs="owner">
+    <ShopGate
+      frame={WidePage}
+      title="Dashboard"
+      backHref="/shop/more"
+      needs="owner"
+    >
       {(shop) => <NumbersOfShop key={shop.id} shopId={shop.id} />}
     </ShopGate>
   );
@@ -39,7 +46,7 @@ function NumbersOfShop({ shopId }: { shopId: string }) {
   } else {
     const { today, week } = numbers.data;
     content = (
-      <div className="flex flex-col gap-8 p-4">
+      <div className="grid gap-x-6 gap-y-8 p-4 md:grid-cols-2">
         <Period title="Today" numbers={today} empty="No orders yet today." />
         <Period
           title="This week"
@@ -47,7 +54,7 @@ function NumbersOfShop({ shopId }: { shopId: string }) {
           numbers={week}
           empty="No orders yet this week."
         />
-        <p className="text-body-sm text-fg-secondary">
+        <p className="text-body-sm text-fg-secondary md:col-span-2">
           An order counts for the day it was placed. The value includes the
           delivery fee.
         </p>
@@ -56,10 +63,9 @@ function NumbersOfShop({ shopId }: { shopId: string }) {
   }
 
   return (
-    <>
-      <TopBar title="Dashboard" backHref="/shop/more" />
-      <main className="flex flex-1 flex-col">{content}</main>
-    </>
+    <WidePage title="Dashboard" backHref="/shop/more">
+      {content}
+    </WidePage>
   );
 }
 
@@ -83,9 +89,7 @@ function Period({ title, note, numbers, empty }: PeriodProps) {
         {note ? <p className="text-body-sm text-fg-secondary">{note}</p> : null}
       </div>
       {orders === 0 ? (
-        <p className="rounded-lg border border-line bg-surface-1 p-4 text-body-md text-fg-secondary">
-          {empty}
-        </p>
+        <p className={cn(CARD, "text-body-md text-fg-secondary")}>{empty}</p>
       ) : (
         <>
           <dl className="grid grid-cols-2 gap-3">
@@ -113,7 +117,7 @@ function Period({ title, note, numbers, empty }: PeriodProps) {
             />
           </dl>
           {ended.length > 0 ? (
-            <div className="rounded-lg border border-line bg-surface-1 px-4 py-2">
+            <div className={cn(CARD, "py-2")}>
               <h3 className="py-2 text-label-lg text-fg-secondary">
                 Why orders were not delivered
               </h3>
@@ -144,7 +148,7 @@ type StatProps = { label: string; value: string | number; note: string };
 
 function Stat({ label, value, note }: StatProps) {
   return (
-    <div className="flex min-w-0 flex-col gap-1 rounded-lg border border-line bg-surface-1 p-4">
+    <div className={cn(CARD, "flex min-w-0 flex-col gap-1")}>
       <dt className="text-label-lg text-fg-secondary">{label}</dt>
       <dd className="text-heading-xl wrap-anywhere">{value}</dd>
       <dd className="text-body-sm text-fg-secondary">{note}</dd>

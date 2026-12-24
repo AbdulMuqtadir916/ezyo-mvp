@@ -10,9 +10,10 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { EmptyState } from "@/components/empty-state";
+import { CARD, CARD_LINK } from "@/components/card";
 import { LinkCard } from "@/components/link-list";
-import { ShoppingSwitch } from "@/components/shopping-switch";
-import { TopBar } from "@/components/top-bar";
+import { WidePage } from "@/components/list-page";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { dayInIndia } from "@/lib/dates";
 import { formatPaise } from "@/lib/money";
@@ -20,6 +21,7 @@ import type { MyShop } from "@/lib/shop/my-shop";
 import { useOrderChanges } from "@/lib/shop/order-changes";
 import { useOrderSound } from "@/lib/shop/order-sound";
 import {
+  badgeOf,
   formatDay,
   loadOrders,
   orderNumber,
@@ -37,6 +39,7 @@ import {
 import { useLoad } from "@/lib/use-load";
 import { useNow } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
+import { MainPage } from "./main-page";
 import { OrderDetails } from "./order-details";
 import { LoadFailed, LoadingRows } from "./shop-gate";
 import { ShopNav } from "./shop-nav";
@@ -77,7 +80,7 @@ export function Orders({ shop }: { shop: MyShop }) {
 
   const warning =
     orders.status !== "ready" ? (
-      <div className="flex items-center gap-3 rounded-lg border border-line bg-surface-1 p-4">
+      <div className={cn(CARD, "flex items-center gap-3")}>
         <p role="alert" className="flex-1 text-body-md">
           We can&apos;t check for new orders. Check your internet connection.
         </p>
@@ -138,14 +141,13 @@ export function Orders({ shop }: { shop: MyShop }) {
     );
   }
 
-  return (
+  return openedId ? (
+    <WidePage isCentered title="Order" backHref="/shop">
+      {content}
+    </WidePage>
+  ) : (
     <>
-      <TopBar
-        title={openedId ? "Order" : shop.name}
-        backHref={openedId ? "/shop" : undefined}
-      />
-      {openedId ? null : <ShoppingSwitch current="/shop" />}
-      <main className="flex flex-1 flex-col">{content}</main>
+      <MainPage title={shop.name}>{content}</MainPage>
       <ShopNav shop={shop} current="/shop" />
     </>
   );
@@ -199,10 +201,10 @@ function List({ open, finished, children }: ListProps) {
       ) : (
         sections.map(({ title, orders }) => (
           <section key={title} className="flex flex-col gap-3">
-            <h2 className="text-heading-sm">
+            <h2 className="text-heading-lg">
               {title} ({orders.length})
             </h2>
-            <ul className="flex flex-col gap-3">
+            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {orders.map((order) => (
                 <li key={order.id}>
                   <Row order={order} now={now} />
@@ -217,42 +219,42 @@ function List({ open, finished, children }: ListProps) {
 }
 
 function Row({ order, now }: { order: Order; now: number }) {
-  const isNew = order.status === "new";
+  const { status } = order;
   const count = order.order_item.filter(
     (line) => !line.removed_by_seller,
   ).length;
-  const status = isNew ? null : STATUS_TEXT[order.status];
+  const left = timeLeft(order, now);
+  const why = whyEnded(order);
 
   return (
     <Link
       href={`/shop?order=${order.id}`}
-      className="flex items-center gap-3 rounded-lg border border-line bg-surface-1 p-4 outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
+      className={cn(CARD, CARD_LINK, "flex h-full items-center gap-3")}
     >
-      <span className="flex min-w-0 flex-1 flex-col gap-1">
+      <span className="flex min-w-0 flex-1 flex-col items-start gap-1">
         <span className="line-clamp-2 text-heading-sm">
           {order.customer.name || order.customer.phone}
         </span>
         <span className="text-body-sm text-fg-secondary">
           {orderNumber(order.id)} · {formatDay(order.created_at)}
         </span>
-        <span className="text-body-md">
+        <span className="text-body-sm text-fg-secondary">
           {count} {count === 1 ? "item" : "items"} ·{" "}
-          {formatPaise(order.grand_total)} ·{" "}
           {PAYMENT_TEXT[order.payment_method_recorded ?? order.payment_method]}
         </span>
-        <span
-          className={cn(
-            "flex items-center gap-1 text-label-md",
-            isNew && "text-warning",
-          )}
-        >
-          {isNew ? <Timer aria-hidden className="size-4" /> : null}
-          {[status, timeLeft(order, now), whyEnded(order)]
-            .filter(Boolean)
-            .join(" · ")}
+        <span className="mt-1 flex flex-wrap items-center gap-2 text-label-md">
+          <Badge variant={badgeOf(status)}>{STATUS_TEXT[status]}</Badge>
+          {left ? (
+            <span className="flex items-center gap-1 text-warning">
+              <Timer aria-hidden className="size-4" />
+              {left}
+            </span>
+          ) : null}
+          {why}
         </span>
       </span>
-      <ChevronRight aria-hidden className="size-6 shrink-0" />
+      <span className="text-heading-sm">{formatPaise(order.grand_total)}</span>
+      <ChevronRight aria-hidden className="size-5 shrink-0" />
     </Link>
   );
 }

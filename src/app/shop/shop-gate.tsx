@@ -2,10 +2,10 @@
 
 import { CircleAlert, Lock, Store } from "lucide-react";
 import Link from "next/link";
-import { createContext, use, type ReactNode } from "react";
+import { createContext, use, type ComponentType, type ReactNode } from "react";
 import { useAuth } from "@/components/auth-provider";
 import { EmptyState } from "@/components/empty-state";
-import { TopBar } from "@/components/top-bar";
+import { ListPage } from "@/components/list-page";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -27,19 +27,32 @@ export function ShopProvider({ children }: { children: ReactNode }) {
   return <ShopContext value={shop}>{children}</ShopContext>;
 }
 
-type ShopGateProps = {
-  title: string;
-  backHref: string;
+export function useMyShop() {
+  const shop = use(ShopContext);
+  if (!shop) throw new Error("The seller screens need ShopProvider above them");
+  return shop;
+}
+
+type FrameProps = { title: string; backHref: string; children: ReactNode };
+
+type ShopGateProps = Omit<FrameProps, "children"> & {
+  /** Goes around the messages, so nothing moves when the screen itself is there. */
+  frame?: ComponentType<FrameProps>;
   /** The screen opens for people who have one of these, or only for the owner. */
   needs: ShopPermission[] | "owner";
   children: (shop: MyShop) => ReactNode;
 };
 
 /** Shows a seller screen to people who may use it, and says why to everyone else. */
-export function ShopGate({ title, backHref, needs, children }: ShopGateProps) {
+export function ShopGate({
+  frame: Frame = ListPage,
+  title,
+  backHref,
+  needs,
+  children,
+}: ShopGateProps) {
   const auth = useAuth();
-  const shop = use(ShopContext);
-  if (!shop) throw new Error("ShopGate needs ShopProvider above it");
+  const shop = useMyShop();
 
   if (
     auth.status === "signed-in" &&
@@ -95,22 +108,24 @@ export function ShopGate({ title, backHref, needs, children }: ShopGateProps) {
   }
 
   return (
-    <>
-      <TopBar title={title} backHref={backHref} />
-      <main className="flex flex-1 flex-col">{state}</main>
-    </>
+    <Frame title={title} backHref={backHref}>
+      {state}
+    </Frame>
   );
 }
 
+/** Beside each other where the cards will be too: on a wide page, not in one column. */
 export function LoadingRows() {
   return (
-    <div aria-busy className="flex flex-col gap-3 p-4">
+    <div aria-busy className="@container p-4">
       <p role="status" className="sr-only">
         Loading
       </p>
-      <Skeleton className="h-20" />
-      <Skeleton className="h-20" />
-      <Skeleton className="h-20" />
+      <div className="grid gap-3 @min-[44rem]:grid-cols-2 @min-[60rem]:grid-cols-3">
+        <Skeleton className="h-20 rounded-xl" />
+        <Skeleton className="h-20 rounded-xl" />
+        <Skeleton className="h-20 rounded-xl" />
+      </div>
     </div>
   );
 }

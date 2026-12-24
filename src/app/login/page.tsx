@@ -1,16 +1,22 @@
 import type { Metadata } from "next";
-import { TopBar } from "@/components/top-bar";
+import { CARD } from "@/components/card";
+import { ListPage } from "@/components/list-page";
+import { HeaderBar } from "@/components/site-header";
 import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = { title: "Log in" };
 
 export default function LoginPage() {
   return (
-    <div className="mx-auto flex min-h-dvh max-w-md flex-col">
-      <TopBar title="Log in" backHref="/" />
-      <main className="flex flex-1 flex-col px-4 py-6">
-        <LoginForm />
-      </main>
+    <div className="flex min-h-dvh flex-col">
+      <HeaderBar homeHref="/" />
+      <ListPage title="Log in" backHref="/">
+        <div className="p-4">
+          <div className={CARD}>
+            <LoginForm />
+          </div>
+        </div>
+      </ListPage>
     </div>
   );
 }

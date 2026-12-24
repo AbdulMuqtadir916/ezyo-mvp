@@ -7,7 +7,7 @@ abdul approved the colour fixes under "Accessibility and open design issues" on 
 ## Design principles and brand
 
 From the Ezyo Design System: WhatsApp-level simplicity, ordering in under 30 seconds. Test for every decision: does this help users order faster and easier?
-Font: Plus Jakarta Sans (400, 500, 600, 700). Primary green #19E085 for actions; navy #06054B as the app background. Cards are translucent white on navy, not grey.
+Font: Plus Jakarta Sans (400, 500, 600, 700). Primary green #19E085 for actions; navy #06054B for text and for the bars. Pages are light, with white cards: see "Light theme" below.
 
 ## Layout, spacing, radius and elevation
 
@@ -46,14 +46,14 @@ Icons: 16, 20, 24 (navigation), 32px.
 | color.neutral.600 | #525252 | Closed badge text |
 | text.placeholder | rgba(255,255,255,0.55) | Placeholder text in inputs and search |
 
-## Light customer theme
+## Light theme
 
-From the customer mock-ups of 24 Dec 2026 (Home, Shop, Cart, Checkout). Approved by abdul on 24 Dec 2026. It replaces the navy pages of the customer screens. The seller and admin screens and the login stay navy.
+From the customer mock-ups of 24 Dec 2026 (Home, Shop, Cart, Checkout), which abdul approved on 24 Dec 2026 for the customer screens. The seller and admin screens, the login and the error pages use the same design, so every page of the app is light.
 
-- Pages are white, or `bg.app.alt` grey behind white cards. The Home header, the tabs and the bottom bar with the next step stay navy.
-- The values are in `src/app/customer-theme.css`: `.theme-light` changes the tokens above for everything inside it, and `.theme-navy` changes them back for a navy part. A test checks that all text can be read (4.5:1). The greys are the navy-tinted ones of ezyo-variables.json.
-- The customer screens use the whole width. From 768px a navy bar at the top takes the place of the tabs, and cards go from two to three (640px) and four (1024px) in a row. From 1024px the cart and the checkout show the summary beside the items. Pages are at most 1152px wide, and lists and forms 672px.
-- **New customer screens follow this design.** A page of lists, text or a form uses `ListPage` with `CARD` and `IconCircle` (`src/components/list-page.tsx`, `card.tsx`). A page with a next step ends in `BottomBar`. Cards in a grid are two in a row on a phone. Check every screen at 390, 768 and 1280px.
+- Pages are white, or `bg.app.alt` grey behind white cards. The top of Home and My shop, the tabs and the bottom bar with the next step are navy.
+- The values are in `src/app/light-theme.css`: `.theme-light`, on the body, changes the tokens above for everything inside it, and `.theme-navy` changes them back for a navy part. A test checks that all text can be read (4.5:1). The greys are the navy-tinted ones of ezyo-variables.json.
+- All screens use the whole width. From 768px a navy bar at the top takes the place of the tabs. The cards of shops and items go from two to three (640px) and four (1024px) in a row, the orders and products of a shop from one to two (640px) and three (1024px). From 1024px the cart, the checkout and an order of the shop show the summary beside the items. Pages are at most 1152px wide, and lists and forms 672px.
+- **New screens follow this design.** A page of lists, text or a form uses `ListPage` with `CARD` and `IconCircle` (`src/components/list-page.tsx`, `card.tsx`), and `WidePage` when its cards are beside each other on a wide screen. A page with a next step ends in `BottomBar`, or in `Columns` when it has a total too. Check every screen at 390, 768 and 1280px.
 - Green text is `fg.brand`: color.primary.800 on light, because color.primary.500 is too pale there, and color.primary.500 on navy.
 - Shops have no picture of their own yet, so a shop card shows the picture of its category, found by words in the category name (`src/lib/customer/category-image.ts`).
 - Left out of the mock-ups, because there is no data for them or they are out of scope: ratings, delivery minutes, Featured, saved shops (heart), delivery times, promo codes and one cart for several shops.
@@ -89,7 +89,7 @@ From the customer mock-ups of 24 Dec 2026 (Home, Shop, Cart, Checkout). Approved
 | Badge | Height 22, full radius | Open, Closed, New, Free delivery, Out of stock |
 | Bottom navigation | Height 64 plus safe area | Home, Orders, Profile; active tab green with a small pill |
 | Top app bar | Height 56, title, back arrow, cart icon | Cart badge with count |
-| Bottom sheet | Top radius 28, drag handle, 24px padding | Opens over a navy scrim. Red text gets `color.bg.app` behind it (4.9), because on the sheet itself it only reaches 4.3 |
+| Bottom sheet | Top radius 28, drag handle, 24px padding | Opens over a navy scrim |
 | Cart row | Height 44: name, quantity, price |  |
 | Empty state | 80px icon, title, subtitle, primary button |  |
 | Toast | Above bottom nav, radius 12 | Closes after 2.5 seconds |
@@ -100,7 +100,7 @@ From the customer mock-ups of 24 Dec 2026 (Home, Shop, Cart, Checkout). Approved
 | For | Screen | Purpose | Key components | Design |
 | --- | --- | --- | --- | --- |
 | Customer | Splash / onboarding | Brand intro, location permission | Logo, primary button | Specified |
-| Customer | OTP login | Mobile number and code | Input field, primary button | Build from components |
+| Customer | OTP login | Mobile number and code | Input field, primary button | Light theme |
 | Customer | Address and map pin | Set where to deliver | Map, input field, primary button | Build from components |
 | Customer | Home | Find nearby shops, search shops and items | Navy header with address, cart and search; category pictures; shop cards | Mock-up |
 | Customer | Shop detail | Browse the catalogue, search | Top bar, category chips, item cards in two columns, cart bar | Mock-up |
@@ -112,12 +112,12 @@ From the customer mock-ups of 24 Dec 2026 (Home, Shop, Cart, Checkout). Approved
 | Customer | Order tracking | Live status | Status stepper, items, price summary and shop details in cards | Light theme |
 | Customer | Changed order | Confirm or cancel after items are removed | Removed-item list, new total, countdown, two buttons | Build from components |
 | Customer | Profile | Name and number; the way to orders, addresses, My shop and Admin | Navy name card, list rows | Light theme |
-| Owner / staff | Orders | Accept, reject, remove items, update status | Order cards, countdown, primary and destructive buttons | Build from components |
-| Owner / staff | Manage Products | Browse and edit the tree | Breadcrumb, item rows, action sheet | Build from components |
-| Owner / staff | Add item | Category or product, three variant modes | Inputs, toggle, price grid | Build from components |
-| Owner | Staff | Presets and tick boxes | List rows, checkboxes | Build from components |
+| Owner / staff | Orders | Accept, reject, remove items, update status | Navy top with the shop name, order cards, countdown, bottom bar | Light theme |
+| Owner / staff | Manage Products | Browse and edit the tree | Breadcrumb, item rows, action sheet | Light theme |
+| Owner / staff | Add item | Category or product, three variant modes | Inputs, toggle, price grid | Light theme |
+| Owner | Staff | Presets and tick boxes | List rows, checkboxes | Light theme |
 | Owner | Delivery settings | Hours, radius, fees, payment methods | Inputs, map | Build from components |
-| Owner | Dashboard, activity log, subscription | Numbers, history, payment status | Stat cards, list rows | Build from components |
+| Owner | Dashboard, activity log, subscription | Numbers, history, payment status | Stat cards, list rows | Light theme |
 | Super Admin | Shops, categories, size templates, settings | Run the platform | Tables, forms | Build from components |
 | Super Admin | Dashboard | Subscriptions, payments, orders waiting over 5 minutes | Stat cards, alert list | Build from components |
 
