@@ -117,7 +117,7 @@ From the customer mock-ups of 24 Dec 2026 (Home, Shop, Cart, Checkout), which ab
 | Owner / staff | Manage Products | Browse and edit the tree | Breadcrumb, item rows, action sheet | Light theme |
 | Owner / staff | Add item | Category or product, three variant modes | Inputs, toggle, price grid | Light theme |
 | Owner | Staff | Presets and tick boxes | List rows, checkboxes | Light theme |
-| Owner | Delivery settings | Hours, radius, fees, payment methods | Inputs, map | Build from components |
+| Owner | Delivery settings | Hours, radius, fees, payment methods | Switches, inputs, map | Light theme |
 | Owner | Dashboard, activity log, subscription | Numbers, history, payment status | Stat cards, list rows | Light theme |
 | Super Admin | Shops, categories, size templates, settings | Run the platform | Cards, forms, bottom sheet | Light theme |
 | Super Admin | Dashboard | Subscriptions, payments, orders waiting over 5 minutes | Stat cards, alert list | Build from components |
