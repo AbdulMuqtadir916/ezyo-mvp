@@ -10,7 +10,7 @@ const varsIn = (css: string) =>
     ]),
   );
 const block = (name: string) =>
-  varsIn(read("customer-theme.css").split(`.${name} {`)[1].split("}")[0]);
+  varsIn(read("light-theme.css").split(`.${name} {`)[1].split("}")[0]);
 
 const light = block("theme-light");
 const navy = block("theme-navy");
@@ -27,7 +27,7 @@ function contrast(one: string, two: string) {
   return (bright + 0.05) / (dark + 0.05);
 }
 
-it("navy parts look like the navy screens", () => {
+it("navy parts have the tokens of globals.css", () => {
   for (const [name, value] of navy) expect(value, name).toBe(base.get(name));
 });
 

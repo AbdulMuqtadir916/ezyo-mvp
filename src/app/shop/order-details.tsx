@@ -2,9 +2,11 @@
 
 import { Navigation, Phone, Timer } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
+import { CARD } from "@/components/card";
+import { Columns } from "@/components/columns";
+import { WidePage } from "@/components/list-page";
 import { PriceSummary } from "@/components/price-summary";
 import { useToast } from "@/components/toast";
-import { TopBar } from "@/components/top-bar";
 import { Button } from "@/components/ui/button";
 import { formatPaise } from "@/lib/money";
 import type { MyShop } from "@/lib/shop/my-shop";
@@ -97,123 +99,147 @@ export function OrderDetails({
 
   return (
     <>
-      <TopBar title={`Order ${orderNumber(order.id)}`} backHref="/shop" />
-      <main className="flex flex-1 flex-col gap-6 p-4">
-        {warning}
-        <section aria-label="Status" className="flex flex-col gap-1">
-          <h2
-            ref={heading}
-            tabIndex={-1}
-            className="text-heading-xl outline-none"
-          >
-            {STATUS_TEXT[status]}
-          </h2>
-          {left ? (
-            <p className="flex items-center gap-1 text-heading-sm text-warning">
-              <Timer aria-hidden className="size-5" />
-              {left}
-            </p>
-          ) : null}
-          {why ? <p className="text-body-md">{why}</p> : null}
-          <p className="text-body-sm text-fg-secondary">
-            Ordered {formatDay(order.created_at)}
-          </p>
-        </section>
-
-        <section
-          aria-label="Customer"
-          className="flex flex-col gap-3 rounded-lg border border-line bg-surface-1 p-4"
-        >
-          <div className="wrap-anywhere">
-            <p className="text-heading-sm">{customer.name || customer.phone}</p>
-            {customer.name ? (
-              <p className="text-body-md">{customer.phone}</p>
-            ) : null}
-            <p className="text-body-md text-fg-secondary">
-              {[address.address, address.landmark].filter(Boolean).join(", ")}
-            </p>
-          </div>
-          <div className="flex gap-3">
-            <Button
-              asChild
-              variant="secondary"
-              size="md"
-              className="flex-1 px-3"
-            >
-              <a href={`tel:${customer.phone}`}>
-                <Phone aria-hidden />
-                Call
-              </a>
-            </Button>
-            <Button
-              asChild
-              variant="secondary"
-              size="md"
-              className="flex-1 px-3"
-            >
-              <a
-                href={directionsHref(address)}
-                target="_blank"
-                rel="noreferrer"
+      <WidePage
+        isCentered
+        title={`Order ${orderNumber(order.id)}`}
+        backHref="/shop"
+      >
+        <Columns
+          summary={
+            <>
+              <section
+                aria-label="Price"
+                className={cn(CARD, "flex flex-col gap-3")}
               >
-                <Navigation aria-hidden />
-                Directions <span className="sr-only">(opens in a new tab)</span>
-              </a>
-            </Button>
-          </div>
-        </section>
-
-        <ul aria-label="Items" className="flex flex-col">
-          {order.order_item.map((line) => (
-            <Line
-              key={line.id}
-              line={line}
-              onWeigh={canWeigh ? () => setWeighingId(line.id) : undefined}
+                <h3 className="text-heading-md">Order summary</h3>
+                <PriceSummary
+                  items={order.items_total}
+                  delivery={order.delivery_fee}
+                  total={order.grand_total}
+                  isEstimate={isEstimate(order)}
+                />
+                {paidWith ? (
+                  <p className="text-body-md">Paid {PAYS[paidWith]}.</p>
+                ) : FINISHED.includes(status) ? null : (
+                  <p className="text-body-md">
+                    The customer pays {PAYS[order.payment_method]} at the door.
+                  </p>
+                )}
+              </section>
+              {isPacking && shop.can("orders.update") ? (
+                <Button
+                  variant="destructive"
+                  onClick={() => setQuestion("cancel")}
+                >
+                  Cancel order
+                </Button>
+              ) : null}
+            </>
+          }
+          button={
+            <NextSteps
+              shop={shop}
+              order={order}
+              weights={weights}
+              onSave={save}
+              onAsk={setQuestion}
             />
-          ))}
-        </ul>
-        {isNew && canAccept && order.order_item.length > 1 ? (
-          <Button
-            variant="tertiary"
-            size="md"
-            className="-mt-4 -ml-4 self-start px-4"
-            onClick={() => setQuestion("remove")}
+          }
+        >
+          {warning}
+          <section
+            aria-label="Status"
+            className={cn(CARD, "flex flex-col gap-1")}
           >
-            Remove items
-          </Button>
-        ) : null}
-        <PriceSummary
-          items={order.items_total}
-          delivery={order.delivery_fee}
-          total={order.grand_total}
-          isEstimate={isEstimate(order)}
-        />
-        {paidWith ? (
-          <p className="text-body-md">Paid {PAYS[paidWith]}.</p>
-        ) : FINISHED.includes(status) ? null : (
-          <p className="text-body-md">
-            The customer pays {PAYS[order.payment_method]} at the door.
-          </p>
-        )}
-        {isPacking && shop.can("orders.update") ? (
-          <Button
-            variant="destructive"
-            size="md"
-            className="self-start"
-            onClick={() => setQuestion("cancel")}
-          >
-            Cancel order
-          </Button>
-        ) : null}
-      </main>
+            <h2
+              ref={heading}
+              tabIndex={-1}
+              className="text-heading-xl outline-none"
+            >
+              {STATUS_TEXT[status]}
+            </h2>
+            {left ? (
+              <p className="flex items-center gap-1 text-heading-sm text-warning">
+                <Timer aria-hidden className="size-5" />
+                {left}
+              </p>
+            ) : null}
+            {why ? <p className="text-body-md">{why}</p> : null}
+            <p className="text-body-sm text-fg-secondary">
+              Ordered {formatDay(order.created_at)}
+            </p>
+          </section>
 
-      <NextSteps
-        shop={shop}
-        order={order}
-        weights={weights}
-        onSave={save}
-        onAsk={setQuestion}
-      />
+          <section
+            aria-label="Customer"
+            className={cn(CARD, "flex flex-col gap-3")}
+          >
+            <div className="wrap-anywhere">
+              <h3 className="text-heading-md">
+                {customer.name || customer.phone}
+              </h3>
+              {customer.name ? (
+                <p className="text-body-md">{customer.phone}</p>
+              ) : null}
+              <p className="text-body-md text-fg-secondary">
+                {[address.address, address.landmark].filter(Boolean).join(", ")}
+              </p>
+            </div>
+            <div className="flex gap-3">
+              <Button
+                asChild
+                variant="secondary"
+                size="md"
+                className="flex-1 px-3"
+              >
+                <a href={`tel:${customer.phone}`}>
+                  <Phone aria-hidden />
+                  Call
+                </a>
+              </Button>
+              <Button
+                asChild
+                variant="secondary"
+                size="md"
+                className="flex-1 px-3"
+              >
+                <a
+                  href={directionsHref(address)}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <Navigation aria-hidden />
+                  Directions{" "}
+                  <span className="sr-only">(opens in a new tab)</span>
+                </a>
+              </Button>
+            </div>
+          </section>
+
+          <section aria-label="Items" className={CARD}>
+            <h3 className="mb-1 text-heading-md">Items</h3>
+            <ul className="flex flex-col">
+              {order.order_item.map((line) => (
+                <Line
+                  key={line.id}
+                  line={line}
+                  onWeigh={canWeigh ? () => setWeighingId(line.id) : undefined}
+                />
+              ))}
+            </ul>
+            {isNew && canAccept && order.order_item.length > 1 ? (
+              <Button
+                variant="tertiary"
+                size="md"
+                className="mt-1 -ml-4 px-4"
+                onClick={() => setQuestion("remove")}
+              >
+                Remove items
+              </Button>
+            ) : null}
+          </section>
+        </Columns>
+      </WidePage>
 
       {question === "reject" ? (
         <ReasonSheet

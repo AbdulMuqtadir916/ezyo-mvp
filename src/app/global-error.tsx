@@ -10,7 +10,7 @@ export default function GlobalError(props: {
 }) {
   return (
     <html lang="en">
-      <body>
+      <body className="theme-light">
         <title>Something went wrong | Ezyo</title>
         <ErrorState {...props} />
       </body>

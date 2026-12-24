@@ -23,7 +23,7 @@ type NextStepsProps = {
   onAsk: (question: "reject" | "payment") => void;
 };
 
-/** What the seller can do with the order next, always in reach at the bottom. */
+/** What the seller can do with the order next. It goes in the BottomBar. */
 export function NextSteps({
   shop,
   order: { id, status },
@@ -92,13 +92,14 @@ export function NextSteps({
   }
 
   return (
-    <div className="sticky bottom-0 z-10 flex flex-col gap-3 border-t border-line bg-app p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+    <div className="flex flex-col gap-3 rounded-xl bg-app p-3 shadow-md">
       {failure ? (
         <p role="alert" className="text-body-md text-error">
           {failure}
         </p>
       ) : null}
-      <div className="flex gap-3">{steps}</div>
+      {/* Two long buttons don't fit beside each other on the smallest phones. */}
+      <div className="flex flex-wrap gap-3">{steps}</div>
     </div>
   );
 }

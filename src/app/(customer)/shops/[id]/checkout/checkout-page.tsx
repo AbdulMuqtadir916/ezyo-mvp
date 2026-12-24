@@ -5,6 +5,7 @@ import { useRef, useState } from "react";
 import { useAuth } from "@/components/auth-provider";
 import { BAR_BUTTON, BarText } from "@/components/bottom-bar";
 import { CARD } from "@/components/card";
+import { Columns } from "@/components/columns";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { UpiDetails } from "@/components/upi-details";
@@ -21,7 +22,6 @@ import { formatPaise } from "@/lib/money";
 import { useChange } from "@/lib/use-change";
 import {
   Blocked,
-  CartColumns,
   CartScreen,
   DeliverTo,
   Totals,
@@ -76,7 +76,7 @@ function Checkout(view: CartView) {
   }
 
   return (
-    <CartColumns
+    <Columns
       summary={
         <>
           {" "}
@@ -143,7 +143,7 @@ function Checkout(view: CartView) {
           ))}
         </ul>
       </section>
-    </CartColumns>
+    </Columns>
   );
 }
 

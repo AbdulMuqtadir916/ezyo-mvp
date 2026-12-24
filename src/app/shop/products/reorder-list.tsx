@@ -9,7 +9,7 @@ import {
   useState,
   type KeyboardEvent,
 } from "react";
-import { TopBar } from "@/components/top-bar";
+import { ListPage } from "@/components/list-page";
 import { Button } from "@/components/ui/button";
 import type { Item } from "@/lib/shop/catalogue";
 import { useChange } from "@/lib/use-change";
@@ -17,6 +17,8 @@ import { cn } from "@/lib/utils";
 
 /** Closer than this to the top or bottom of the screen, the page scrolls along. */
 const EDGE = 120;
+/** From 768px there is a second bar at the top, so many pixels high. */
+const SITE_HEADER = 64;
 /** For every pixel closer to the edge, in pixels per millisecond. */
 const SCROLL_SPEED = 0.005;
 
@@ -39,41 +41,38 @@ export function ReorderLevel({
   const [order, setOrder] = useState(() => items.map((item) => item.id));
 
   return (
-    <>
-      <TopBar
-        title={title}
-        trailing={
-          <Button
-            size="md"
-            loading={running !== undefined}
-            onClick={() => void run("order", () => onSave(order))}
-          >
-            Done
-          </Button>
-        }
-      />
-      <main className="flex flex-1 flex-col">
-        <div className="flex items-center justify-between gap-3 px-4">
-          <p className="text-body-md text-fg-secondary">
-            Drag the items into the order you want.
-          </p>
-          <Button
-            variant="tertiary"
-            size="md"
-            className="-mr-4 px-4"
-            onClick={onCancel}
-          >
-            Cancel
-          </Button>
-        </div>
-        {failure ? (
-          <p role="alert" className="px-4 text-body-md text-error">
-            {failure}
-          </p>
-        ) : null}
-        <ReorderList items={items} order={order} onOrder={setOrder} />
-      </main>
-    </>
+    <ListPage
+      title={title}
+      trailing={
+        <Button
+          size="md"
+          loading={running !== undefined}
+          onClick={() => void run("order", () => onSave(order))}
+        >
+          Done
+        </Button>
+      }
+    >
+      <div className="flex items-center justify-between gap-3 px-4 pt-1">
+        <p className="text-body-md text-fg-secondary">
+          Drag the items into the order you want.
+        </p>
+        <Button
+          variant="tertiary"
+          size="md"
+          className="-mr-4 px-4"
+          onClick={onCancel}
+        >
+          Cancel
+        </Button>
+      </div>
+      {failure ? (
+        <p role="alert" className="px-4 text-body-md text-error">
+          {failure}
+        </p>
+      ) : null}
+      <ReorderList items={items} order={order} onOrder={setOrder} />
+    </ListPage>
   );
 }
 
@@ -102,7 +101,8 @@ function ReorderList({ items, order, onOrder }: ReorderListProps) {
 
   const follow = useEffectEvent((id: string, ms: number) => {
     const y = pointerY.current;
-    const above = Math.min(0, y - EDGE);
+    const isWide = window.matchMedia("(min-width: 48rem)").matches;
+    const above = Math.min(0, y - EDGE - (isWide ? SITE_HEADER : 0));
     const below = Math.max(0, y - (window.innerHeight - EDGE));
     window.scrollBy(0, (above + below) * SCROLL_SPEED * ms);
 
@@ -162,8 +162,9 @@ function ReorderList({ items, order, onOrder }: ReorderListProps) {
             }}
             style={{ order: order.indexOf(item.id) }}
             className={cn(
-              "flex min-h-14 scroll-my-32 items-center gap-2 rounded-lg border border-line bg-surface-1 pr-4",
-              item.id === dragged && "border-line-primary bg-surface-3",
+              "flex min-h-14 scroll-my-32 items-center gap-2 rounded-xl border border-transparent bg-app pr-4 md:scroll-mt-48",
+              item.id === dragged &&
+                "z-1 border-line-primary bg-primary-50 shadow-lg",
             )}
           >
             <button
@@ -181,7 +182,7 @@ function ReorderList({ items, order, onOrder }: ReorderListProps) {
               }}
               onLostPointerCapture={() => setDragged(undefined)}
               onKeyDown={(event) => press(event, item)}
-              className="flex h-14 w-12 shrink-0 cursor-grab touch-none items-center justify-center rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 active:cursor-grabbing"
+              className="flex h-14 w-12 shrink-0 cursor-grab touch-none items-center justify-center rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 active:cursor-grabbing"
             >
               <GripVertical aria-hidden className="size-5" />
             </button>

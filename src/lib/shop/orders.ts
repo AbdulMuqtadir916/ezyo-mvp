@@ -161,6 +161,13 @@ export const STATUS_TEXT: Record<OrderStatus, string> = {
   cancelled: "Cancelled",
 };
 
+/** The Badge that goes with it, for the shop and for the customer. */
+export function badgeOf(status: OrderStatus) {
+  if (status === "new" || status === "awaiting_customer") return "waiting";
+  if (status === "rejected" || status === "cancelled") return "ended";
+  return "going";
+}
+
 export const PAYMENT_TEXT: Record<PaymentMethod, string> = {
   cash: "Cash",
   upi: "UPI",

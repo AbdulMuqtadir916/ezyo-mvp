@@ -3,12 +3,15 @@ import { cn } from "@/lib/utils";
 
 type BottomBarProps = { className?: string; children: ReactNode };
 
-/** Holds the navy bar with the next step, at the bottom of a light screen without tabs. */
+/**
+ * Holds the navy bar with the next step, at the bottom of a screen without tabs. It is gone
+ * when there is nothing in it.
+ */
 export function BottomBar({ className, children }: BottomBarProps) {
   return (
     <div
       className={cn(
-        "theme-navy pointer-events-none sticky bottom-0 z-10 mt-auto p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] *:pointer-events-auto",
+        "theme-navy pointer-events-none sticky bottom-0 z-10 mt-auto p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] *:pointer-events-auto empty:hidden",
         className,
       )}
     >

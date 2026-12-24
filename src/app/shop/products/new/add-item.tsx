@@ -5,8 +5,8 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { startTransition, useState, type ComponentProps } from "react";
 import { EmptyState } from "@/components/empty-state";
+import { ListPage } from "@/components/list-page";
 import { useToast } from "@/components/toast";
-import { TopBar } from "@/components/top-bar";
 import { Button } from "@/components/ui/button";
 import {
   loadCategories,
@@ -74,64 +74,56 @@ function AddItemTo({ shop, parentId, copyId }: AddItemToProps) {
   });
 
   return (
-    <>
-      <TopBar title="Add item" backHref={levelHref(parentId)} />
-      <main className="flex flex-1 flex-col">
-        {place.status === "loading" ? (
-          <LoadingRows />
-        ) : place.status === "error" ? (
-          <LoadFailed
-            title="We could not open this form"
-            retry={place.reload}
-          />
-        ) : !place.data.path ? (
-          <EmptyState
-            icon={FolderX}
-            title="This category no longer exists"
-            subtitle="Someone may have deleted it."
-            action={
-              <Button asChild>
-                <Link href={levelHref(null)}>All products</Link>
-              </Button>
-            }
-          />
-        ) : copyId && !place.data.original?.product_details ? (
-          <EmptyState
-            icon={PackageX}
-            title="This product no longer exists"
-            subtitle="Someone may have deleted it."
-            action={
-              <Button asChild>
-                <Link href={levelHref(parentId)}>Back to the list</Link>
-              </Button>
-            }
-          />
-        ) : (
-          <NewItemForm
-            key={`${parentId ?? ""} ${added}`}
-            shopId={shop.id}
-            path={place.data.path}
-            sizeLists={place.data.sizeLists}
-            start={
-              place.data.original ? copyOf(place.data.original) : undefined
-            }
-            onSaved={(item) => {
-              showToast(
-                item.changesLost
-                  ? `${item.name} was already saved, without your changes`
-                  : `${item.name} added`,
-              );
-              startTransition(() => {
-                // Next.js keeps this page after we leave it. Without a fresh form, the
-                // next item would get the id of this one, and never be saved.
-                setAdded((count) => count + 1);
-                router.replace(`${levelHref(parentId)}#${item.id}`);
-              });
-            }}
-          />
-        )}
-      </main>
-    </>
+    <ListPage title="Add item" backHref={levelHref(parentId)}>
+      {place.status === "loading" ? (
+        <LoadingRows />
+      ) : place.status === "error" ? (
+        <LoadFailed title="We could not open this form" retry={place.reload} />
+      ) : !place.data.path ? (
+        <EmptyState
+          icon={FolderX}
+          title="This category no longer exists"
+          subtitle="Someone may have deleted it."
+          action={
+            <Button asChild>
+              <Link href={levelHref(null)}>All products</Link>
+            </Button>
+          }
+        />
+      ) : copyId && !place.data.original?.product_details ? (
+        <EmptyState
+          icon={PackageX}
+          title="This product no longer exists"
+          subtitle="Someone may have deleted it."
+          action={
+            <Button asChild>
+              <Link href={levelHref(parentId)}>Back to the list</Link>
+            </Button>
+          }
+        />
+      ) : (
+        <NewItemForm
+          key={`${parentId ?? ""} ${added}`}
+          shopId={shop.id}
+          path={place.data.path}
+          sizeLists={place.data.sizeLists}
+          start={place.data.original ? copyOf(place.data.original) : undefined}
+          onSaved={(item) => {
+            showToast(
+              item.changesLost
+                ? `${item.name} was already saved, without your changes`
+                : `${item.name} added`,
+            );
+            startTransition(() => {
+              // Next.js keeps this page after we leave it. Without a fresh form, the
+              // next item would get the id of this one, and never be saved.
+              setAdded((count) => count + 1);
+              router.replace(`${levelHref(parentId)}#${item.id}`);
+            });
+          }}
+        />
+      )}
+    </ListPage>
   );
 }
 

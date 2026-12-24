@@ -14,7 +14,7 @@ import {
 import { useLiveOrders } from "@/lib/customer/use-live-orders";
 import { Badge } from "@/components/ui/badge";
 import { formatPaise } from "@/lib/money";
-import { formatDay, timeLeft } from "@/lib/shop/orders";
+import { badgeOf, formatDay, timeLeft } from "@/lib/shop/orders";
 import { useNow } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
 
@@ -87,10 +87,4 @@ function Row({ order, now }: { order: OrderSummary; now: number }) {
       <ChevronRight aria-hidden className="size-5 shrink-0" />
     </Link>
   );
-}
-
-function badgeOf(status: OrderSummary["status"]) {
-  if (status === "new" || status === "awaiting_customer") return "waiting";
-  if (status === "rejected" || status === "cancelled") return "ended";
-  return "going";
 }

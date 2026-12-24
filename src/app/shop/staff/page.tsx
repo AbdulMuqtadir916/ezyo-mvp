@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { TopBar } from "@/components/top-bar";
+import { ListPage } from "@/components/list-page";
 import { LoadingRows } from "../shop-gate";
 import { Staff } from "./staff";
 
@@ -10,10 +10,9 @@ export default function StaffPage() {
   return (
     <Suspense
       fallback={
-        <>
-          <TopBar title="Staff" backHref="/shop/more" />
+        <ListPage title="Staff" backHref="/shop/more">
           <LoadingRows />
-        </>
+        </ListPage>
       }
     >
       <Staff />

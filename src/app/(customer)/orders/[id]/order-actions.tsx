@@ -56,7 +56,6 @@ export function OrderActions({ order, onChanged }: OrderActionsProps) {
       {canAnswer ? (
         <Button
           variant="destructive"
-          className="bg-app"
           disabled={running !== undefined}
           onClick={() => setAsking(true)}
         >
@@ -103,7 +102,6 @@ function CancelSheet(props: CancelSheetProps) {
       </Button>
       <Button
         variant="destructive"
-        className="bg-app"
         loading={isSaving}
         onClick={() => {
           if (!isDoubleTap()) onCancel();

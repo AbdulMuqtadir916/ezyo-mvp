@@ -13,9 +13,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { CARD_LINK } from "@/components/card";
 import { EmptyState } from "@/components/empty-state";
+import { WidePage } from "@/components/list-page";
 import { useToast } from "@/components/toast";
-import { TopBar } from "@/components/top-bar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -44,6 +45,7 @@ export function Products() {
 
   return (
     <ShopGate
+      frame={WidePage}
       title="Products"
       backHref="/shop"
       needs={["catalogue.edit", "stock.edit"]}
@@ -98,7 +100,7 @@ function Level({ shop, parentId }: { shop: MyShop; parentId: string | null }) {
 
   return (
     <>
-      <TopBar
+      <WidePage
         title={title}
         backHref={parent ? levelHref(parent.parent_id) : "/shop"}
         trailing={
@@ -111,8 +113,7 @@ function Level({ shop, parentId }: { shop: MyShop; parentId: string | null }) {
             </Button>
           ) : null
         }
-      />
-      <main className="flex flex-1 flex-col">
+      >
         {level.status === "loading" ? (
           <LoadingRows />
         ) : level.status === "error" ? (
@@ -133,7 +134,7 @@ function Level({ shop, parentId }: { shop: MyShop; parentId: string | null }) {
           />
         ) : (
           <>
-            <div className="flex items-start justify-between gap-3 px-4">
+            <div className="flex items-start justify-between gap-3 px-4 pt-1">
               <Breadcrumb path={level.data.path} />
               {canEdit && level.data.items.length > 1 ? (
                 <Button
@@ -158,7 +159,7 @@ function Level({ shop, parentId }: { shop: MyShop; parentId: string | null }) {
                 }
               />
             ) : (
-              <ul className="flex flex-col gap-3 p-4">
+              <ul className="grid gap-3 p-4 pt-3 sm:grid-cols-2 lg:grid-cols-3">
                 {level.data.items.map((item) => (
                   <li key={item.id} id={item.id}>
                     <Row
@@ -176,7 +177,7 @@ function Level({ shop, parentId }: { shop: MyShop; parentId: string | null }) {
             )}
           </>
         )}
-      </main>
+      </WidePage>
       <ShopNav shop={shop} current="/shop/products" />
       {opened ? (
         <ItemSheet
@@ -221,7 +222,10 @@ function Breadcrumb({ path }: { path: Category[] }) {
 function Row({ item, onActions }: { item: Item; onActions?: () => void }) {
   const product = item.product_details;
   const Icon = product ? Package : Folder;
-  const main = "flex min-w-0 flex-1 items-center gap-3 p-3 text-left";
+  const main = cn(
+    CARD_LINK,
+    "flex min-w-0 flex-1 items-center gap-3 self-stretch rounded-xl p-3 text-left",
+  );
   const content = (
     <>
       {item.image_urls[0] ? (
@@ -234,7 +238,12 @@ function Row({ item, onActions }: { item: Item; onActions?: () => void }) {
           className="size-14 shrink-0 rounded-md object-cover"
         />
       ) : (
-        <span className="flex size-14 shrink-0 items-center justify-center rounded-md bg-surface-2">
+        <span
+          className={cn(
+            "flex size-14 shrink-0 items-center justify-center rounded-md bg-surface-2",
+            !product && "bg-primary-50 text-fg-brand",
+          )}
+        >
           <Icon aria-hidden className="size-6" />
         </span>
       )}
@@ -256,7 +265,7 @@ function Row({ item, onActions }: { item: Item; onActions?: () => void }) {
   );
 
   return (
-    <div className="flex min-h-20 items-center rounded-lg border border-line bg-surface-1">
+    <div className="flex h-full min-h-20 items-center rounded-xl bg-app">
       {product ? (
         <button
           type="button"
@@ -279,7 +288,10 @@ function Row({ item, onActions }: { item: Item; onActions?: () => void }) {
               aria-haspopup="dialog"
               aria-label={`Change ${item.name}`}
               onClick={onActions}
-              className="flex size-12 shrink-0 items-center justify-center"
+              className={cn(
+                CARD_LINK,
+                "flex size-12 shrink-0 items-center justify-center rounded-full",
+              )}
             >
               <EllipsisVertical aria-hidden className="size-5" />
             </button>

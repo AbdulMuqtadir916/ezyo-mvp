@@ -7,7 +7,7 @@ import {
   Users,
 } from "lucide-react";
 import { LinkList, type ScreenLink } from "@/components/link-list";
-import { TopBar } from "@/components/top-bar";
+import { ListPage } from "@/components/list-page";
 import { ShopGate } from "../shop-gate";
 import { ShopNav } from "../shop-nav";
 
@@ -44,10 +44,9 @@ export function More() {
     <ShopGate title="More" backHref="/shop" needs="owner">
       {(shop) => (
         <>
-          <TopBar title="More" />
-          <main className="flex flex-1 flex-col">
+          <ListPage title="More">
             <LinkList links={screens} />
-          </main>
+          </ListPage>
           <ShopNav shop={shop} current="/shop/more" />
         </>
       )}
