@@ -53,6 +53,7 @@ From the customer mock-ups of 24 Dec 2026 (Home, Shop, Cart, Checkout). **Waitin
 - Pages are white, or `bg.app.alt` grey behind white cards. The Home header, the tabs and the bottom bar with the next step stay navy.
 - The values are in `src/app/customer-theme.css`: `.theme-light` changes the tokens above for everything inside it, and `.theme-navy` changes them back for a navy part. A test checks that all text can be read (4.5:1). The greys are the navy-tinted ones of ezyo-variables.json.
 - The customer screens use the whole width. From 768px a navy bar at the top takes the place of the tabs, and cards go from two to three (640px) and four (1024px) in a row. From 1024px the cart and the checkout show the summary beside the items. Pages are at most 1152px wide, and lists and forms 672px.
+- **New customer screens follow this design.** A page of lists, text or a form uses `ListPage` with `CARD` and `IconCircle` (`src/components/list-page.tsx`, `card.tsx`). A page with a next step ends in `BottomBar`. Cards in a grid are two in a row on a phone. Check every screen at 390, 768 and 1280px.
 - Green text is `fg.brand`: color.primary.800 on light, because color.primary.500 is too pale there, and color.primary.500 on navy.
 - Shops have no picture of their own yet, so a shop card shows the picture of its category, found by words in the category name (`src/lib/customer/category-image.ts`).
 - Left out of the mock-ups, because there is no data for them or they are out of scope: ratings, delivery minutes, Featured, saved shops (heart), delivery times, promo codes and one cart for several shops.
@@ -107,10 +108,10 @@ From the customer mock-ups of 24 Dec 2026 (Home, Shop, Cart, Checkout). **Waitin
 | Customer | Cart | Check and change the items | Cart rows, price summary, bottom bar | Mock-up |
 | Customer | Checkout | Choose how to pay, and order | Address, payment cards, items, price summary, bottom bar | Mock-up |
 | Customer | Order confirmation | Order placed | Illustration, order ID, status | Specified |
-| Customer | Orders | Active and past orders | Order cards with status badge | Specified |
-| Customer | Order tracking | Live status | Status stepper, shop details | Specified |
+| Customer | Orders | Active and past orders | Order cards with status badge | Light theme |
+| Customer | Order tracking | Live status | Status stepper, items, price summary and shop details in cards | Light theme |
 | Customer | Changed order | Confirm or cancel after items are removed | Removed-item list, new total, countdown, two buttons | Build from components |
-| Customer | Profile | Name, address, saved shops | List rows | Specified |
+| Customer | Profile | Name and number; the way to orders, addresses, My shop and Admin | Navy name card, list rows | Light theme |
 | Owner / staff | Orders | Accept, reject, remove items, update status | Order cards, countdown, primary and destructive buttons | Build from components |
 | Owner / staff | Manage Products | Browse and edit the tree | Breadcrumb, item rows, action sheet | Build from components |
 | Owner / staff | Add item | Category or product, three variant modes | Inputs, toggle, price grid | Build from components |

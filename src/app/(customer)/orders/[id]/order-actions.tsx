@@ -56,6 +56,7 @@ export function OrderActions({ order, onChanged }: OrderActionsProps) {
       {canAnswer ? (
         <Button
           variant="destructive"
+          className="bg-app"
           disabled={running !== undefined}
           onClick={() => setAsking(true)}
         >

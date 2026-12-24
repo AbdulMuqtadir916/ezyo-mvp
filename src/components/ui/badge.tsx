@@ -11,6 +11,10 @@ const badgeVariants = cva(
         closed: "bg-neutral-200 text-neutral-600",
         new: "bg-app text-fg",
         freeDelivery: "bg-primary-50 text-primary-800",
+        // How an order is doing.
+        going: "bg-primary-100 text-primary-800",
+        waiting: "bg-warning-light text-warning-dark",
+        ended: "bg-neutral-200 text-neutral-600",
         // Its background is the darker red of the light screens.
         discount: "bg-error text-app",
         outOfStock: "bg-warning-light text-warning-dark",

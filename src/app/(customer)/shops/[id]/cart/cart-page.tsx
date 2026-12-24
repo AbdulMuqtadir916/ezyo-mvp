@@ -4,6 +4,7 @@ import { Package, Store } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { BAR_BUTTON, BarText } from "@/components/bottom-bar";
+import { CARD } from "@/components/card";
 import { Button } from "@/components/ui/button";
 import { Stepper } from "@/components/ui/stepper";
 import { loadPhotos } from "@/lib/customer/browse";
@@ -16,7 +17,6 @@ import { useLoad } from "@/lib/use-load";
 import { cn } from "@/lib/utils";
 import {
   Blocked,
-  CARD,
   CartColumns,
   CartScreen,
   DeliverTo,

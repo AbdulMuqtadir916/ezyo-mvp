@@ -3,6 +3,7 @@
 import { Check, MapPin, Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { CARD, CARD_LINK, IconCircle } from "@/components/card";
 import { EmptyState } from "@/components/empty-state";
 import { LoadFailed, LoadingCards, SignedIn } from "@/components/signed-in";
 import { Button } from "@/components/ui/button";
@@ -34,7 +35,11 @@ function List({ profileId }: { profileId: string }) {
 
   const { all, chosen } = addresses.data;
   const add = (
-    <Button asChild variant={chosen ? "secondary" : "primary"}>
+    <Button
+      asChild
+      variant={chosen ? "secondary" : "primary"}
+      className={chosen ? "bg-app" : undefined}
+    >
       <Link href="/address/new">
         <Plus aria-hidden />
         Add address
@@ -65,10 +70,13 @@ function List({ profileId }: { profileId: string }) {
                 router.push("/");
               }}
               className={cn(
-                "flex min-h-20 w-full items-center gap-3 rounded-lg border bg-surface-1 p-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40",
-                one === chosen ? "border-primary-500" : "border-line",
+                CARD,
+                CARD_LINK,
+                "flex w-full items-center gap-3 border text-left",
+                one === chosen ? "border-primary-500" : "border-transparent",
               )}
             >
+              <IconCircle icon={MapPin} />
               <span className="flex min-w-0 flex-1 flex-col gap-1">
                 <span className="text-heading-sm">{one.label}</span>
                 <span className="line-clamp-2 text-body-md text-fg-secondary">

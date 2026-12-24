@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import { BottomBar } from "@/components/bottom-bar";
+import { CARD, IconCircle } from "@/components/card";
 import { EmptyState } from "@/components/empty-state";
 import { PriceSummary } from "@/components/price-summary";
 import { LoadFailed, LoadingCards } from "@/components/signed-in";
@@ -195,18 +196,13 @@ export function CartColumns({ children, summary, button }: CartColumnsProps) {
   );
 }
 
-/** A white card on the grey page. */
-export const CARD = "rounded-xl bg-app p-4";
-
 export function DeliverTo({ address }: { address: Address }) {
   return (
     <section
       aria-label="Delivering to"
       className={cn(CARD, "flex items-start gap-3")}
     >
-      <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary-50">
-        <MapPin aria-hidden className="size-5 text-fg-brand" />
-      </span>
+      <IconCircle icon={MapPin} />
       <div className="min-w-0 flex-1">
         <p className="text-overline text-fg-secondary uppercase">
           Delivering to
