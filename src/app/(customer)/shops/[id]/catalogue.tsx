@@ -256,10 +256,9 @@ function ProductRow({ item, shopId, isOpen, where }: ProductRowProps) {
   const product = item.product_details;
   if (!product) return null;
   const out = isOutOfStock(product);
-  // The shop can change a product from sizes to weight, or back, after it was picked.
-  const hasSizes = product.variant_mode === "size";
+  // The shop can sell a product another way after it was picked.
   const lines = cart.lines.filter(
-    (line) => line.productId === item.id && (line.sizeId !== null) === hasSizes,
+    (line) => line.productId === item.id && line.mode === product.variant_mode,
   );
   const picked = out ? "" : pickedText(product, lines);
 
@@ -323,7 +322,7 @@ function AddToCart({ item, lines, setLine }: AddToCartProps) {
   if (item.product_details?.variant_mode === "none") {
     const count = lines[0]?.amount ?? 0;
     const setCount = (amount: number) =>
-      setLine({ productId: item.id, sizeId: null, amount });
+      setLine({ productId: item.id, sizeId: null, mode: "none", amount });
     return (
       <Stepper
         label={item.name}

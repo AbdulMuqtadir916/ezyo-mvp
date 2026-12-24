@@ -46,20 +46,26 @@ export async function loadQuote(
     .rpc("quote_order", {
       shop_id: shopId,
       address_id: addressId,
-      cart: lines.map(({ productId, sizeId, amount }) => ({
-        product_id: productId,
-        size_id: sizeId,
-        amount,
-      })),
+      cart: toCart(lines),
     })
     .throwOnError();
   return data as Quote;
 }
 
+/** The cart as the database reads it. */
+export function toCart(lines: CartLine[]) {
+  return lines.map(({ productId, sizeId, mode, amount }) => ({
+    product_id: productId,
+    size_id: sizeId,
+    variant_mode: mode,
+    amount,
+  }));
+}
+
 export function whyBlocked(quote: Quote, addressLabel: string): string | null {
   switch (quote.blocked_by) {
     case "address":
-      return `${quote.shop_name} does not deliver to ${addressLabel}. Choose another address.`;
+      return `${quote.shop_name} can't deliver to ${addressLabel} right now.`;
     case "closed":
       return `${quote.shop_name} is closed now. Your cart stays here until it opens.`;
     case "items":

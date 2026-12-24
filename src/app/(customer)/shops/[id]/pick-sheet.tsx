@@ -30,7 +30,8 @@ type PickSheetProps = {
 export function PickSheet({ item, lines, onPick, onClose }: PickSheetProps) {
   const product = item.product_details;
   const pick = (sizeId: string | null, amount: number) => {
-    onPick({ productId: item.id, sizeId, amount });
+    const mode = sizeId === null ? "weight" : "size";
+    onPick({ productId: item.id, sizeId, mode, amount });
     onClose();
   };
 
