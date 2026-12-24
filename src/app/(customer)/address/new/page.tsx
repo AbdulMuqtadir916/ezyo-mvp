@@ -7,8 +7,8 @@ export const metadata: Metadata = { title: "Add address" };
 export default function NewAddressPage() {
   return (
     <>
-      <TopBar title="Add address" backHref="/address" />
-      <main className="flex flex-1 flex-col">
+      <TopBar isNarrow title="Add address" backHref="/address" />
+      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col">
         <NewAddress />
       </main>
     </>

@@ -92,7 +92,9 @@ function Grid({ count, children }: { count: number; children: ReactNode }) {
       <p role="status" className="text-body-md text-fg-secondary">
         {count} {count === 1 ? "item" : "items"}
       </p>
-      <ul className="grid grid-cols-2 gap-3">{children}</ul>
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-4 lg:grid-cols-4">
+        {children}
+      </ul>
     </div>
   );
 }
@@ -389,7 +391,7 @@ function Photo({ item, isDim }: { item: ShopItem; isDim?: boolean }) {
   const [path] = item.image_urls;
   const Icon = item.product_details ? Package : LayoutGrid;
   return (
-    <span className="flex h-32 items-center justify-center bg-surface-2">
+    <span className="flex h-32 items-center justify-center bg-surface-2 md:h-40">
       {path ? (
         <Image
           src={photoUrl(path)}

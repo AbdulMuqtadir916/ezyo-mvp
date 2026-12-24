@@ -9,8 +9,8 @@ export const metadata: Metadata = { title: "Your order" };
 export default function Page() {
   return (
     <>
-      <TopBar title="Your order" backHref="/orders" />
-      <main className="flex flex-1 flex-col">
+      <TopBar isNarrow title="Your order" backHref="/orders" />
+      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col">
         <Suspense fallback={<LoadingCards />}>
           <OrderPage />
         </Suspense>

@@ -52,6 +52,7 @@ From the customer mock-ups of 24 Dec 2026 (Home, Shop, Cart, Checkout). **Waitin
 
 - Pages are white, or `bg.app.alt` grey behind white cards. The Home header, the tabs and the bottom bar with the next step stay navy.
 - The values are in `src/app/customer-theme.css`: `.theme-light` changes the tokens above for everything inside it, and `.theme-navy` changes them back for a navy part. A test checks that all text can be read (4.5:1). The greys are the navy-tinted ones of ezyo-variables.json.
+- The customer screens use the whole width. From 768px a navy bar at the top takes the place of the tabs, and cards go from two to three (640px) and four (1024px) in a row. From 1024px the cart and the checkout show the summary beside the items. Pages are at most 1152px wide, and lists and forms 672px.
 - Green text is `fg.brand`: color.primary.800 on light, because color.primary.500 is too pale there, and color.primary.500 on navy.
 - Shops have no picture of their own yet, so a shop card shows the picture of its category, found by words in the category name (`src/lib/customer/category-image.ts`).
 - Left out of the mock-ups, because there is no data for them or they are out of scope: ratings, delivery minutes, Featured, saved shops (heart), delivery times, promo codes and one cart for several shops.

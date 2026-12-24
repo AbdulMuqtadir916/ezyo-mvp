@@ -3,7 +3,7 @@
 import { Package, Store } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { BAR_BUTTON, BarText, BottomBar } from "@/components/bottom-bar";
+import { BAR_BUTTON, BarText } from "@/components/bottom-bar";
 import { Button } from "@/components/ui/button";
 import { Stepper } from "@/components/ui/stepper";
 import { loadPhotos } from "@/lib/customer/browse";
@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 import {
   Blocked,
   CARD,
+  CartColumns,
   CartScreen,
   DeliverTo,
   itemsText,
@@ -48,39 +49,15 @@ function Cart(view: CartView) {
   );
 
   return (
-    <>
-      <div className="flex flex-col gap-4 p-4">
-        <DeliverTo address={address} />
-        <section aria-label={`Items from ${quote.shop_name}`} className={CARD}>
-          <h2 className="flex items-center gap-2 border-b border-line pb-3 text-heading-md">
-            <Store aria-hidden className="size-5 shrink-0 text-fg-brand" />
-            <span className="min-w-0 wrap-anywhere">{quote.shop_name}</span>
-          </h2>
-          <ul className="-mb-3 flex flex-col">
-            {lines.map((line) => (
-              <li
-                key={`${line.productId} ${line.sizeId}`}
-                className="border-b border-line last:border-0"
-              >
-                <Row
-                  line={line}
-                  quoted={quote.lines.find(
-                    (one) =>
-                      one.product_id === line.productId &&
-                      one.size_id === line.sizeId,
-                  )}
-                  photo={photos.data?.get(line.productId)}
-                  setLine={setLine}
-                />
-              </li>
-            ))}
-          </ul>
-        </section>
-        <Totals quote={quote} isUpdating={isUpdating} />
-        {blocked ? <Blocked>{blocked}</Blocked> : null}
-      </div>
-      <BottomBar>
-        {blocked || isUpdating ? (
+    <CartColumns
+      summary={
+        <>
+          <Totals quote={quote} isUpdating={isUpdating} />
+          {blocked ? <Blocked>{blocked}</Blocked> : null}
+        </>
+      }
+      button={
+        blocked || isUpdating ? (
           <Button variant="navy" className={BAR_BUTTON} disabled>
             {bar}
           </Button>
@@ -88,9 +65,36 @@ function Cart(view: CartView) {
           <Button asChild variant="navy" className={BAR_BUTTON}>
             <Link href={`/shops/${shopId}/checkout`}>{bar}</Link>
           </Button>
-        )}
-      </BottomBar>
-    </>
+        )
+      }
+    >
+      <DeliverTo address={address} />
+      <section aria-label={`Items from ${quote.shop_name}`} className={CARD}>
+        <h2 className="flex items-center gap-2 border-b border-line pb-3 text-heading-md">
+          <Store aria-hidden className="size-5 shrink-0 text-fg-brand" />
+          <span className="min-w-0 wrap-anywhere">{quote.shop_name}</span>
+        </h2>
+        <ul className="-mb-3 flex flex-col">
+          {lines.map((line) => (
+            <li
+              key={`${line.productId} ${line.sizeId}`}
+              className="border-b border-line last:border-0"
+            >
+              <Row
+                line={line}
+                quoted={quote.lines.find(
+                  (one) =>
+                    one.product_id === line.productId &&
+                    one.size_id === line.sizeId,
+                )}
+                photo={photos.data?.get(line.productId)}
+                setLine={setLine}
+              />
+            </li>
+          ))}
+        </ul>
+      </section>
+    </CartColumns>
   );
 }
 

@@ -47,30 +47,36 @@ function Page({ children }: { children: ReactNode }) {
   return (
     <main className="flex flex-1 flex-col">
       <div className="theme-navy -mt-px bg-app pb-7">
-        <ShoppingSwitch current="/" />
-        <div className="flex items-center gap-2 px-4">
-          <div className="min-w-0 flex-1">
-            <h1 className="text-heading-xl">
-              Stop calling.
-              <span className="block text-fg-brand">Start ordering.</span>
-            </h1>
-            <p className="mt-3 text-body-md text-fg-secondary">
-              Order from local shops, no calls needed.
-            </p>
+        <div className="mx-auto max-w-6xl">
+          <div className="md:max-w-md">
+            <ShoppingSwitch current="/" />
           </div>
-          <Image
-            src="/hero.webp"
-            alt=""
-            width={168}
-            height={168}
-            unoptimized
-            priority
-            className="size-42 shrink-0"
-          />
+          <div className="flex items-center gap-2 px-4 md:justify-between md:pb-6">
+            <div className="min-w-0 flex-1">
+              <h1 className="text-heading-xl md:text-display">
+                Stop calling.
+                <span className="block text-fg-brand">Start ordering.</span>
+              </h1>
+              <p className="mt-3 text-body-md text-fg-secondary md:text-body-lg">
+                Order from local shops, no calls needed.
+              </p>
+            </div>
+            <Image
+              src="/hero.webp"
+              alt=""
+              width={256}
+              height={256}
+              unoptimized
+              priority
+              className="size-42 shrink-0 md:size-64"
+            />
+          </div>
         </div>
       </div>
       <div className="relative -mt-7 flex flex-1 flex-col rounded-t-2xl bg-app pt-3">
-        {children}
+        <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col">
+          {children}
+        </div>
       </div>
     </main>
   );
@@ -120,7 +126,9 @@ function Shops({ address }: { address: Address }) {
         />
       </HomeHeader>
       {isSearching ? (
-        <main className="flex flex-1 flex-col">{content()}</main>
+        <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col">
+          {content()}
+        </main>
       ) : (
         <Page>{content()}</Page>
       )}
@@ -143,7 +151,7 @@ function Browse({ shops }: { shops: NearbyShop[] }) {
         <h2 id="by-category" className="text-center text-heading-md">
           Shop stores by category
         </h2>
-        <ul className="mt-2 flex scroll-px-4 gap-3 overflow-x-auto px-4 py-1">
+        <ul className="mx-auto mt-2 flex w-fit max-w-full scroll-px-4 gap-3 overflow-x-auto max-md:mx-0 md:gap-6 px-4 py-1">
           {[null, ...categories].map((one) => (
             <li key={one ?? ""}>
               <CategoryTile
@@ -271,7 +279,7 @@ type ShopGridProps = {
 
 function ShopGrid({ shops, selling, text = "" }: ShopGridProps) {
   return (
-    <ul className="grid grid-cols-2 gap-3">
+    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-4 lg:grid-cols-4">
       {shops.map((shop) => {
         const item = selling?.get(shop.id);
         return (
@@ -298,7 +306,7 @@ function ShopCard({ shop, item, query }: ShopCardProps) {
       href={`/shops/${shop.id}${query}`}
       className="flex h-full flex-col overflow-hidden rounded-xl border border-line bg-surface-1 outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
     >
-      <span className="relative flex h-28 items-center justify-center bg-surface-2">
+      <span className="relative flex h-28 items-center md:h-40 justify-center bg-surface-2">
         {image ? (
           <Image
             src={image}

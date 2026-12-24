@@ -116,6 +116,7 @@
   /* Spacing: Tailwind's 4px step already matches (p-1 = 4px, p-4 = 16px). */
   --spacing-topbar: 3.5rem;
   --spacing-bottomnav: 4rem;
+  --spacing-siteheader: 4rem;
 
   /* Radius: chips sm, inputs md, buttons and cards lg, large cards xl, sheets 2xl */
   --radius-xs: 0.25rem;

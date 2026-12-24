@@ -3,7 +3,7 @@
 import { Banknote, CircleCheck, Smartphone } from "lucide-react";
 import { useRef, useState } from "react";
 import { useAuth } from "@/components/auth-provider";
-import { BAR_BUTTON, BarText, BottomBar } from "@/components/bottom-bar";
+import { BAR_BUTTON, BarText } from "@/components/bottom-bar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { UpiDetails } from "@/components/upi-details";
@@ -21,6 +21,7 @@ import { useChange } from "@/lib/use-change";
 import {
   Blocked,
   CARD,
+  CartColumns,
   CartScreen,
   DeliverTo,
   Totals,
@@ -75,58 +76,20 @@ function Checkout(view: CartView) {
   }
 
   return (
-    <>
-      <div className="flex flex-col gap-4 p-4">
-        <DeliverTo address={address} />
-        {/* What is being ordered must not change on the way. */}
-        <fieldset
-          disabled={running !== undefined}
-          className="flex min-w-0 flex-col gap-4"
-        >
-          <Payment quote={quote} method={method} onMethod={setWanted} />
-          {profile?.name ? null : (
-            <div className={CARD}>
-              <Input
-                ref={nameField}
-                required
-                label="Your name, for the shop"
-                autoComplete="name"
-                maxLength={60}
-                value={name}
-                error={nameError}
-                onChange={(event) => {
-                  setNameText(event.target.value);
-                  setNameError(undefined);
-                }}
-              />
-            </div>
-          )}
-        </fieldset>
-        <section aria-label="Order items" className={CARD}>
-          <h2 className="text-heading-md">Order items ({lines.length})</h2>
-          <p className="mt-1 text-body-sm text-fg-secondary">
-            {quote.shop_name}
-          </p>
-          <ul className="-mb-3 flex flex-col">
-            {quote.lines.map((line) => (
-              <li
-                key={`${line.product_id} ${line.size_id}`}
-                className="border-b border-line py-3 last:border-0"
-              >
-                <Line line={line} />
-              </li>
-            ))}
-          </ul>
-        </section>
-        <Totals quote={quote} isUpdating={isUpdating} />
-        {blocked ? <Blocked>{blocked}</Blocked> : null}
-        {failure ? (
-          <p role="alert" className="text-body-md text-error">
-            {failure}
-          </p>
-        ) : null}
-      </div>
-      <BottomBar>
+    <CartColumns
+      summary={
+        <>
+          {" "}
+          <Totals quote={quote} isUpdating={isUpdating} />
+          {blocked ? <Blocked>{blocked}</Blocked> : null}
+          {failure ? (
+            <p role="alert" className="text-body-md text-error">
+              {failure}
+            </p>
+          ) : null}
+        </>
+      }
+      button={
         <Button
           variant="navy"
           className={BAR_BUTTON}
@@ -139,8 +102,48 @@ function Checkout(view: CartView) {
             {formatPaise(quote.grand_total)}
           </span>
         </Button>
-      </BottomBar>
-    </>
+      }
+    >
+      <DeliverTo address={address} />
+      {/* What is being ordered must not change on the way. */}
+      <fieldset
+        disabled={running !== undefined}
+        className="flex min-w-0 flex-col gap-4"
+      >
+        <Payment quote={quote} method={method} onMethod={setWanted} />
+        {profile?.name ? null : (
+          <div className={CARD}>
+            <Input
+              ref={nameField}
+              required
+              label="Your name, for the shop"
+              autoComplete="name"
+              maxLength={60}
+              value={name}
+              error={nameError}
+              onChange={(event) => {
+                setNameText(event.target.value);
+                setNameError(undefined);
+              }}
+            />
+          </div>
+        )}
+      </fieldset>
+      <section aria-label="Order items" className={CARD}>
+        <h2 className="text-heading-md">Order items ({lines.length})</h2>
+        <p className="mt-1 text-body-sm text-fg-secondary">{quote.shop_name}</p>
+        <ul className="-mb-3 flex flex-col">
+          {quote.lines.map((line) => (
+            <li
+              key={`${line.product_id} ${line.size_id}`}
+              className="border-b border-line py-3 last:border-0"
+            >
+              <Line line={line} />
+            </li>
+          ))}
+        </ul>
+      </section>
+    </CartColumns>
   );
 }
 

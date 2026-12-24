@@ -7,8 +7,8 @@ export const metadata: Metadata = { title: "Profile" };
 export default function ProfilePage() {
   return (
     <>
-      <TopBar title="Profile" />
-      <main className="flex flex-1 flex-col">
+      <TopBar isNarrow title="Profile" />
+      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col">
         <Account />
       </main>
     </>

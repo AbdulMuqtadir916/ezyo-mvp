@@ -7,8 +7,8 @@ export const metadata: Metadata = { title: "Orders" };
 export default function OrdersPage() {
   return (
     <>
-      <TopBar title="Orders" />
-      <main className="flex flex-1 flex-col">
+      <TopBar isNarrow title="Orders" />
+      <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col">
         <Orders />
       </main>
     </>
