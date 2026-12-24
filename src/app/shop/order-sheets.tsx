@@ -44,6 +44,7 @@ export function ReasonSheet({ onSave, ...sheet }: ReasonSheetProps) {
   return (
     <QuestionSheet
       {...sheet}
+      cancel="Keep order"
       isDestructive
       save={reason ? () => onSave(reason) : undefined}
     >
