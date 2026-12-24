@@ -94,6 +94,13 @@ The browser keeps what the customer picked, never a price. `quote_order` works o
 - `delivery_address_snapshot` has `label`, `address`, `landmark`, `lat` and `lng`.
 - Checkout asks for a name when `profiles.name` is empty and saves it there. The function does not check it.
 
+### Delivery settings
+
+The owner's app updates the row of the shop directly, all settings in one go. `quote_order` and `place_order` read them each time, so a change counts from the next checkout. Orders that are placed already stay as they are.
+
+- `opening_hours` is `{"mon": [["09:00", "13:00"], ["16:00", "21:00"]]}` in India time. A day that is missing is closed. A closing time before the opening time is after midnight.
+- `upi_qr_url` is a path in the `catalogue-images` bucket: `<shop_id>/upi/<file name>`.
+
 ## Order state machine
 
 ```mermaid

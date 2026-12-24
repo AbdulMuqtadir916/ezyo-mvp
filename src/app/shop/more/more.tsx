@@ -4,6 +4,7 @@ import {
   BadgeIndianRupee,
   ChartNoAxesColumn,
   History,
+  Truck,
   Users,
 } from "lucide-react";
 import { LinkList, type ScreenLink } from "@/components/link-list";
@@ -23,6 +24,12 @@ const screens: ScreenLink[] = [
     title: "Staff",
     subtitle: "Who works in your shop, and what they may do",
     icon: Users,
+  },
+  {
+    href: "/shop/settings",
+    title: "Delivery settings",
+    subtitle: "Opening hours, distance, fees and how customers pay",
+    icon: Truck,
   },
   {
     href: "/shop/activity",

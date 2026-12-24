@@ -65,12 +65,14 @@ const uploaded = new WeakMap<Photo, string>();
 export async function uploadPhoto(
   shopId: string,
   photo: Photo,
+  /** Inside the folder of the shop, such as "upi/". */
+  folder = "",
 ): Promise<string> {
   if ("path" in photo) return photo.path;
   const known = uploaded.get(photo);
   if (known) return known;
 
-  const path = `${shopId}/${photo.id}.jpg`;
+  const path = `${shopId}/${folder}${photo.id}.jpg`;
   const { error } = await bucket().upload(path, await photo.small, {
     contentType: "image/jpeg",
     cacheControl: "31536000",
