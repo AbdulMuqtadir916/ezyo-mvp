@@ -62,35 +62,30 @@ const IN_THE_SHOP: OrderStatus[] = [
   "preparing",
 ];
 
+const COLUMNS = `id, status, items_total, delivery_fee, grand_total, payment_method, reject_reason,
+  cancel_reason, cancelled_by, created_at, accept_deadline, confirm_deadline,
+  delivery_address_snapshot, customer:profiles!customer_id(name, phone),
+  order_item(id, name_snapshot, quantity, ordered_weight, actual_weight, unit_price,
+    line_total, removed_by_seller, catalog_node(product_details(unit)))`;
+
 /** Open orders with the oldest first, and the latest finished ones. */
 export async function loadOrders(shopId: string) {
-  const orders = () =>
-    getSupabase()
-      .from("order")
-      .select(
-        `id, status, items_total, delivery_fee, grand_total, payment_method, reject_reason,
-        cancel_reason, cancelled_by, created_at, accept_deadline, confirm_deadline,
-        delivery_address_snapshot, customer:profiles!customer_id(name, phone),
-        order_item(id, name_snapshot, quantity, ordered_weight, actual_weight, unit_price,
-          line_total, removed_by_seller, catalog_node(product_details(unit)))`,
-      )
-      .eq("shop_id", shopId)
-      .order("name_snapshot", { referencedTable: "order_item" });
-  const [open, finished] = await Promise.all([
-    orders()
-      .not("status", "in", `(${FINISHED.join()})`)
-      .order("created_at")
-      .throwOnError(),
-    orders()
-      .in("status", FINISHED)
-      .order("created_at", { ascending: false })
-      .limit(MOST_FINISHED)
-      .throwOnError(),
-  ]);
-  return {
-    open: open.data as unknown as Order[],
-    finished: finished.data as unknown as Order[],
-  };
+  // In one request. With one for each list, an order that ends between them could be in both
+  // lists or in none.
+  const { data } = await getSupabase()
+    .from("shop")
+    .select(`open:order(${COLUMNS}), finished:order(${COLUMNS})`)
+    .eq("id", shopId)
+    .not("open.status", "in", `(${FINISHED.join()})`)
+    .order("created_at", { referencedTable: "open" })
+    .order("name_snapshot", { referencedTable: "open.order_item" })
+    .in("finished.status", FINISHED)
+    .order("created_at", { referencedTable: "finished", ascending: false })
+    .order("name_snapshot", { referencedTable: "finished.order_item" })
+    .limit(MOST_FINISHED, { referencedTable: "finished" })
+    .single()
+    .throwOnError();
+  return data as unknown as { open: Order[]; finished: Order[] };
 }
 
 /** One database function call. It throws what the seller should read. */
