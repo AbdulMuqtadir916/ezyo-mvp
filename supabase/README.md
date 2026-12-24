@@ -40,6 +40,7 @@ Fresh Basket is open all day. Style Corner has a lunch break and is closed on Su
 1. Rebuild the shared database from empty, without the test data (`--no-seed`). Ask abdul first, it deletes everything. Deleting single people does not work: shops, orders and the log point at them. The shop categories and size templates come back by themselves, because a migration adds them.
 2. Delete the test numbers in Firebase.
 3. Make the first real Super Admin.
+4. Put Ezyo's own UPI ID into `ezyo_upi_id` in the table `app_setting`. The one from the migration is made up, so a shop cannot pay to it.
 
 ## The first Super Admin
 

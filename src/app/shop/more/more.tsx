@@ -1,6 +1,11 @@
 "use client";
 
-import { ChartNoAxesColumn, History, Users } from "lucide-react";
+import {
+  BadgeIndianRupee,
+  ChartNoAxesColumn,
+  History,
+  Users,
+} from "lucide-react";
 import { LinkList, type ScreenLink } from "@/components/link-list";
 import { TopBar } from "@/components/top-bar";
 import { ShopGate } from "../shop-gate";
@@ -24,6 +29,12 @@ const screens: ScreenLink[] = [
     title: "Activity log",
     subtitle: "Who changed what in your shop, and when",
     icon: History,
+  },
+  {
+    href: "/shop/subscription",
+    title: "Subscription",
+    subtitle: "What you pay Ezyo, and until when it is paid",
+    icon: BadgeIndianRupee,
   },
 ];
 

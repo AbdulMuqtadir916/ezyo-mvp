@@ -196,6 +196,8 @@ const FIELDS: Record<string, Record<string, Field>> = {
 const SETTINGS: Record<string, string> = {
   order_accept_timeout_min: "Minutes for the shop to answer",
   customer_confirm_timeout_min: "Minutes for the customer to confirm",
+  ezyo_upi_id: "UPI ID of Ezyo",
+  ezyo_upi_name: "Name for the UPI ID of Ezyo",
 };
 
 /** Ids and other columns that say nothing to a person, or are in the title already. */

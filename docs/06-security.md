@@ -25,7 +25,7 @@ Enforced by the database for every request, whichever screen or tool it comes fr
 | shop | Everyone logged in | Owner: settings, pin and address. Super Admin: also adds shops and sets the code, name, owner and category |
 | shop_category, app_setting | Everyone logged in | Super Admin |
 | staff_member | That person; the owner; Super Admin | Owner: adds by phone number, sets the preset and tick boxes, removes |
-| subscription | Owner; Super Admin | Super Admin |
+| subscription | Owner; Super Admin | Super Admin. The owner can only say that it is paid, with `mark_subscription_paid(shop_id)` |
 | catalog_node, product_details, size_variant, weight_config | Everyone logged in, unless hidden. Hidden ones: staff with `catalogue.edit` or `stock.edit`; Super Admin | Database functions only |
 | size_template | Presets: everyone logged in. A shop's own: `catalogue.edit`; Super Admin | A shop's own: `catalogue.edit`. Presets: Super Admin |
 | order, order_item, order_event | The customer who placed it; `orders.view`; Super Admin | Database functions only |
