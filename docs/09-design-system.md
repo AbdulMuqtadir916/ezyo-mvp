@@ -119,7 +119,7 @@ From the customer mock-ups of 24 Dec 2026 (Home, Shop, Cart, Checkout), which ab
 | Owner | Staff | Presets and tick boxes | List rows, checkboxes | Light theme |
 | Owner | Delivery settings | Hours, radius, fees, payment methods | Inputs, map | Build from components |
 | Owner | Dashboard, activity log, subscription | Numbers, history, payment status | Stat cards, list rows | Light theme |
-| Super Admin | Shops, categories, size templates, settings | Run the platform | Tables, forms | Build from components |
+| Super Admin | Shops, categories, size templates, settings | Run the platform | Cards, forms, bottom sheet | Light theme |
 | Super Admin | Dashboard | Subscriptions, payments, orders waiting over 5 minutes | Stat cards, alert list | Build from components |
 
 ## Accessibility and open design issues
