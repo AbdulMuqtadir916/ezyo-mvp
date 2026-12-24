@@ -2,6 +2,7 @@ import { History, Ruler, Settings, Shapes, Store } from "lucide-react";
 import type { Metadata } from "next";
 import { LinkList } from "@/components/link-list";
 import { TopBar } from "@/components/top-bar";
+import { Overview } from "./overview";
 
 export const metadata: Metadata = { title: "Admin" };
 
@@ -10,6 +11,8 @@ export default function AdminPage() {
     <>
       <TopBar title="Admin" />
       <main className="flex flex-1 flex-col">
+        <Overview />
+        <h2 className="px-4 pt-4 text-heading-md">Manage</h2>
         <LinkList
           links={[
             {
