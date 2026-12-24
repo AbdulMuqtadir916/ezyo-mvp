@@ -52,6 +52,23 @@ export async function loadQuote(
   return data as Quote;
 }
 
+export const isPriceOf = (quoted: QuoteLine, line: CartLine) =>
+  quoted.product_id === line.productId && quoted.size_id === line.sizeId;
+
+/** The last answer, for a cart that lost some items since. The next answer is on its way. */
+export function withoutRemoved(quote: Quote, lines: CartLine[]): Quote {
+  const left = quote.lines.filter((quoted) =>
+    lines.some((line) => isPriceOf(quoted, line)),
+  );
+  const isSolved =
+    quote.blocked_by === "items" && left.every(({ problem }) => !problem);
+  return {
+    ...quote,
+    lines: left,
+    blocked_by: isSolved ? null : quote.blocked_by,
+  };
+}
+
 /** The cart as the database reads it. */
 export function toCart(lines: CartLine[]) {
   return lines.map(({ productId, sizeId, mode, amount }) => ({

@@ -10,17 +10,22 @@ import { Button } from "@/components/ui/button";
 import { Stepper } from "@/components/ui/stepper";
 import { loadPhotos } from "@/lib/customer/browse";
 import { MOST_OF_ONE, type CartLine } from "@/lib/customer/cart";
-import { PROBLEMS, whyBlocked, type QuoteLine } from "@/lib/customer/quote";
+import {
+  isPriceOf,
+  PROBLEMS,
+  whyBlocked,
+  type QuoteLine,
+} from "@/lib/customer/quote";
 import { lastStep, stepOf, weightAt } from "@/lib/customer/weight";
 import { formatPaise } from "@/lib/money";
 import { photoUrl } from "@/lib/shop/photos";
 import { useLoad } from "@/lib/use-load";
 import { cn } from "@/lib/utils";
 import {
-  Blocked,
   CartScreen,
   DeliverTo,
   itemsText,
+  Notice,
   Totals,
   type CartView,
 } from "../cart-screen";
@@ -50,12 +55,8 @@ function Cart(view: CartView) {
 
   return (
     <Columns
-      summary={
-        <>
-          <Totals quote={quote} isUpdating={isUpdating} />
-          {blocked ? <Blocked>{blocked}</Blocked> : null}
-        </>
-      }
+      summary={<Totals quote={quote} isUpdating={isUpdating} />}
+      message={blocked ? <Notice>{blocked}</Notice> : null}
       button={
         blocked || isUpdating ? (
           <Button variant="navy" className={BAR_BUTTON} disabled>
@@ -82,11 +83,7 @@ function Cart(view: CartView) {
             >
               <Row
                 line={line}
-                quoted={quote.lines.find(
-                  (one) =>
-                    one.product_id === line.productId &&
-                    one.size_id === line.sizeId,
-                )}
+                quoted={quote.lines.find((one) => isPriceOf(one, line))}
                 photo={photos.data?.get(line.productId)}
                 setLine={setLine}
               />
