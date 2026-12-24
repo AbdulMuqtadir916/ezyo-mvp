@@ -114,7 +114,7 @@ select throws_ok(
   $$ update public.shop set accepted_payment_methods = '{cash,upi}', upi_id = ' ' $$,
   '23514', null, 'accepting UPI needs a UPI ID or a QR code');
 select lives_ok(
-  $$ update public.shop set accepted_payment_methods = '{cash,upi}', upi_qr_url = 'https://example.com/qr.png' $$,
+  $$ update public.shop set accepted_payment_methods = '{cash,upi}', upi_qr_url = id || '/upi/code.png' $$,
   'a QR code alone is enough');
 select throws_ok(
   $$ update public.shop set accepted_payment_methods = '{NULL}' $$,

@@ -46,4 +46,6 @@ The `catalogue-images` bucket holds category and product photos at `<shop_id>/<f
 
 Items and sizes keep only that path, and the database refuses anything outside the folder of their own shop. A photo on another website could tell that site who opens the shop, and could change later. In the app, `photoUrl(path)` in `src/lib/shop/photos.ts` makes the web address.
 
+A UPI QR code goes to `<shop_id>/upi/<file name>`. Customers pay to it, so only the owner can add or delete files there, not staff with `catalogue.edit`.
+
 A copy of a product shares its photos with the original. After an edit or a delete, the app removes the files that no item and no size uses any more.
