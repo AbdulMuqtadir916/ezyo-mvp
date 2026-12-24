@@ -1,0 +1,59 @@
+/*
+ * The customer screens are light, with navy bars. The shop and admin screens stay navy.
+ * Both classes change the tokens of globals.css, so every component works in both.
+ * The greys are the navy-tinted ones of docs/source/ezyo-variables.json.
+ */
+@custom-variant light (&:where(.theme-light *):not(:where(.theme-navy, .theme-navy *)));
+
+.theme-light {
+  --color-app: #ffffff;
+  --color-app-alt: #f3f3f6;
+  --color-app-pressed: #e6e6ed;
+  --color-surface-1: #f8f8fa;
+  --color-surface-2: #f3f3f6;
+  --color-surface-3: #e6e6ed;
+  --color-surface-solid: #ffffff;
+  --color-line: #e6e6ed;
+  --color-line-strong: #cdcddb;
+  --color-line-primary: #087a43;
+  --color-fg: #06054b;
+  --color-fg-secondary: #515081;
+  --color-fg-tertiary: #515081;
+  --color-fg-placeholder: #515081;
+  --color-fg-disabled: #9b9bb7;
+  --color-fg-brand: #087a43;
+  --color-error: #b42318;
+  --color-warning: #b54708;
+  color: var(--color-fg);
+  color-scheme: light;
+}
+
+/* A navy part of a light screen. The same values as in globals.css. */
+.theme-navy {
+  --color-app: #06054b;
+  --color-app-alt: #0a0960;
+  --color-app-pressed: #040339;
+  --color-surface-1: rgba(255, 255, 255, 0.06);
+  --color-surface-2: rgba(255, 255, 255, 0.1);
+  --color-surface-3: rgba(255, 255, 255, 0.16);
+  --color-surface-solid: #0e0d6b;
+  --color-line: rgba(255, 255, 255, 0.1);
+  --color-line-strong: rgba(255, 255, 255, 0.18);
+  --color-line-primary: rgba(25, 224, 133, 0.5);
+  --color-fg: #ffffff;
+  --color-fg-secondary: rgba(255, 255, 255, 0.65);
+  --color-fg-tertiary: rgba(255, 255, 255, 0.4);
+  --color-fg-placeholder: rgba(255, 255, 255, 0.55);
+  --color-fg-disabled: rgba(255, 255, 255, 0.25);
+  --color-fg-brand: #19e085;
+  --color-error: #f04438;
+  --color-warning: #f79009;
+  color: var(--color-fg);
+  color-scheme: dark;
+}
+
+/* The green ring of the navy screens is too pale on white. */
+.theme-light :focus-visible,
+.theme-light :has(:focus-visible) {
+  --tw-ring-color: var(--color-line-primary);
+}

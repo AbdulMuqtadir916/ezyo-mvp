@@ -7,7 +7,7 @@ export function Skeleton({ className, ...props }: ComponentProps<"div">) {
     <div
       aria-hidden
       className={cn(
-        "rounded-lg bg-surface-1 bg-linear-to-r from-transparent via-surface-1 to-transparent bg-[length:200%_100%] motion-safe:animate-shimmer",
+        "rounded-lg bg-surface-1 light:bg-surface-2 bg-linear-to-r from-transparent via-surface-1 to-transparent bg-[length:200%_100%] motion-safe:animate-shimmer",
         className,
       )}
       {...props}

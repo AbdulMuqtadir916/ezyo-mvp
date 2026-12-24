@@ -142,7 +142,7 @@ function Headline({ order }: { order: Order }) {
       <Icon
         aria-hidden
         strokeWidth={1.25}
-        className={`mb-2 size-20 ${why ? "text-fg-secondary" : "text-primary-500"}`}
+        className={`mb-2 size-20 ${why ? "text-fg-secondary" : "text-fg-brand"}`}
       />
       <h2 className="text-heading-xl">
         {isNew ? "Order placed" : STATUS_TEXT[order.status]}

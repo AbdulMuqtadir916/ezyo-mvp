@@ -15,7 +15,7 @@ export const buttonVariants = cva(
         secondary:
           "border border-line-strong bg-surface-2 text-fg focus-visible:ring-fg/50 active:bg-surface-3 disabled:border-line disabled:bg-surface-1 disabled:text-fg-disabled",
         tertiary:
-          "text-primary-500 focus-visible:ring-primary-500/40 active:bg-primary-500/8 disabled:text-fg-disabled",
+          "text-fg-brand focus-visible:ring-primary-500/40 active:bg-primary-500/8 disabled:text-fg-disabled",
         destructive:
           "border border-error/40 bg-error/15 font-semibold text-error focus-visible:ring-error/50 active:border-error/60 active:bg-error/25 disabled:border-error/12 disabled:bg-error/6 disabled:text-error/35",
       },
