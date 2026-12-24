@@ -30,8 +30,8 @@ export function ShopProvider({ children }: { children: ReactNode }) {
 type ShopGateProps = {
   title: string;
   backHref: string;
-  /** The screen opens for people who have one of these. */
-  needs: ShopPermission[];
+  /** The screen opens for people who have one of these, or only for the owner. */
+  needs: ShopPermission[] | "owner";
   children: (shop: MyShop) => ReactNode;
 };
 
@@ -41,7 +41,11 @@ export function ShopGate({ title, backHref, needs, children }: ShopGateProps) {
   const shop = use(ShopContext);
   if (!shop) throw new Error("ShopGate needs ShopProvider above it");
 
-  if (auth.status === "signed-in" && shop.data && needs.some(shop.data.can)) {
+  if (
+    auth.status === "signed-in" &&
+    shop.data &&
+    (needs === "owner" ? shop.data.isOwner : needs.some(shop.data.can))
+  ) {
     return children(shop.data);
   }
 
@@ -81,7 +85,11 @@ export function ShopGate({ title, backHref, needs, children }: ShopGateProps) {
       <EmptyState
         icon={Lock}
         title="You can't open this"
-        subtitle={`Ask the owner of ${shop.data.name} to give you access.`}
+        subtitle={
+          needs === "owner"
+            ? `Only the owner of ${shop.data.name} can.`
+            : `Ask the owner of ${shop.data.name} to give you access.`
+        }
       />
     );
   }

@@ -26,7 +26,7 @@ Source: studio step 7, the [developer spec](source/developer-spec-catalogue-orde
 | POST | `orders/:id/confirm` · `decline` | Customer answers changed order | Customer (own) | Yes |
 | POST | `orders/:id/status` | Preparing, Out for delivery, Delivered (+payment method) | orders.update | Yes |
 | POST | `orders/:id/cancel` | Staff after accept (reason) or customer while New | orders.update / customer | Yes |
-| CRUD | `shop/settings`, `shop/staff` | Delivery settings, staff presets and tick boxes | Owner | Yes |
+| CRUD | `shop/settings`, `shop/staff` | Delivery settings, staff presets and tick boxes. Staff are added with `add_staff`, see [Security](06-security.md#who-can-read-and-change-what). The app reads, changes and removes rows of `staff_member` directly | Owner | Yes |
 | POST | `subscription/mark-paid` · `confirm` | Owner notifies; Super Admin confirms (+1 month) | Owner / Super Admin | Yes |
 | CRUD | `admin/shops`, `admin/shop-categories`, `admin/size-templates`, `admin/settings` | Platform admin | Super Admin | Yes |
 | GET | `activity-log?shop&actor&type` | View-only log | Owner (own shop) / Super Admin | n/a |
