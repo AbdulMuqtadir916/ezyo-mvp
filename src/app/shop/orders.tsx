@@ -9,6 +9,7 @@ import {
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
+import { AlertsCard } from "@/components/alerts-card";
 import { EmptyState } from "@/components/empty-state";
 import { LinkCard } from "@/components/link-list";
 import { ShoppingSwitch } from "@/components/shopping-switch";
@@ -133,6 +134,9 @@ export function Orders({ shop }: { shop: MyShop }) {
           <p className="text-body-sm text-fg-secondary">
             Tap the screen once to hear a sound when an order comes in.
           </p>
+        ) : null}
+        {shop.hasAlerts ? (
+          <AlertsCard why="We tell you about new orders, also when Ezyo is closed." />
         ) : null}
       </List>
     );

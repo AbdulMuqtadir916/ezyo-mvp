@@ -16,6 +16,19 @@ Never edit a migration that has been applied to the shared database. Add a new o
 
 These commands touch only your computer. To apply merged migrations to the shared database, run `npx supabase@3.7.0 login` and `npx supabase@3.7.0 link` once, then `npx supabase@3.7.0 db push --remote`. Add `--dry-run` to see what it would do, and `--include-seed` to load the test data as well.
 
+## Push alerts
+
+After every change of an order, the database calls the app, and the app sends the push alerts. It finds the address and the secret in the Vault. Until both are there, no alerts are sent and everything else works.
+
+Do this once, in the SQL editor of Supabase. Never put the secret in a file:
+
+```sql
+select vault.create_secret('https://ezyo-mvp.vercel.app/api/hooks/order-event', 'push_url');
+select vault.create_secret('<the value of DATABASE_WEBHOOK_SECRET in Vercel>', 'push_secret');
+```
+
+To see why alerts do not arrive: `select status_code, error_msg, created from net._http_response order by id desc limit 10;`. A 401 means that the two secrets differ.
+
 ## Test data
 
 `seed.sql` has two shops with products in all three variant modes, and eight people. The phone numbers are fictional. Firebase lets each one log in with a fixed code instead of an SMS.
