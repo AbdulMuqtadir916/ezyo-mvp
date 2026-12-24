@@ -103,7 +103,8 @@ begin
 end;
 $$;
 
--- Accepting an accepted order again is fine: it is a second tap, or a try that got no answer.
+-- The same answer again is fine: it is a second tap, or a try that got no answer. With other
+-- weights it is another answer, and must not undo what a colleague has weighed since then.
 create function public.accept_order(order_id uuid, weights jsonb default '{}')
 returns void
 language plpgsql
@@ -113,7 +114,14 @@ as $$
 declare
   held public."order" := private.order_to_change(order_id, 'orders.accept');
 begin
-  if held.status not in ('new', 'accepted') then
+  if held.status = 'accepted' and not exists (
+    select from jsonb_each_text(weights) w
+    left join public.order_item i on i.id = w.key::uuid and i.order_id = held.id
+    where i.actual_weight is distinct from round(w.value::numeric, 3)
+  ) then
+    return;
+  end if;
+  if held.status <> 'new' then
     perform private.refuse_status(held.status);
   end if;
   perform private.weigh_order(held.id, weights);
