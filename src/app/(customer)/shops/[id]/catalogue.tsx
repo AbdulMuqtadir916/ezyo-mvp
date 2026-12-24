@@ -10,15 +10,15 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useAuth } from "@/components/auth-provider";
 import { EmptyState } from "@/components/empty-state";
 import { LoadFailed, LoadingCards } from "@/components/signed-in";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { SearchBar } from "@/components/ui/search-bar";
 import { RoundButton, Stepper } from "@/components/ui/stepper";
 import {
+  loadAllProducts,
   loadLevel,
   loadRecentlyOrdered,
   searchProducts,
@@ -26,20 +26,22 @@ import {
   type ShopItem,
 } from "@/lib/customer/browse";
 import { MOST_OF_ONE, useCart, type CartLine } from "@/lib/customer/cart";
+import { cardPrice } from "@/lib/customer/price";
+import { formatPaise } from "@/lib/money";
 import {
   isOutOfStock,
   pathTo,
-  priceLine,
   type Category,
   type ProductDetails,
 } from "@/lib/shop/catalogue";
 import { photoUrl } from "@/lib/shop/photos";
 import { useLoad, type Loaded } from "@/lib/use-load";
+import { useSettled } from "@/lib/use-settled";
 import { cn } from "@/lib/utils";
 import { PickSheet } from "./pick-sheet";
 
 /** The rest is one tap away, so the shop's own items stay in reach. */
-const FIRST_RECENT = 3;
+const FIRST_RECENT = 4;
 
 type CatalogueProps = {
   shopId: string;
@@ -49,7 +51,6 @@ type CatalogueProps = {
   categories: Loaded<Category[]>;
   /** What is typed in the search bar. */
   text: string;
-  onText: (text: string) => void;
 };
 
 export function Catalogue({
@@ -58,7 +59,6 @@ export function Catalogue({
   inside,
   categories,
   text,
-  onText,
 }: CatalogueProps) {
   const wanted = useSettled(text.trim());
 
@@ -74,14 +74,6 @@ export function Catalogue({
 
   return (
     <>
-      <div className="px-4 pt-3">
-        <SearchBar
-          label="Search in this shop"
-          value={text}
-          maxLength={60}
-          onChange={(event) => onText(event.target.value)}
-        />
-      </div>
       {text.trim() ? (
         <Results
           shopId={shopId}
@@ -101,6 +93,27 @@ export function Catalogue({
   );
 }
 
+function Grid({ children }: { children: ReactNode }) {
+  return (
+    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-4 lg:grid-cols-4">
+      {children}
+    </ul>
+  );
+}
+
+type CountedGridProps = { count: number; children: ReactNode };
+
+function CountedGrid({ count, children }: CountedGridProps) {
+  return (
+    <div className="flex flex-col gap-3 p-4">
+      <p role="status" className="text-body-md text-fg-secondary">
+        {count} {count === 1 ? "item" : "items"}
+      </p>
+      <Grid>{children}</Grid>
+    </div>
+  );
+}
+
 type LevelProps = {
   shopId: string;
   isOpen: boolean;
@@ -114,7 +127,7 @@ function Level({ shopId, isOpen, inside, categories }: LevelProps) {
   // Both at once, so nothing moves under a finger.
   const level = useLoad(path && `${profile?.id} ${shopId} ${inside}`, () =>
     withRecent(
-      loadLevel(shopId, inside),
+      inside ? loadLevel(shopId, inside) : loadAllProducts(shopId, categories),
       profile && !inside
         ? loadRecentlyOrdered(profile.id, shopId)
         : Promise.resolve([]),
@@ -133,7 +146,7 @@ function Level({ shopId, isOpen, inside, categories }: LevelProps) {
 
   return (
     <>
-      {path.length > 0 ? <Trail shopId={shopId} path={path} /> : null}
+      {path.length > 1 ? <Trail shopId={shopId} path={path} /> : null}
       {level.status === "loading" ? (
         <LoadingCards />
       ) : level.status === "error" ? (
@@ -156,25 +169,20 @@ function Level({ shopId, isOpen, inside, categories }: LevelProps) {
                 shopId={shopId}
                 isOpen={isOpen}
               />
-              <h2 className="px-4 pt-4 pb-1 text-heading-lg">All items</h2>
+              <h2 className="-mb-3 px-4 pt-4 text-heading-lg">All items</h2>
             </>
           ) : null}
-          <ul
-            className={cn(
-              "flex flex-col p-4",
-              level.data.recent.length > 0 && "pt-0",
-            )}
-          >
+          <CountedGrid count={level.data.items.length}>
             {level.data.items.map((item) => (
-              <li key={item.id} className="border-b border-line last:border-0">
+              <li key={item.id}>
                 {item.product_details ? (
-                  <ProductRow item={item} shopId={shopId} isOpen={isOpen} />
+                  <ProductCard item={item} shopId={shopId} isOpen={isOpen} />
                 ) : (
-                  <CategoryRow item={item} shopId={shopId} />
+                  <CategoryCard item={item} shopId={shopId} />
                 )}
               </li>
             ))}
-          </ul>
+          </CountedGrid>
         </>
       )}
     </>
@@ -191,15 +199,18 @@ function RecentlyOrdered({ items, shopId, isOpen }: RecentlyOrderedProps) {
   const [showsAll, setShowsAll] = useState(false);
 
   return (
-    <section aria-label="Recently ordered" className="flex flex-col px-4 pt-4">
-      <h2 className="pb-1 text-heading-lg">Recently ordered</h2>
-      <ul className="flex flex-col">
+    <section
+      aria-label="Recently ordered"
+      className="flex flex-col gap-3 px-4 pt-4"
+    >
+      <h2 className="text-heading-lg">Recently ordered</h2>
+      <Grid>
         {items.slice(0, showsAll ? undefined : FIRST_RECENT).map((item) => (
-          <li key={item.id} className="border-b border-line last:border-0">
-            <ProductRow item={item} shopId={shopId} isOpen={isOpen} />
+          <li key={item.id}>
+            <ProductCard item={item} shopId={shopId} isOpen={isOpen} />
           </li>
         ))}
-      </ul>
+      </Grid>
       {items.length > FIRST_RECENT ? (
         <Button
           variant="tertiary"
@@ -216,7 +227,7 @@ function RecentlyOrdered({ items, shopId, isOpen }: RecentlyOrderedProps) {
 
 function Trail({ shopId, path }: { shopId: string; path: Category[] }) {
   return (
-    <nav aria-label="Where you are" className="px-4 pt-1">
+    <nav aria-label="Where you are" className="px-4 pt-2 -mb-3">
       <ol className="flex flex-wrap items-center text-body-md">
         <li>
           <Link
@@ -278,10 +289,10 @@ function Results({ shopId, isOpen, text, categories }: ResultsProps) {
   }
 
   return (
-    <ul aria-label="Items found" className="flex flex-col p-4">
+    <CountedGrid count={found.data.length}>
       {found.data.map((item) => (
-        <li key={item.id} className="border-b border-line last:border-0">
-          <ProductRow
+        <li key={item.id}>
+          <ProductCard
             item={item}
             shopId={shopId}
             isOpen={isOpen}
@@ -291,31 +302,41 @@ function Results({ shopId, isOpen, text, categories }: ResultsProps) {
           />
         </li>
       ))}
-    </ul>
+    </CountedGrid>
   );
 }
 
-function CategoryRow({ item, shopId }: { item: ShopItem; shopId: string }) {
+const CARD =
+  "flex h-full flex-col overflow-hidden rounded-xl border border-line bg-surface-1";
+
+function CategoryCard({ item, shopId }: { item: ShopItem; shopId: string }) {
   return (
     <Link
       href={`/shops/${shopId}?in=${item.id}`}
-      className="flex min-h-22 items-center gap-3 rounded-md py-2 outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
+      className={cn(
+        CARD,
+        "outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40",
+      )}
     >
       <Photo item={item} />
-      <span className="min-w-0 flex-1 text-heading-sm">{item.name}</span>
-      <ChevronRight aria-hidden className="size-6 shrink-0" />
+      <span className="flex flex-1 items-center gap-1 p-3">
+        <span className="min-w-0 flex-1 text-heading-sm wrap-anywhere">
+          {item.name}
+        </span>
+        <ChevronRight aria-hidden className="size-5 shrink-0" />
+      </span>
     </Link>
   );
 }
 
-type ProductRowProps = {
+type ProductCardProps = {
   item: ShopItem;
   shopId: string;
   isOpen: boolean;
   where?: string;
 };
 
-function ProductRow({ item, shopId, isOpen, where }: ProductRowProps) {
+function ProductCard({ item, shopId, isOpen, where }: ProductCardProps) {
   const cart = useCart(shopId);
   const product = item.product_details;
   if (!product) return null;
@@ -325,36 +346,56 @@ function ProductRow({ item, shopId, isOpen, where }: ProductRowProps) {
     (line) => line.productId === item.id && line.mode === product.variant_mode,
   );
   const picked = out ? "" : pickedText(product, lines);
+  const { unit, price, isFrom, mrp, percentOff } = cardPrice(product);
 
   return (
-    <div className="flex min-h-22 items-center gap-3 py-2">
-      <div
-        className={cn(
-          "flex min-w-0 flex-1 items-center gap-3",
-          out && "opacity-50",
-        )}
-      >
-        <Photo item={item} />
-        <div className="flex min-w-0 flex-1 flex-col">
-          <span className="line-clamp-2 text-heading-sm">{item.name}</span>
-          {where ? (
-            <span className="truncate text-body-sm text-fg-secondary">
-              {where}
-            </span>
-          ) : null}
-          <span className="text-heading-sm">{priceLine(product)}</span>
-          {picked ? (
-            <span className="text-body-sm text-primary-500">
-              In cart: {picked}
-            </span>
-          ) : null}
-        </div>
+    <div className={CARD}>
+      <div className="relative">
+        <Photo item={item} isDim={out} />
+        {out ? (
+          <Badge variant="outOfStock" className="absolute top-2 left-2">
+            Out of stock
+          </Badge>
+        ) : percentOff > 0 ? (
+          <Badge variant="discount" className="absolute top-2 left-2">
+            −{percentOff}%
+          </Badge>
+        ) : null}
+        {isOpen && !out ? (
+          <div className="absolute right-2 bottom-2">
+            <AddToCart item={item} lines={lines} setLine={cart.setLine} />
+          </div>
+        ) : null}
       </div>
-      {out ? (
-        <Badge variant="outOfStock">Out of stock</Badge>
-      ) : isOpen ? (
-        <AddToCart item={item} lines={lines} setLine={cart.setLine} />
-      ) : null}
+      <div className="flex flex-col p-3">
+        <span className="line-clamp-2 text-heading-sm">{item.name}</span>
+        {where ? (
+          <span className="line-clamp-2 text-body-sm text-fg-secondary">
+            {where}
+          </span>
+        ) : null}
+        <span className="text-body-sm text-fg-secondary">{unit}</span>
+        <span className="mt-1 flex flex-wrap items-baseline gap-x-2">
+          <span
+            className={cn(
+              "text-heading-sm",
+              out ? "text-fg-secondary" : "text-fg-brand",
+            )}
+          >
+            {isFrom ? "from " : ""}
+            {formatPaise(price)}
+          </span>
+          {mrp ? (
+            <span className="text-body-sm text-fg-secondary">
+              <span className="sr-only">MRP </span>
+              <s>{formatPaise(mrp)}</s>
+            </span>
+          ) : null}
+        </span>
+        {picked ? (
+          <span className="text-body-sm text-fg-brand">In cart: {picked}</span>
+        ) : null}
+      </div>
     </div>
   );
 }
@@ -416,34 +457,23 @@ function AddToCart({ item, lines, setLine }: AddToCartProps) {
   );
 }
 
-function Photo({ item }: { item: ShopItem }) {
+function Photo({ item, isDim }: { item: ShopItem; isDim?: boolean }) {
   const [path] = item.image_urls;
-  if (path) {
-    return (
-      <Image
-        src={photoUrl(path)}
-        alt=""
-        width={72}
-        height={72}
-        unoptimized
-        className="size-18 shrink-0 rounded-md object-cover"
-      />
-    );
-  }
   const Icon = item.product_details ? Package : LayoutGrid;
   return (
-    <span className="flex size-18 shrink-0 items-center justify-center rounded-md bg-surface-2">
-      <Icon aria-hidden className="size-6" />
+    <span className="flex h-32 items-center justify-center bg-surface-2 md:h-40">
+      {path ? (
+        <Image
+          src={photoUrl(path)}
+          alt=""
+          width={200}
+          height={128}
+          unoptimized
+          className={cn("size-full object-cover", isDim && "opacity-50")}
+        />
+      ) : (
+        <Icon aria-hidden className={cn("size-9", isDim && "opacity-50")} />
+      )}
     </span>
   );
-}
-
-/** The text once typing pauses, so a search does not run for every letter. */
-function useSettled(text: string) {
-  const [settled, setSettled] = useState(text);
-  useEffect(() => {
-    const timer = setTimeout(() => setSettled(text), 300);
-    return () => clearTimeout(timer);
-  }, [text]);
-  return settled;
 }

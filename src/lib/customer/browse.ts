@@ -6,7 +6,7 @@ import type { Address } from "./addresses";
 import type { NearbyShop } from "./nearby-shops";
 
 const ITEM = `id, parent_id, name, image_urls, is_hidden, product_details(
-  unit, variant_mode, selling_price, in_stock,
+  unit, variant_mode, mrp, selling_price, in_stock,
   size_variant(id, label, mrp, selling_price, in_stock, image_url),
   weight_config(unit, price_per_unit, min_qty, max_qty, step)
 )`;
@@ -45,6 +45,8 @@ export async function loadVisibleCategories(shopId: string) {
     "id, parent_id, name, depth, child_kind",
   )
     .eq("node_type", "category")
+    .order("sort_order")
+    .order("name")
     .throwOnError();
   return data as unknown as Category[];
 }
@@ -62,6 +64,46 @@ export async function loadLevel(shopId: string, parentId: string | null) {
   return data as unknown as ShopItem[];
 }
 
+/** Everything the shop sells, category by category, as its catalogue goes. */
+export async function loadAllProducts(shopId: string, categories: Category[]) {
+  const { data } = await visibleNodes(shopId, ITEM)
+    .eq("node_type", "product")
+    .order("sort_order")
+    .order("name")
+    .order("sort_order", SIZES)
+    .throwOnError();
+  return inTreeOrder(data as unknown as ShopItem[], categories);
+}
+
+/** Keeps the order inside a category. The categories are in the seller's order too. */
+export function inTreeOrder<T extends { parent_id: string | null }>(
+  products: T[],
+  categories: Pick<Category, "id" | "parent_id">[],
+): T[] {
+  const places = new Map<string | null, number>([[null, 0]]);
+  const visit = (parentId: string | null) => {
+    for (const { id, parent_id } of categories) {
+      if (parent_id !== parentId) continue;
+      places.set(id, places.size);
+      visit(id);
+    }
+  };
+  visit(null);
+  const place = (item: T) => places.get(item.parent_id) ?? places.size;
+  return [...products].sort((a, b) => place(a) - place(b));
+}
+
+/** The first photo of each of these products that has one. */
+export async function loadPhotos(productIds: string[]) {
+  const { data } = await getSupabase()
+    .from("catalog_node")
+    .select("id, image_urls")
+    .in("id", productIds)
+    .throwOnError();
+  const nodes = data as { id: string; image_urls: string[] }[];
+  return new Map(nodes.map(({ id, image_urls }) => [id, image_urls[0]]));
+}
+
 /** Products at any depth whose name has every word. */
 export async function searchProducts(shopId: string, text: string) {
   let products = visibleNodes(shopId, ITEM).eq("node_type", "product");
@@ -74,6 +116,25 @@ export async function searchProducts(shopId: string, text: string) {
     .limit(MOST_RESULTS)
     .throwOnError();
   return data as unknown as ShopItem[];
+}
+
+/** One product that fits, for each of these shops that has one. */
+export async function findShopsSelling(shopIds: string[], text: string) {
+  let products = getSupabase()
+    .from("catalog_node")
+    .select("shop_id, name")
+    .in("shop_id", shopIds)
+    .eq("is_visible", true)
+    .eq("node_type", "product");
+  for (const pattern of toPatterns(text)) {
+    products = products.ilike("name", pattern);
+  }
+  const { data } = await products.order("name").limit(500).throwOnError();
+  const found = new Map<string, string>();
+  for (const { shop_id, name } of data as { shop_id: string; name: string }[]) {
+    if (!found.has(shop_id)) found.set(shop_id, name);
+  }
+  return found;
 }
 
 type PastOrder = { order_item: { catalog_node: ShopItem | null }[] };

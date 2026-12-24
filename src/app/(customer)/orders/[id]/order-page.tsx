@@ -1,8 +1,18 @@
 "use client";
 
-import { CircleCheck, CircleX, ReceiptText, Timer } from "lucide-react";
+import {
+  CircleCheck,
+  CircleX,
+  MapPin,
+  ReceiptText,
+  Store,
+  Timer,
+  Wallet,
+  type LucideIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
+import { CARD, IconCircle } from "@/components/card";
 import { EmptyState } from "@/components/empty-state";
 import { NotUpToDate } from "@/components/not-up-to-date";
 import { PriceSummary } from "@/components/price-summary";
@@ -30,6 +40,7 @@ import {
   type OrderLine,
 } from "@/lib/shop/orders";
 import { useNow } from "@/lib/use-now";
+import { cn } from "@/lib/utils";
 import { OrderActions } from "./order-actions";
 import { OrderSteps } from "./order-steps";
 
@@ -71,7 +82,7 @@ function Loader({ customerId, id }: { customerId: string; id: string }) {
     );
   }
   return (
-    <div className="flex flex-col gap-6 p-4">
+    <div className="flex flex-col gap-4 p-4">
       {isStale ? <NotUpToDate retry={reload} /> : null}
       <Details order={latest.data} onChanged={reload} />
     </div>
@@ -90,10 +101,14 @@ function Details({ order, onChanged }: DetailsProps) {
   return (
     <>
       {/* It changes by itself while the customer watches. */}
-      <div role="status">
+      <div role="status" className={CARD}>
         {isChanged ? <Changed order={order} /> : <Headline order={order} />}
       </div>
-      {isChanged || whyEnded(order) ? null : <OrderSteps status={status} />}
+      {isChanged || whyEnded(order) ? null : (
+        <div className={CARD}>
+          <OrderSteps status={status} />
+        </div>
+      )}
       {removed.length > 0 ? (
         <Lines title="Not available" lines={removed} isRemoved />
       ) : null}
@@ -101,31 +116,35 @@ function Details({ order, onChanged }: DetailsProps) {
         title={removed.length > 0 ? "What is left" : shop.name}
         lines={kept}
       />
-      <PriceSummary
-        items={order.items_total}
-        delivery={order.delivery_fee}
-        total={order.grand_total}
-        isEstimate={isEstimate(order)}
-      />
+      <section aria-label="Price" className={cn(CARD, "flex flex-col gap-3")}>
+        <h3 className="text-heading-md">Order summary</h3>
+        <PriceSummary
+          items={order.items_total}
+          delivery={order.delivery_fee}
+          total={order.grand_total}
+          isEstimate={isEstimate(order)}
+        />
+      </section>
       <OrderActions order={order} onChanged={onChanged} />
       <section
         aria-label="Shop, delivery and payment"
-        className="flex flex-col gap-4 text-body-md"
+        className={cn(CARD, "flex flex-col gap-4 text-body-md")}
       >
-        <Place name={shop.name} address={shop.address} />
+        <Place icon={Store} name={shop.name} address={shop.address} />
         <Place
+          icon={MapPin}
           name={`Delivery to ${address.label}`}
           address={address.address}
         />
-        {payment ? <p className="text-heading-sm">{payment}</p> : null}
+        {payment ? <Place icon={Wallet} name={payment} /> : null}
+        {order.payment_method === "upi" && !FINISHED.includes(status) ? (
+          <UpiDetails
+            shopName={shop.name}
+            upiId={shop.upi_id}
+            qrPath={shop.upi_qr_url}
+          />
+        ) : null}
       </section>
-      {order.payment_method === "upi" && !FINISHED.includes(status) ? (
-        <UpiDetails
-          shopName={shop.name}
-          upiId={shop.upi_id}
-          qrPath={shop.upi_qr_url}
-        />
-      ) : null}
     </>
   );
 }
@@ -138,11 +157,11 @@ function Headline({ order }: { order: Order }) {
   const Icon = why ? CircleX : CircleCheck;
 
   return (
-    <div className="flex flex-col items-center gap-2 pt-4 text-center">
+    <div className="flex flex-col items-center gap-2 py-2 text-center">
       <Icon
         aria-hidden
         strokeWidth={1.25}
-        className={`mb-2 size-20 ${why ? "text-fg-secondary" : "text-primary-500"}`}
+        className={`mb-2 size-20 ${why ? "text-fg-secondary" : "text-fg-brand"}`}
       />
       <h2 className="text-heading-xl">
         {isNew ? "Order placed" : STATUS_TEXT[order.status]}
@@ -203,8 +222,8 @@ type LinesProps = {
 
 function Lines({ title, lines, isRemoved = false }: LinesProps) {
   return (
-    <section aria-label={title}>
-      <h3 className="text-heading-sm">{title}</h3>
+    <section aria-label={title} className={CARD}>
+      <h3 className="mb-1 text-heading-md">{title}</h3>
       <ul className="flex flex-col">
         {lines.map((line) => (
           <li
@@ -227,11 +246,16 @@ function Lines({ title, lines, isRemoved = false }: LinesProps) {
   );
 }
 
-function Place({ name, address }: { name: string; address: string }) {
+type PlaceProps = { icon: LucideIcon; name: string; address?: string };
+
+function Place({ icon, name, address }: PlaceProps) {
   return (
-    <div>
-      <p className="text-heading-sm">{name}</p>
-      <p className="text-fg-secondary">{address}</p>
+    <div className="flex items-center gap-3">
+      <IconCircle icon={icon} />
+      <div className="min-w-0">
+        <p className="text-heading-sm wrap-anywhere">{name}</p>
+        {address ? <p className="text-fg-secondary">{address}</p> : null}
+      </div>
     </div>
   );
 }

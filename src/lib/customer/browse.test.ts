@@ -4,6 +4,7 @@ vi.mock("@/lib/supabase/client", () => ({ getSupabase: vi.fn() }));
 
 import type { ProductDetails } from "@/lib/shop/catalogue";
 import {
+  inTreeOrder,
   isId,
   pickRecent,
   toPatterns,
@@ -119,4 +120,19 @@ it("opens without what was ordered before when that hangs or fails", async () =>
 it("says at once that the items failed, also while the rest hangs", async () => {
   const failed = Promise.reject(new Error("no items"));
   await expect(withRecent(failed, never)).rejects.toThrow("no items");
+});
+
+it("goes through the catalogue category by category", () => {
+  const categories = [
+    { id: "staples", parent_id: null },
+    { id: "rice", parent_id: "staples" },
+    { id: "fresh", parent_id: null },
+    { id: "dal", parent_id: "staples" },
+  ];
+  const products = ["fresh", "gone", "dal", "rice", "rice"].map(
+    (parent_id, index) => ({ parent_id, index }),
+  );
+  expect(
+    inTreeOrder(products, categories).map((product) => product.index),
+  ).toEqual([3, 4, 2, 0, 1]);
 });

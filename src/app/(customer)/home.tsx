@@ -1,100 +1,347 @@
 "use client";
 
-import { ChevronDown, MapPin, Store } from "lucide-react";
+import { MapPin, SearchX, Store } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
+import { useState, type ReactNode } from "react";
 import { EmptyState } from "@/components/empty-state";
+import { ShoppingSwitch } from "@/components/shopping-switch";
 import { LoadFailed, LoadingCards } from "@/components/signed-in";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { SearchBar } from "@/components/ui/search-bar";
 import { WithAddress } from "@/components/with-address";
 import type { Address } from "@/lib/customer/addresses";
+import { findShopsSelling } from "@/lib/customer/browse";
+import { categoryImage } from "@/lib/customer/category-image";
 import {
   formatDistance,
   loadNearbyShops,
   type NearbyShop,
 } from "@/lib/customer/nearby-shops";
 import { useLoad } from "@/lib/use-load";
+import { useSettled } from "@/lib/use-settled";
+import { cn } from "@/lib/utils";
+import { HomeHeader } from "./home-header";
 
 export function Home() {
   return (
-    <WithAddress>
-      {(address) => (
-        <>
-          <DeliverTo address={address} />
-          <Shops address={address} />
-        </>
-      )}
+    <WithAddress frame={Welcome}>
+      {(address) => <Shops key={address.id} address={address} />}
     </WithAddress>
   );
 }
 
-function DeliverTo({ address }: { address: Address }) {
+/** Before there is an address to show shops for. */
+function Welcome({ children }: { children: ReactNode }) {
   return (
-    <Link
-      href="/address"
-      className="mx-4 flex min-h-11 items-center gap-2 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
-    >
-      <MapPin aria-hidden className="size-5 shrink-0 text-primary-500" />
-      <span className="min-w-0 truncate text-body-md">
-        <span className="sr-only">Deliver to </span>
-        <span className="font-semibold">{address.label}</span>
-        <span className="text-fg-secondary"> · {address.address}</span>
-      </span>
-      <ChevronDown aria-hidden className="size-4 shrink-0" />
-    </Link>
+    <>
+      <HomeHeader />
+      <Page>{children}</Page>
+    </>
+  );
+}
+
+/** The navy top that scrolls away, with the white page over its end. */
+function Page({ children }: { children: ReactNode }) {
+  return (
+    <main className="flex flex-1 flex-col">
+      <div className="theme-navy -mt-px bg-app pb-7">
+        <div className="mx-auto max-w-6xl">
+          <div className="md:max-w-md">
+            <ShoppingSwitch current="/" />
+          </div>
+          <div className="flex items-center gap-2 px-4 md:justify-between md:pb-6">
+            <div className="min-w-0 flex-1">
+              <h1 className="text-heading-xl md:text-display">
+                Stop calling.
+                <span className="block text-fg-brand">Start ordering.</span>
+              </h1>
+              <p className="mt-3 text-body-md text-fg-secondary md:text-body-lg">
+                Order from local shops, no calls needed.
+              </p>
+            </div>
+            <Image
+              src="/hero.webp"
+              alt=""
+              width={256}
+              height={256}
+              unoptimized
+              priority
+              className="size-42 shrink-0 md:size-64"
+            />
+          </div>
+        </div>
+      </div>
+      <div className="relative -mt-7 flex flex-1 flex-col rounded-t-2xl bg-app pt-3">
+        <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col">
+          {children}
+        </div>
+      </div>
+    </main>
   );
 }
 
 function Shops({ address }: { address: Address }) {
   const shops = useLoad(address.id, () => loadNearbyShops(address));
+  const [text, setText] = useState("");
+  const isSearching = text.trim() !== "";
 
-  if (shops.status === "loading") return <LoadingCards />;
-  if (shops.status === "error") {
-    return (
-      <LoadFailed title="We could not load the shops" retry={shops.reload} />
-    );
-  }
-  if (shops.data.length === 0) {
-    return (
-      <EmptyState
-        icon={Store}
-        title="No shops deliver here yet"
-        subtitle="Try another address, or come back soon."
-      />
+  function content() {
+    if (shops.status === "loading") return <LoadingCards />;
+    if (shops.status === "error") {
+      return (
+        <LoadFailed title="We could not load the shops" retry={shops.reload} />
+      );
+    }
+    if (shops.data.length === 0) {
+      return (
+        <EmptyState
+          icon={Store}
+          title="No shops deliver here yet"
+          subtitle="Try another address, or come back soon."
+          action={
+            <Button asChild>
+              <Link href="/address">Change address</Link>
+            </Button>
+          }
+        />
+      );
+    }
+    return isSearching ? (
+      <Found shops={shops.data} text={text.trim()} />
+    ) : (
+      <Browse shops={shops.data} />
     );
   }
 
   return (
-    <section className="flex flex-col gap-3 p-4">
-      <h2 className="text-heading-lg">Shops near you</h2>
-      <ul className="flex flex-col gap-3">
-        {shops.data.map((shop) => (
-          <li key={shop.id}>
-            <ShopCard shop={shop} />
-          </li>
-        ))}
-      </ul>
-    </section>
+    <>
+      <HomeHeader address={address} shops={shops.data}>
+        <SearchBar
+          label="Search for shops or items"
+          value={text}
+          maxLength={60}
+          onChange={(event) => setText(event.target.value)}
+        />
+      </HomeHeader>
+      {isSearching ? (
+        <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col">
+          {content()}
+        </main>
+      ) : (
+        <Page>{content()}</Page>
+      )}
+    </>
   );
 }
 
-function ShopCard({ shop }: { shop: NearbyShop }) {
+function Browse({ shops }: { shops: NearbyShop[] }) {
+  const [wanted, setWanted] = useState<string | null>(null);
+  const categories = [...new Set(shops.map((shop) => shop.category))].sort();
+  // The last shop of a category can stop delivering here.
+  const category = wanted && categories.includes(wanted) ? wanted : null;
+  const shown = category
+    ? shops.filter((shop) => shop.category === category)
+    : shops;
+
+  return (
+    <div className="flex flex-col gap-5 py-4">
+      <section aria-labelledby="by-category">
+        <h2 id="by-category" className="text-center text-heading-md">
+          Shop by category
+        </h2>
+        <ul className="mx-auto mt-2 flex w-fit max-w-full scroll-px-4 gap-3 overflow-x-auto max-md:mx-0 md:gap-6 px-4 py-1">
+          {[null, ...categories].map((one) => (
+            <li key={one ?? ""}>
+              <CategoryTile
+                name={one}
+                isChosen={one === category}
+                onChoose={() => setWanted(one)}
+              />
+            </li>
+          ))}
+        </ul>
+      </section>
+      <div className="flex flex-col gap-4 border-t border-line px-4 pt-5">
+        <div className="flex min-h-11 items-center justify-between gap-3">
+          <h2 className="text-heading-lg">
+            Shops near you{category ? ` (${shown.length})` : ""}
+          </h2>
+          {category ? (
+            <Button
+              variant="tertiary"
+              size="md"
+              className="-mr-5"
+              onClick={() => setWanted(null)}
+            >
+              View all
+            </Button>
+          ) : null}
+        </div>
+        <ShopGrid shops={shown} />
+      </div>
+    </div>
+  );
+}
+
+type CategoryTileProps = {
+  /** Null stands for all of them. */
+  name: string | null;
+  isChosen: boolean;
+  onChoose: () => void;
+};
+
+function CategoryTile({ name, isChosen, onChoose }: CategoryTileProps) {
+  const image = name && categoryImage(name);
+  return (
+    <button
+      type="button"
+      aria-pressed={isChosen}
+      onClick={onChoose}
+      className="group flex w-19 flex-col items-center gap-1.5 outline-none"
+    >
+      <span
+        className={cn(
+          "flex size-16 items-center justify-center overflow-hidden rounded-md border bg-surface-2 p-1.5 group-focus-visible:ring-2",
+          isChosen && "border-primary-500 bg-primary-50",
+        )}
+      >
+        {image ? (
+          <Image
+            src={image}
+            alt=""
+            width={52}
+            height={52}
+            unoptimized
+            className="size-full rounded-sm object-cover"
+          />
+        ) : (
+          <Store aria-hidden className="size-7" />
+        )}
+      </span>
+      <span
+        className={cn(
+          "line-clamp-2 text-label-md wrap-anywhere",
+          isChosen ? "font-bold" : "text-fg-secondary",
+        )}
+      >
+        {name ?? "All"}
+      </span>
+    </button>
+  );
+}
+
+/** Shops with this name or category, and shops that sell something with this name. */
+function Found({ shops, text }: { shops: NearbyShop[]; text: string }) {
+  const settled = useSettled(text);
+  const ids = shops.map((shop) => shop.id);
+  const selling = useLoad(`${ids.join()} ${settled}`, () =>
+    findShopsSelling(ids, settled),
+  );
+
+  if (selling.status === "loading") return <LoadingCards />;
+  if (selling.status === "error") {
+    return <LoadFailed title="We could not search" retry={selling.reload} />;
+  }
+  const words = settled.toLowerCase().split(/\s+/);
+  const found = shops.filter((shop) => {
+    const about = `${shop.name} ${shop.category}`.toLowerCase();
+    return (
+      selling.data.has(shop.id) || words.every((word) => about.includes(word))
+    );
+  });
+  if (found.length === 0) {
+    return (
+      <EmptyState
+        icon={SearchX}
+        title="Nothing found"
+        subtitle={`No shop or item near you matches “${settled}”.`}
+      />
+    );
+  }
+  return (
+    <div className="flex flex-col gap-4 p-4">
+      <h1 className="text-heading-lg">
+        {found.length} {found.length === 1 ? "shop" : "shops"} found
+      </h1>
+      <ShopGrid shops={found} selling={selling.data} text={settled} />
+    </div>
+  );
+}
+
+type ShopGridProps = {
+  shops: NearbyShop[];
+  /** What each shop sells that fits the search. */
+  selling?: Map<string, string>;
+  text?: string;
+};
+
+function ShopGrid({ shops, selling, text = "" }: ShopGridProps) {
+  return (
+    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-4 lg:grid-cols-4">
+      {shops.map((shop) => {
+        const item = selling?.get(shop.id);
+        return (
+          <li key={shop.id}>
+            <ShopCard
+              shop={shop}
+              item={item}
+              // The shop opens with the same search, so the item is right there.
+              query={item ? `?q=${encodeURIComponent(text)}` : ""}
+            />
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+type ShopCardProps = { shop: NearbyShop; item?: string; query: string };
+
+function ShopCard({ shop, item, query }: ShopCardProps) {
+  const image = categoryImage(shop.category);
   return (
     <Link
-      href={`/shops/${shop.id}`}
-      className="flex min-h-20 items-center gap-3 rounded-lg border border-line bg-surface-1 p-3 outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
+      href={`/shops/${shop.id}${query}`}
+      className="flex h-full flex-col overflow-hidden rounded-xl border border-line bg-surface-1 outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
     >
-      <span className="flex size-14 shrink-0 items-center justify-center rounded-md bg-surface-2">
-        <Store aria-hidden className="size-6" />
+      <span className="relative flex h-28 items-center md:h-40 justify-center bg-surface-2">
+        {image ? (
+          <Image
+            src={image}
+            alt=""
+            width={200}
+            height={200}
+            unoptimized
+            className={cn(
+              "size-full object-cover",
+              !shop.is_open && "opacity-50",
+            )}
+          />
+        ) : (
+          <Store aria-hidden className="size-10" />
+        )}
+        <Badge
+          variant={shop.is_open ? "open" : "closed"}
+          className="absolute top-2 left-2"
+        >
+          {shop.is_open ? "Open" : "Closed"}
+        </Badge>
       </span>
-      <span className="flex min-w-0 flex-1 flex-col">
+      <span className="flex flex-col gap-0.5 p-3">
         <span className="line-clamp-2 text-heading-sm">{shop.name}</span>
         <span className="line-clamp-2 text-body-sm text-fg-secondary">
-          {shop.category} · {formatDistance(shop.distance_km)}
+          {shop.category}
+        </span>
+        {item ? (
+          <span className="line-clamp-2 text-body-sm">Sells {item}</span>
+        ) : null}
+        <span className="mt-1 flex items-center gap-1 text-body-sm text-fg-secondary">
+          <MapPin aria-hidden className="size-4" />
+          {formatDistance(shop.distance_km)}
         </span>
       </span>
-      <Badge variant={shop.is_open ? "open" : "closed"}>
-        {shop.is_open ? "Open" : "Closed"}
-      </Badge>
     </Link>
   );
 }

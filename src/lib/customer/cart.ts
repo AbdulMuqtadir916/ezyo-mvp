@@ -38,6 +38,18 @@ export function useCart(shopId: string) {
   };
 }
 
+/** How many lines there are in the carts of these shops. Empty carts are left out. */
+export function useCartCounts(shopIds: string[]) {
+  const counts = useSyncExternalStore(
+    subscribe,
+    () => shopIds.map((id) => parseCart(read(id)).length).join(),
+    () => "",
+  ).split(",");
+  return shopIds
+    .map((shopId, index) => ({ shopId, count: Number(counts[index] ?? 0) }))
+    .filter(({ count }) => count > 0);
+}
+
 export function withLine(lines: CartLine[], line: CartLine): CartLine[] {
   const isSame = (one: CartLine) =>
     one.productId === line.productId && one.sizeId === line.sizeId;

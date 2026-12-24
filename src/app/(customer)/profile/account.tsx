@@ -1,11 +1,23 @@
 "use client";
 
-import { CircleAlert, User } from "lucide-react";
+import {
+  ChevronRight,
+  CircleAlert,
+  LogOut,
+  MapPin,
+  ReceiptText,
+  ShieldCheck,
+  Store,
+  User,
+} from "lucide-react";
 import Link from "next/link";
 import { useAuth } from "@/components/auth-provider";
+import { CARD, CARD_LINK, IconCircle } from "@/components/card";
 import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import type { Profile } from "@/lib/auth/complete-login";
+import { cn } from "@/lib/utils";
 
 export function Account() {
   const { status, profile, retry, logOut } = useAuth();
@@ -45,17 +57,72 @@ export function Account() {
       );
     case "signed-in":
       return (
-        <div className="flex flex-col gap-6 p-4">
-          <div className="rounded-lg border border-line bg-surface-1 p-4">
-            {profile.name ? (
-              <p className="text-heading-md">{profile.name}</p>
-            ) : null}
-            <p className="text-body-lg">{profile.phone}</p>
-          </div>
-          <Button variant="secondary" onClick={() => void logOut()}>
+        <div className="flex flex-col gap-4 p-4">
+          <Person profile={profile} />
+          <Links profile={profile} />
+          <Button
+            variant="secondary"
+            className="bg-app"
+            onClick={() => void logOut()}
+          >
+            <LogOut aria-hidden />
             Log out
           </Button>
         </div>
       );
   }
+}
+
+function Person({ profile }: { profile: Profile }) {
+  const { name, phone } = profile;
+  return (
+    <div className="theme-navy flex items-center gap-4 rounded-xl bg-app p-5">
+      <span
+        aria-hidden
+        className="flex size-14 shrink-0 items-center justify-center rounded-full bg-primary-500 text-heading-xl text-on-primary"
+      >
+        {name ? (
+          [...name.trim()][0]?.toUpperCase()
+        ) : (
+          <User className="size-6" />
+        )}
+      </span>
+      <div className="min-w-0">
+        {name ? <p className="text-heading-lg wrap-anywhere">{name}</p> : null}
+        <p className="text-body-md text-fg-secondary">{phone}</p>
+      </div>
+    </div>
+  );
+}
+
+function Links({ profile }: { profile: Profile }) {
+  const links = [
+    { href: "/orders", label: "Your orders", icon: ReceiptText },
+    { href: "/address", label: "Your addresses", icon: MapPin },
+    ...(profile.has_shop
+      ? [{ href: "/shop", label: "My shop", icon: Store }]
+      : []),
+    ...(profile.is_super_admin
+      ? [{ href: "/admin", label: "Admin", icon: ShieldCheck }]
+      : []),
+  ];
+  return (
+    <ul className={cn(CARD, "flex flex-col py-1")}>
+      {links.map(({ href, label, icon }) => (
+        <li key={href} className="border-b border-line last:border-0">
+          <Link
+            href={href}
+            className={cn(
+              CARD_LINK,
+              "flex min-h-17 items-center gap-3 rounded-md",
+            )}
+          >
+            <IconCircle icon={icon} />
+            <span className="flex-1 text-heading-sm">{label}</span>
+            <ChevronRight aria-hidden className="size-5 text-fg-secondary" />
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
 }

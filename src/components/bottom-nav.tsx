@@ -7,20 +7,33 @@ import { cn } from "@/lib/utils";
 
 export type Tab = { href: string; label: string; icon: LucideIcon };
 
-const customerTabs: Tab[] = [
+export const customerTabs: Tab[] = [
   { href: "/", label: "Home", icon: House },
   { href: "/orders", label: "Orders", icon: ReceiptText },
   { href: "/profile", label: "Profile", icon: User },
 ];
 
-export function BottomNav() {
-  const pathname = usePathname();
-  const current = customerTabs.find(
+export function openTab(pathname: string) {
+  return customerTabs.find(
     ({ href }) =>
       pathname === href || (href !== "/" && pathname.startsWith(`${href}/`)),
-  );
+  )?.href;
+}
 
-  return <NavBar tabs={customerTabs} current={current?.href} />;
+/** For phones. Wider screens have the SiteHeader. */
+export function BottomNav() {
+  const pathname = usePathname();
+  // Inside a shop, the bar with the cart takes this place.
+  if (pathname.startsWith("/shops/")) return null;
+  return (
+    <div className="md:hidden">
+      <div
+        aria-hidden
+        className="h-[calc(var(--spacing-bottomnav)+env(safe-area-inset-bottom))] shrink-0"
+      />
+      <NavBar tabs={customerTabs} current={openTab(pathname)} />
+    </div>
+  );
 }
 
 type NavBarProps = {
@@ -33,7 +46,7 @@ export function NavBar({ tabs, current }: NavBarProps) {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-10 border-t border-line bg-surface-solid pb-[env(safe-area-inset-bottom)]"
+      className="theme-navy fixed inset-x-0 bottom-0 z-10 border-t border-line bg-surface-solid pb-[env(safe-area-inset-bottom)]"
     >
       <ul className="mx-auto flex h-bottomnav max-w-md">
         {tabs.map(({ href, label, icon: Icon }) => {
@@ -45,7 +58,7 @@ export function NavBar({ tabs, current }: NavBarProps) {
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "relative flex h-full flex-col items-center justify-center gap-1 text-label-sm",
-                  active ? "text-primary-500" : "text-fg-secondary",
+                  active ? "text-fg-brand" : "text-fg-secondary",
                 )}
               >
                 {active ? (

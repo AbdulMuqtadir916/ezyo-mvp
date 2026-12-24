@@ -1,0 +1,40 @@
+import type { ReactNode } from "react";
+import { cn } from "@/lib/utils";
+
+type BottomBarProps = { className?: string; children: ReactNode };
+
+/** Holds the navy bar with the next step, at the bottom of a light screen without tabs. */
+export function BottomBar({ className, children }: BottomBarProps) {
+  return (
+    <div
+      className={cn(
+        "theme-navy pointer-events-none sticky bottom-0 z-10 mt-auto p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] *:pointer-events-auto",
+        className,
+      )}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** For a Button with variant="navy" that is the whole bar. */
+export const BAR_BUTTON =
+  "h-auto w-full gap-4 rounded-xl p-4 disabled:bg-app disabled:text-fg-secondary";
+
+/** What the bar is about, in two lines. */
+export function BarText({
+  title,
+  note,
+}: {
+  title: ReactNode;
+  note: ReactNode;
+}) {
+  return (
+    <span className="flex min-w-0 flex-1 flex-col text-left">
+      <span className="text-heading-sm">{title}</span>
+      <span className="truncate text-body-sm font-normal text-fg-secondary">
+        {note}
+      </span>
+    </span>
+  );
+}
