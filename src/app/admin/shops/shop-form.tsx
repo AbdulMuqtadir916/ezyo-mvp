@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import type { ShopCategory } from "@/lib/admin/categories";
 import {
   checkShop,
+  isNamedOwner,
   saveShop,
   toCode,
   toShopForm,
@@ -157,7 +158,7 @@ export function ShopForm({
                   : "The owner logs in with it, and then sees the shop."}
               </p>
             </div>
-            {shop?.owner.name ? null : (
+            {isNamedOwner(shop, form.ownerPhone) ? null : (
               <Input
                 label="Name of the owner (optional)"
                 name="owner-name"

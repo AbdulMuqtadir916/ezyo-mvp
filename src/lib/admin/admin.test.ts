@@ -2,7 +2,14 @@ import { expect, test } from "vitest";
 import { categoryNameProblem } from "./categories";
 import { retell } from "./retell";
 import { settingProblem } from "./settings";
-import { checkShop, toCode, toShopForm, type ShopForm } from "./shops";
+import {
+  checkShop,
+  isNamedOwner,
+  toCode,
+  toShopForm,
+  type AdminShop,
+  type ShopForm,
+} from "./shops";
 
 const form: ShopForm = {
   name: " Fresh Basket ",
@@ -44,6 +51,31 @@ test("an empty form says what is missing", () => {
     "ownerPhone",
     "pin",
   ]);
+});
+
+test("a new owner does not get the name of the one before", () => {
+  const shop: AdminShop = {
+    id: "shop",
+    code: "fresh-basket",
+    name: "Fresh Basket",
+    address: "Test street 1",
+    lat: 17.4,
+    lng: 78.4,
+    shop_category_id: "groceries",
+    category: { name: "Grocery" },
+    owner: { name: "First owner", phone: "+919876543210" },
+    subscription: null,
+  };
+  const changed = {
+    ...toShopForm(shop),
+    ownerPhone: "98765 43211",
+    amount: "499",
+  };
+  expect(checkShop(changed).shop?.owner_name).toBeNull();
+  // The form asks for a name as soon as it is another number.
+  expect(isNamedOwner(shop, "98765 43210")).toBe(true);
+  expect(isNamedOwner(shop, changed.ownerPhone)).toBe(false);
+  expect(isNamedOwner(undefined, "")).toBe(false);
 });
 
 test("the code follows the rule of the database", () => {

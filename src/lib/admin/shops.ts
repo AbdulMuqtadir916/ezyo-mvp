@@ -47,11 +47,18 @@ export function toShopForm(shop?: AdminShop): ShopForm {
     code: shop?.code ?? "",
     categoryId: shop?.shop_category_id ?? "",
     ownerPhone: shop?.owner.phone ?? "",
-    ownerName: shop?.owner.name ?? "",
+    ownerName: "",
     address: shop?.address ?? "",
     amount: toPriceText(shop?.subscription?.monthly_amount ?? null),
     pin: shop ? { lat: shop.lat, lng: shop.lng, zoom: 17 } : null,
   };
+}
+
+/** Is the number in the form still the one of an owner whose name we know? */
+export function isNamedOwner(shop: AdminShop | undefined, phone: string) {
+  return Boolean(
+    shop?.owner.name && toInternationalPhone(phone) === shop.owner.phone,
+  );
 }
 
 /** "Fresh Basket & Co." becomes "fresh-basket-co", for the link of the shop. */
