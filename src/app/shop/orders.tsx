@@ -3,7 +3,7 @@
 import { ChevronRight, ClipboardList, Timer } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { ShoppingSwitch } from "@/components/shopping-switch";
 import { TopBar } from "@/components/top-bar";
@@ -16,6 +16,7 @@ import {
   formatDay,
   loadOrders,
   orderNumber,
+  PAYMENT_TEXT,
   STATUS_TEXT,
   timeLeft,
   whyEnded,
@@ -31,13 +32,30 @@ import { ShopNav } from "./shop-nav";
 /** The orders of the shop, kept up to date. ?order=<id> opens one of them. */
 export function Orders({ shop }: { shop: MyShop }) {
   const openedId = useSearchParams().get("order");
-  const orders = useLoad(shop.id, () => loadOrders(shop.id));
+  const orders = useLoad(shop.id, () => loadOrders(shop.id, openedId));
   useOrderChanges(shop.id, orders.reload);
   const hasSound = useOrderSound(orders.data?.open, shop.hasAlerts);
 
   // Loading again can fail, for example without internet. Then keep the last list.
   const [latest, setLatest] = useState(orders.data);
   if (orders.data && orders.data !== latest) setLatest(orders.data);
+
+  const opened =
+    latest &&
+    [...latest.open, ...latest.finished, ...latest.opened].find(
+      ({ id }) => id === openedId,
+    );
+  // An older order is only there when these were loaded for it. The back and forward buttons
+  // can lead to one while the list is on screen.
+  const isMissing =
+    latest !== undefined &&
+    openedId !== null &&
+    !opened &&
+    latest.openedId !== openedId;
+  const { reload } = orders;
+  useEffect(() => {
+    if (isMissing) reload();
+  }, [isMissing, openedId, reload]);
 
   const warning =
     orders.status !== "ready" ? (
@@ -52,7 +70,7 @@ export function Orders({ shop }: { shop: MyShop }) {
     ) : null;
 
   let content: ReactNode;
-  if (!latest) {
+  if (!latest || isMissing) {
     content =
       orders.status === "error" ? (
         <LoadFailed
@@ -63,9 +81,6 @@ export function Orders({ shop }: { shop: MyShop }) {
         <LoadingRows />
       );
   } else if (openedId) {
-    const opened = [...latest.open, ...latest.finished].find(
-      ({ id }) => id === openedId,
-    );
     if (opened) {
       return (
         <OrderDetails
@@ -81,7 +96,7 @@ export function Orders({ shop }: { shop: MyShop }) {
       <EmptyState
         icon={ClipboardList}
         title="This order is not here"
-        subtitle="It may be an old one. The list has every open order and the latest finished ones."
+        subtitle="The link may be wrong, or the order is from another shop."
         action={
           <Button asChild>
             <Link href="/shop">All orders</Link>
@@ -91,7 +106,7 @@ export function Orders({ shop }: { shop: MyShop }) {
     );
   } else {
     content = (
-      <List {...latest}>
+      <List open={latest.open} finished={latest.finished}>
         {warning}
         {shop.hasAlerts && !hasSound ? (
           <p className="text-body-sm text-fg-secondary">
@@ -184,7 +199,7 @@ function Row({ order, now }: { order: Order; now: number }) {
         <span className="text-body-md">
           {count} {count === 1 ? "item" : "items"} ·{" "}
           {formatPaise(order.grand_total)} ·{" "}
-          {order.payment_method === "upi" ? "UPI" : "Cash"}
+          {PAYMENT_TEXT[order.payment_method_recorded ?? order.payment_method]}
         </span>
         <span
           className={cn(
