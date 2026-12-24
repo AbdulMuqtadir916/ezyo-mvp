@@ -252,17 +252,21 @@ function oncePerRow(changes: Change[]): Change[] {
     const row = `${change.entity} ${change.id ?? rowOf(change).key}`;
     rows.set(row, [...(rows.get(row) ?? []), change]);
   }
-  return [...rows.values()].map((all) => {
-    const follows = (one: Change, other: Change) =>
-      one !== other && isSame(one.before, other.after);
-    const first = all.find((one) => !all.some((other) => follows(one, other)));
-    const last = all.find((one) => !all.some((other) => follows(other, one)));
-    const { action, before } = first ?? all[0];
-    return {
-      ...(last ?? all[0]),
-      before,
-      ...(action === "insert" ? { action } : null),
-    };
+  return [...rows.values()].flatMap((all) => {
+    const times = (side: "before" | "after", row: Row | null) =>
+      all.filter((one) => isSame(one[side], row)).length;
+    // The same values can come back on the way, such as a total. So it is not enough that
+    // nothing led to the first ones: they were left more often than they were reached.
+    const first = all.find(
+      ({ before }) => times("before", before) > times("after", before),
+    );
+    const last = all.find(
+      ({ after }) => times("after", after) > times("before", after),
+    );
+    // The row is as it was, and there is no telling where it began.
+    if (!first || !last) return all;
+    const { action, before } = first;
+    return { ...last, before, ...(action === "insert" ? { action } : null) };
   });
 }
 

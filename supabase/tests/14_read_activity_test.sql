@@ -1,7 +1,7 @@
 -- Issue #27: who reads the activity log, and what an entry says.
 begin;
 \ir fixtures.psql
-select plan(30);
+select plan(32);
 
 -- A test is one transaction, so everything has the same time. This makes what happened since
 -- the last call one save, a number of minutes ago.
@@ -105,6 +105,20 @@ select tests.login('owner_a');
 select is(tests.lines(tests.log(type => 'products')), '{Someone products 4,+12025550105 products 5,+12025550105 products 50}',
   'without a name it is the phone number, but not of someone who left');
 select is(tests.log(type => 'products') #>> array['names', tests.id('plums')::text], 'Plums', 'a deleted product has its last name');
+
+-- The app chooses the id of a new product. It can be the id of a person, or of something that
+-- another shop has deleted.
+select tests.login('owner_b');
+select public.delete_node(tests.id('cake'));
+select tests.login('owner_a');
+select public.delete_node((public.add_product(shop_id => tests.id('shop_a'), parent_id => null,
+  name => 'Mine ' || other, unit => 'piece', selling_price => 100, new_id => tests.id(other))).id)
+from unnest('{owner_b,cake}'::text[]) other;
+select tests.was_saved(3);
+select is(tests.log(type => 'products') #>> array['names', tests.id('owner_b')::text], 'Mine owner_b',
+  'a product with the id of a person does not tell who that is');
+select is(tests.log(type => 'products') #>> array['names', tests.id('cake')::text], 'Mine cake',
+  'nor what another shop has deleted');
 
 -- The job that cancels late orders ----------------------------------------------------------
 
