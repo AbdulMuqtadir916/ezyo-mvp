@@ -2,7 +2,7 @@
 -- cancels it.
 begin;
 \ir fixtures.psql
-select plan(66);
+select plan(71);
 
 create function tests.remove(name text, items text[], also_out_of_stock boolean default false,
   weights text default '{}') returns text language sql as $$
@@ -142,11 +142,19 @@ select is(
      and before ->> 'status' = 'new' and after ->> 'status' = 'awaiting_customer'), 1::bigint, 'and the order');
 
 select tests.login('manager_a');
-select is(tests.remove('big', '{gone_line,eggs_line,shirt_line}'), 'done', 'the same items again is fine');
-select is(tests.remove('big', '{eggs_line}'), '422 status This order is waiting for the customer.',
-  'other items are not');
-select is(tests.remove('big', '{gone_line,eggs_line,shirt_line,item_2}'), '404 This item is no longer in the order.',
-  'nor is a line of another order on top');
+select is(
+  tests.remove('big', '{gone_line,eggs_line,shirt_line}', true, jsonb_build_object(tests.id('apples_line'), 0.8)::text),
+  'done', 'the same answer again is fine');
+select is(
+  tests.remove('big', '{gone_line,eggs_line,shirt_line}', true, jsonb_build_object(tests.id('apples_line'), 0.7)::text),
+  '422 status This order is waiting for the customer.', 'with another weight it is not');
+select is(tests.remove('big', '{gone_line,eggs_line,shirt_line}', false),
+  '422 status This order is waiting for the customer.', 'nor when the stock should have stayed as it was');
+select is(tests.remove('big', '{eggs_line}', true), '422 status This order is waiting for the customer.',
+  'nor with other items');
+select is(tests.remove('big', '{gone_line,eggs_line,shirt_line,item_2}', true),
+  '404 This item is no longer in the order.', 'nor with a line of another order on top');
+select is(tests.order_now('big'), 'awaiting_customer 9600 + 2000 = 11600', 'none of it changes the order');
 select tests.logout();
 select is((select count(*) from public.order_event where order_id = tests.id('big')), 2::bigint,
   'the history has it once');
@@ -164,6 +172,9 @@ insert into public.order_item (id, order_id, node_id, name_snapshot, ordered_wei
   (tests.id('plums_line'), tests.id('order_1'), tests.id('plums'), 'Plums', 1, 20000, 20000);
 select tests.login('manager_a');
 select is(tests.remove('order_1', '{plums_line}'), 'done', 'without marking it');
+select is(tests.remove('order_1', '{plums_line}'), 'done', 'twice is fine');
+select is(tests.remove('order_1', '{plums_line}', true), '422 status This order is waiting for the customer.',
+  'marking it the second time is another answer');
 select is(tests.out_of_stock(), 'Eggs, Shirt Small', 'the stock stays as it was');
 select tests.logout();
 delete from public.activity_log;
