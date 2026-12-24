@@ -4,6 +4,7 @@ import { Banknote, CircleCheck, Smartphone } from "lucide-react";
 import { useRef, useState } from "react";
 import { useAuth } from "@/components/auth-provider";
 import { BAR_BUTTON, BarText } from "@/components/bottom-bar";
+import { CARD } from "@/components/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { UpiDetails } from "@/components/upi-details";
@@ -20,7 +21,6 @@ import { formatPaise } from "@/lib/money";
 import { useChange } from "@/lib/use-change";
 import {
   Blocked,
-  CARD,
   CartColumns,
   CartScreen,
   DeliverTo,

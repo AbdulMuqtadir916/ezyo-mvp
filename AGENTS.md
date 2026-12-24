@@ -59,6 +59,7 @@ The app runs without any environment variables; Sentry and PostHog then stay off
 **Screens**
 - Design for a 390px wide phone first. Use the design tokens, never raw colour values.
 - Screens marked "Build from components" have no mock-up: build them from the components listed in `docs/09-design-system.md`. Do not invent new colours, fonts or component styles.
+- Customer screens follow "Light customer theme" in `docs/09-design-system.md`, also at tablet and computer width.
 - Every screen has loading, empty and error states.
 
 ## Never do, and ask first

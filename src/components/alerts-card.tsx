@@ -31,7 +31,7 @@ export function AlertsCard({ why, children }: AlertsCardProps) {
 
   const Icon = alerts === "ask" ? Bell : BellOff;
   return (
-    <section className="flex flex-col gap-4 rounded-lg border border-line bg-surface-1 p-4">
+    <section className="flex flex-col gap-4 rounded-lg border border-line bg-surface-1 p-4 light:rounded-xl light:bg-app">
       <div className="flex gap-3">
         <Icon aria-hidden className="size-6 shrink-0 text-fg-brand" />
         <div className="flex flex-col gap-1">

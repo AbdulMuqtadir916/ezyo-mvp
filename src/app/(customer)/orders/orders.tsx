@@ -1,7 +1,8 @@
 "use client";
 
-import { ChevronRight, ReceiptText } from "lucide-react";
+import { ChevronRight, ReceiptText, Store } from "lucide-react";
 import Link from "next/link";
+import { CARD, CARD_LINK, IconCircle } from "@/components/card";
 import { EmptyState } from "@/components/empty-state";
 import { NotUpToDate } from "@/components/not-up-to-date";
 import { LoadFailed, LoadingCards, SignedIn } from "@/components/signed-in";
@@ -11,6 +12,7 @@ import {
   type OrderSummary,
 } from "@/lib/customer/orders";
 import { useLiveOrders } from "@/lib/customer/use-live-orders";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatPaise } from "@/lib/money";
 import { formatDay, timeLeft } from "@/lib/shop/orders";
@@ -67,24 +69,34 @@ function List({ customerId }: { customerId: string }) {
 }
 
 function Row({ order, now }: { order: OrderSummary; now: number }) {
-  const needsAnswer = order.status === "awaiting_customer";
+  const { status } = order;
+  const needsAnswer = status === "awaiting_customer";
   return (
     <Link
       href={`/orders/${order.id}`}
-      className="flex items-center gap-3 rounded-lg border border-line bg-surface-1 p-4 outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
+      className={cn(CARD, CARD_LINK, "flex items-center gap-3")}
     >
-      <span className="flex min-w-0 flex-1 flex-col gap-1">
+      <IconCircle icon={Store} />
+      <span className="flex min-w-0 flex-1 flex-col items-start gap-1">
         <span className="line-clamp-2 text-heading-sm">{order.shop.name}</span>
         <span className="text-body-sm text-fg-secondary">
-          {formatDay(order.created_at)} · {formatPaise(order.grand_total)}
+          {formatDay(order.created_at)}
         </span>
-        <span className={cn("text-label-md", needsAnswer && "text-warning")}>
-          {[STATUS_TEXT[order.status], needsAnswer && timeLeft(order, now)]
-            .filter(Boolean)
-            .join(" · ")}
-        </span>
+        <Badge variant={badgeOf(status)}>{STATUS_TEXT[status]}</Badge>
+        {needsAnswer ? (
+          <span className="text-label-md text-warning">
+            {timeLeft(order, now)}
+          </span>
+        ) : null}
       </span>
-      <ChevronRight aria-hidden className="size-6 shrink-0" />
+      <span className="text-heading-sm">{formatPaise(order.grand_total)}</span>
+      <ChevronRight aria-hidden className="size-5 shrink-0" />
     </Link>
   );
+}
+
+function badgeOf(status: OrderSummary["status"]) {
+  if (status === "new" || status === "awaiting_customer") return "waiting";
+  if (status === "rejected" || status === "cancelled") return "ended";
+  return "going";
 }
