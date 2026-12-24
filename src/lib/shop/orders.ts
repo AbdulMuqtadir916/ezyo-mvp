@@ -68,44 +68,42 @@ const IN_THE_SHOP: OrderStatus[] = [
   "preparing",
 ];
 
+const COLUMNS = `id, status, items_total, delivery_fee, grand_total, payment_method,
+  payment_method_recorded, reject_reason, cancel_reason, cancelled_by, created_at,
+  accept_deadline, confirm_deadline, delivery_address_snapshot,
+  customer:profiles!customer_id(name, phone),
+  order_item(id, name_snapshot, quantity, ordered_weight, actual_weight, unit_price,
+    line_total, removed_by_seller, catalog_node(product_details(unit)))`;
+
 /**
  * Open orders with the oldest first, and the latest finished ones. The one that is opened
  * comes on its own, because an order that took long is not among the latest any more.
  */
 export async function loadOrders(shopId: string, openedId: string | null) {
-  const orders = () =>
-    getSupabase()
-      .from("order")
-      .select(
-        `id, status, items_total, delivery_fee, grand_total, payment_method,
-        payment_method_recorded, reject_reason, cancel_reason, cancelled_by, created_at,
-        accept_deadline, confirm_deadline, delivery_address_snapshot,
-        customer:profiles!customer_id(name, phone),
-        order_item(id, name_snapshot, quantity, ordered_weight, actual_weight, unit_price,
-          line_total, removed_by_seller, catalog_node(product_details(unit)))`,
-      )
-      .eq("shop_id", shopId)
-      .order("name_snapshot", { referencedTable: "order_item" });
-  const [open, finished, opened] = await Promise.all([
-    orders()
-      .not("status", "in", `(${FINISHED.join()})`)
-      .order("created_at")
-      .throwOnError(),
-    orders()
-      .in("status", FINISHED)
-      .order("created_at", { ascending: false })
-      .limit(MOST_FINISHED)
-      .throwOnError(),
-    openedId && isId(openedId)
-      ? orders().eq("id", openedId).throwOnError()
-      : null,
-  ]);
-  return {
-    open: open.data as unknown as Order[],
-    finished: finished.data as unknown as Order[],
-    opened: (opened?.data ?? []) as unknown as Order[],
-    openedId,
-  };
+  // In one request. With one for each list, an order that ends between them could be in both
+  // lists or in none.
+  const { data } = await getSupabase()
+    .from("shop")
+    .select(
+      `open:order(${COLUMNS}), finished:order(${COLUMNS}), opened:order(${COLUMNS})`,
+    )
+    .eq("id", shopId)
+    .not("open.status", "in", `(${FINISHED.join()})`)
+    .order("created_at", { referencedTable: "open" })
+    .order("name_snapshot", { referencedTable: "open.order_item" })
+    .in("finished.status", FINISHED)
+    .order("created_at", { referencedTable: "finished", ascending: false })
+    .order("name_snapshot", { referencedTable: "finished.order_item" })
+    .limit(MOST_FINISHED, { referencedTable: "finished" })
+    .in("opened.id", openedId && isId(openedId) ? [openedId] : [])
+    .order("name_snapshot", { referencedTable: "opened.order_item" })
+    .single()
+    .throwOnError();
+  const lists = data as unknown as Record<
+    "open" | "finished" | "opened",
+    Order[]
+  >;
+  return { ...lists, openedId };
 }
 
 /** One database function call. It throws what the seller should read. */
