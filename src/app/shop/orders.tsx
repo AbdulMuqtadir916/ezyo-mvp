@@ -48,7 +48,7 @@ export function Orders({ shop }: { shop: MyShop }) {
   const subscription = useLoad(shop.isOwner ? shop.id : null, () =>
     loadSubscription(shop.id),
   );
-  useOrderChanges(shop.id, () => {
+  useOrderChanges(`orders:${shop.id}`, () => {
     orders.reload();
     subscription.reload();
   });

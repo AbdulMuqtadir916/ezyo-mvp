@@ -127,6 +127,8 @@ These rows are database functions as well. Each one holds the order, checks the 
 | POST `orders/:id/remove-items` | `remove_items(order_id, item_ids, also_out_of_stock?, weights?)` |
 | POST `orders/:id/status` | `set_order_status(order_id, status, payment_method?)` |
 | POST `orders/:id/cancel`, for staff | `cancel_order(order_id, reason)` |
+| POST `orders/:id/confirm` | `confirm_order(order_id)` |
+| POST `orders/:id/decline`, and `cancel` for the customer | `cancel_my_order(order_id)`, while the order is New or Awaiting customer |
 
 - `weights` is what the scale said, by the id of the line: `{"<order_item id>": 1.05}`. Only lines sold by weight can have one. It is kept in whole grams or millilitres, and gives the line its new price.
 - **The delivery fee stays as it was at checkout** when an order changes, also when the total passes `free_delivery_above`. A changed order may be below the minimum order value.
@@ -136,7 +138,7 @@ These rows are database functions as well. Each one holds the order, checks the 
 - A 422 has `status`, `weight`, `reason`, `items` or `payment` in `details`.
 - `accept_deadline` and `confirm_deadline` are worked out from `app_setting` when their time starts, so a changed setting does not move a time that is already running. An order past its deadline is cancelled within a minute, with `cancelled_by` set to `system`. Until then the shop can still answer a new one.
 
-**Live updates.** Every new or changed order sends the event `changed` to the private channel `orders:<shop_id>`. It has no details: the screen loads the orders again, so the access rules apply. The live connection can be down without telling, so the screen also looks every minute, and when the phone wakes up.
+**Live updates.** Every new or changed order sends the event `changed` to the private channels `orders:<shop_id>`, for the shop, and `customer:<profile_id>`, for the customer. It has no details: the screen loads the orders again, so the access rules apply. The live connection can be down without telling, so the screen also looks every minute, and when the phone wakes up.
 
 ### Activity log and dashboard
 

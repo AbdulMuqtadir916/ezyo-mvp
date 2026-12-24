@@ -1,24 +1,37 @@
 "use client";
 
-import { CircleCheck, ReceiptText } from "lucide-react";
+import { CircleCheck, CircleX, ReceiptText, Timer } from "lucide-react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { EmptyState } from "@/components/empty-state";
+import { NotUpToDate } from "@/components/not-up-to-date";
 import { PriceSummary } from "@/components/price-summary";
 import { LoadFailed, LoadingCards, SignedIn } from "@/components/signed-in";
 import { Button } from "@/components/ui/button";
 import { UpiDetails } from "@/components/upi-details";
 import { isId } from "@/lib/customer/browse";
 import {
-  formatDay,
   formatTime,
   loadOrder,
-  orderNumber,
+  paymentText,
   STATUS_TEXT,
+  whyEnded,
   type Order,
 } from "@/lib/customer/orders";
+import { useLiveOrders } from "@/lib/customer/use-live-orders";
 import { formatPaise } from "@/lib/money";
-import { useLoad } from "@/lib/use-load";
+import {
+  amountOf,
+  FINISHED,
+  formatDay,
+  isEstimate,
+  orderNumber,
+  timeLeft,
+  type OrderLine,
+} from "@/lib/shop/orders";
+import { useNow } from "@/lib/use-now";
+import { OrderActions } from "./order-actions";
+import { OrderSteps } from "./order-steps";
 
 export function OrderPage() {
   const { id } = useParams<{ id: string }>();
@@ -30,17 +43,20 @@ export function OrderPage() {
 }
 
 function Loader({ customerId, id }: { customerId: string; id: string }) {
-  const order = useLoad(`${customerId} ${id}`, async () =>
-    isId(id) ? loadOrder(customerId, id) : null,
+  const { latest, isStale, status, reload } = useLiveOrders(
+    customerId,
+    `${customerId} ${id}`,
+    async () => (isId(id) ? loadOrder(customerId, id) : null),
   );
 
-  if (order.status === "loading") return <LoadingCards />;
-  if (order.status === "error") {
-    return (
-      <LoadFailed title="We could not load this order" retry={order.reload} />
+  if (!latest) {
+    return status === "error" ? (
+      <LoadFailed title="We could not load this order" retry={reload} />
+    ) : (
+      <LoadingCards />
     );
   }
-  if (!order.data) {
+  if (!latest.data) {
     return (
       <EmptyState
         icon={ReceiptText}
@@ -54,96 +70,168 @@ function Loader({ customerId, id }: { customerId: string; id: string }) {
       />
     );
   }
-  return <Details order={order.data} />;
-}
-
-function Details({ order }: { order: Order }) {
-  const { shop, delivery_address_snapshot: address } = order;
-  // Set by the cart, when an earlier try turned out to have arrived.
-  const areChangesLost = useSearchParams().get("changes") === "lost";
-  const isNew = order.status === "new";
-  const isDelivered = order.status === "delivered";
-  const isToBePaid =
-    !isDelivered && order.status !== "rejected" && order.status !== "cancelled";
-  const method = order.payment_method === "upi" ? "UPI" : "cash";
-  const Icon = isNew ? CircleCheck : ReceiptText;
-
   return (
     <div className="flex flex-col gap-6 p-4">
-      <div className="flex flex-col items-center gap-2 py-4 text-center">
-        <Icon
-          aria-hidden
-          strokeWidth={1.25}
-          className="mb-2 size-20 text-primary-500"
-        />
-        <h2 className="text-heading-xl">
-          {isNew ? "Order placed" : STATUS_TEXT[order.status]}
-        </h2>
-        {isNew ? (
-          <p className="text-body-md">
-            {shop.name} has until {formatTime(order.accept_deadline)} to accept
-            it.
-          </p>
-        ) : null}
-        {isNew && areChangesLost ? (
-          <p className="rounded-md border border-line bg-surface-1 p-3 text-body-md">
-            Your first try did arrive. Changes you made after it are not in this
-            order.
-          </p>
-        ) : null}
-        <p className="text-body-sm text-fg-secondary">
-          Order {orderNumber(order.id)} · {formatDay(order.created_at)}
-        </p>
+      {isStale ? <NotUpToDate retry={reload} /> : null}
+      <Details order={latest.data} onChanged={reload} />
+    </div>
+  );
+}
+
+type DetailsProps = { order: Order; onChanged: () => void };
+
+function Details({ order, onChanged }: DetailsProps) {
+  const { shop, status, delivery_address_snapshot: address } = order;
+  const isChanged = status === "awaiting_customer";
+  const removed = order.order_item.filter((line) => line.removed_by_seller);
+  const kept = order.order_item.filter((line) => !line.removed_by_seller);
+  const payment = paymentText(order);
+
+  return (
+    <>
+      {/* It changes by itself while the customer watches. */}
+      <div role="status">
+        {isChanged ? <Changed order={order} /> : <Headline order={order} />}
       </div>
-      <section aria-label={`Items from ${shop.name}`}>
-        <h3 className="text-heading-sm">{shop.name}</h3>
-        <ul className="flex flex-col">
-          {order.order_item.map((item) => (
-            <li
-              key={item.id}
-              className="flex min-h-11 items-center gap-3 border-b border-line py-2 last:border-0"
-            >
-              <span className="min-w-0 flex-1 text-body-md">
-                {item.name_snapshot}
-              </span>
-              <span className="text-label-md text-fg-secondary">
-                {item.quantity
-                  ? `× ${item.quantity}`
-                  : `${item.ordered_weight} ${item.catalog_node?.product_details?.unit ?? ""}`}
-              </span>
-              <span className="min-w-16 text-right text-heading-sm">
-                {formatPaise(item.line_total)}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
+      {isChanged || whyEnded(order) ? null : <OrderSteps status={status} />}
+      {removed.length > 0 ? (
+        <Lines title="Not available" lines={removed} isRemoved />
+      ) : null}
+      <Lines
+        title={removed.length > 0 ? "What is left" : shop.name}
+        lines={kept}
+      />
       <PriceSummary
         items={order.items_total}
         delivery={order.delivery_fee}
         total={order.grand_total}
-        isEstimate={
-          isNew && order.order_item.some((item) => item.ordered_weight !== null)
-        }
+        isEstimate={isEstimate(order)}
       />
-      <section aria-label="Delivery and payment" className="text-body-md">
-        <p className="text-heading-sm">{address.label}</p>
-        <p className="text-fg-secondary">{address.address}</p>
-        {isToBePaid || isDelivered ? (
-          <p className="mt-4 text-heading-sm">
-            {isDelivered
-              ? `Paid with ${method}`
-              : `Pay with ${method} when it arrives`}
-          </p>
-        ) : null}
+      <OrderActions order={order} onChanged={onChanged} />
+      <section
+        aria-label="Shop, delivery and payment"
+        className="flex flex-col gap-4 text-body-md"
+      >
+        <Place name={shop.name} address={shop.address} />
+        <Place
+          name={`Delivery to ${address.label}`}
+          address={address.address}
+        />
+        {payment ? <p className="text-heading-sm">{payment}</p> : null}
       </section>
-      {isToBePaid && order.payment_method === "upi" ? (
+      {order.payment_method === "upi" && !FINISHED.includes(status) ? (
         <UpiDetails
           shopName={shop.name}
           upiId={shop.upi_id}
           qrPath={shop.upi_qr_url}
         />
       ) : null}
+    </>
+  );
+}
+
+function Headline({ order }: { order: Order }) {
+  // Set by the cart, when an earlier try turned out to have arrived.
+  const areChangesLost = useSearchParams().get("changes") === "lost";
+  const isNew = order.status === "new";
+  const why = whyEnded(order);
+  const Icon = why ? CircleX : CircleCheck;
+
+  return (
+    <div className="flex flex-col items-center gap-2 pt-4 text-center">
+      <Icon
+        aria-hidden
+        strokeWidth={1.25}
+        className={`mb-2 size-20 ${why ? "text-fg-secondary" : "text-primary-500"}`}
+      />
+      <h2 className="text-heading-xl">
+        {isNew ? "Order placed" : STATUS_TEXT[order.status]}
+      </h2>
+      {why ? <p className="text-body-md">{why}</p> : null}
+      {isNew ? (
+        <p className="text-body-md">
+          {order.shop.name} has until {formatTime(order.accept_deadline)} to
+          accept it.
+        </p>
+      ) : null}
+      {isNew && areChangesLost ? (
+        <p className="rounded-md border border-line bg-surface-1 p-3 text-body-md">
+          Your first try did arrive. Changes you made after it are not in this
+          order.
+        </p>
+      ) : null}
+      <Ordered order={order} />
+    </div>
+  );
+}
+
+function Changed({ order }: { order: Order }) {
+  const left = timeLeft(order, useNow());
+  return (
+    <div className="flex flex-col gap-2">
+      <h2 className="text-heading-xl">{STATUS_TEXT[order.status]}</h2>
+      <p className="text-body-md">
+        Some items are not available. Do you want the rest for{" "}
+        {formatPaise(order.grand_total)}?
+      </p>
+      {/* Not read out again every minute. */}
+      <p
+        aria-live="off"
+        className="flex items-center gap-1 text-heading-sm text-warning"
+      >
+        <Timer aria-hidden className="size-5" />
+        {left}
+      </p>
+      <Ordered order={order} />
+    </div>
+  );
+}
+
+function Ordered({ order }: { order: Order }) {
+  return (
+    <p className="text-body-sm text-fg-secondary">
+      Order {orderNumber(order.id)} · {formatDay(order.created_at)}
+    </p>
+  );
+}
+
+type LinesProps = {
+  title: string;
+  lines: OrderLine[];
+  isRemoved?: boolean;
+};
+
+function Lines({ title, lines, isRemoved = false }: LinesProps) {
+  return (
+    <section aria-label={title}>
+      <h3 className="text-heading-sm">{title}</h3>
+      <ul className="flex flex-col">
+        {lines.map((line) => (
+          <li
+            key={line.id}
+            className={`flex min-h-11 items-center gap-3 border-b border-line py-2 last:border-0 ${isRemoved ? "text-fg-secondary line-through" : ""}`}
+          >
+            <span className="min-w-0 flex-1 text-body-md">
+              {line.name_snapshot}
+            </span>
+            <span className="text-label-md text-fg-secondary">
+              {amountOf(line)}
+            </span>
+            <span className="min-w-16 text-right text-heading-sm">
+              {formatPaise(line.line_total)}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function Place({ name, address }: { name: string; address: string }) {
+  return (
+    <div>
+      <p className="text-heading-sm">{name}</p>
+      <p className="text-fg-secondary">{address}</p>
     </div>
   );
 }

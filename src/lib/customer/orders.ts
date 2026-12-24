@@ -1,44 +1,35 @@
+import {
+  PAYMENT_TEXT,
+  type Order as ShopOrder,
+  type OrderStatus,
+} from "@/lib/shop/orders";
 import { getSupabase } from "@/lib/supabase/client";
-import type { PaymentMethod } from "./quote";
 
-export type OrderStatus =
-  | "new"
-  | "awaiting_customer"
-  | "accepted"
-  | "preparing"
-  | "out_for_delivery"
-  | "delivered"
-  | "rejected"
-  | "cancelled";
+export type OrderSummary = Pick<
+  ShopOrder,
+  | "id"
+  | "status"
+  | "grand_total"
+  | "created_at"
+  | "accept_deadline"
+  | "confirm_deadline"
+> & { shop: { name: string } };
 
-export type OrderSummary = {
-  id: string;
-  status: OrderStatus;
-  /** Money is in paise. */
-  grand_total: number;
-  created_at: string;
-  shop: { name: string };
-};
-
-export type Order = OrderSummary & {
-  items_total: number;
-  delivery_fee: number;
-  payment_method: PaymentMethod;
-  accept_deadline: string;
+export type Order = Omit<
+  ShopOrder,
+  "customer" | "delivery_address_snapshot"
+> & {
   delivery_address_snapshot: { label: string; address: string };
-  shop: { name: string; upi_id: string | null; upi_qr_url: string | null };
-  order_item: {
-    id: string;
-    name_snapshot: string;
-    quantity: number | null;
-    ordered_weight: number | null;
-    line_total: number;
-    /** Only for the unit. Null when the product is gone or hidden by now. */
-    catalog_node: { product_details: { unit: string } | null } | null;
-  }[];
+  shop: {
+    name: string;
+    address: string;
+    upi_id: string | null;
+    upi_qr_url: string | null;
+  };
 };
 
-const SUMMARY = "id, status, grand_total, created_at";
+const SUMMARY =
+  "id, status, grand_total, created_at, accept_deadline, confirm_deadline";
 const MOST_ORDERS = 50;
 
 /** Shop staff may read the orders of their shop too, so ask for the person's own. */
@@ -58,10 +49,11 @@ export async function loadOrders(customerId: string) {
 export async function loadOrder(customerId: string, id: string) {
   const { data } = await ordersOf(
     customerId,
-    `${SUMMARY}, items_total, delivery_fee, payment_method, accept_deadline,
-    delivery_address_snapshot, shop(name, upi_id, upi_qr_url),
-    order_item(id, name_snapshot, quantity, ordered_weight, line_total,
-      catalog_node(product_details(unit)))`,
+    `${SUMMARY}, items_total, delivery_fee, payment_method, payment_method_recorded,
+    reject_reason, cancel_reason, cancelled_by, delivery_address_snapshot,
+    shop(name, address, upi_id, upi_qr_url),
+    order_item(id, name_snapshot, quantity, ordered_weight, actual_weight, unit_price,
+      line_total, removed_by_seller, catalog_node(product_details(unit)))`,
   )
     .eq("id", id)
     .order("name_snapshot", { referencedTable: "order_item" })
@@ -70,9 +62,21 @@ export async function loadOrder(customerId: string, id: string) {
   return data as unknown as Order | null;
 }
 
+/** For an order that the shop changed. */
+export async function confirmOrder(id: string) {
+  await getSupabase().rpc("confirm_order", { order_id: id }).throwOnError();
+}
+
+/** Until the shop accepts. Declines an order that the shop changed. */
+export async function cancelOrder(id: string) {
+  await getSupabase().rpc("cancel_my_order", { order_id: id }).throwOnError();
+}
+
+// In words -------------------------------------------------------------------
+
 export const STATUS_TEXT: Record<OrderStatus, string> = {
   new: "Waiting for the shop",
-  awaiting_customer: "Changed by the shop",
+  awaiting_customer: "The shop changed your order",
   accepted: "Accepted",
   preparing: "Being prepared",
   out_for_delivery: "On its way",
@@ -81,9 +85,36 @@ export const STATUS_TEXT: Record<OrderStatus, string> = {
   cancelled: "Cancelled",
 };
 
-/** Short enough to read out on the phone. */
-export function orderNumber(id: string): string {
-  return `#${id.slice(0, 6).toUpperCase()}`;
+/** Why there will be no delivery. Null for an order that did not end that way. */
+export function whyEnded(
+  order: Pick<
+    Order,
+    "status" | "reject_reason" | "cancel_reason" | "cancelled_by"
+  > & { confirm_deadline: string | null; shop: { name: string } },
+): string | null {
+  const { status, shop } = order;
+  if (status === "rejected") {
+    return `${shop.name} could not take it: ${order.reject_reason}`;
+  }
+  if (status !== "cancelled") return null;
+  switch (order.cancelled_by) {
+    case "customer":
+      return "You cancelled this order.";
+    case "staff":
+      return `${shop.name} cancelled it: ${order.cancel_reason}`;
+    default:
+      return order.confirm_deadline
+        ? "You did not confirm the changes in time."
+        : `${shop.name} did not answer in time.`;
+  }
+}
+
+/** Null when there is nothing to pay. */
+export function paymentText(order: Order): string | null {
+  if (order.status === "rejected" || order.status === "cancelled") return null;
+  return order.status === "delivered"
+    ? `Paid with ${PAYMENT_TEXT[order.payment_method_recorded ?? order.payment_method]}`
+    : `Pay with ${PAYMENT_TEXT[order.payment_method]} when it arrives`;
 }
 
 const time = new Intl.DateTimeFormat("en-IN", {
@@ -91,13 +122,5 @@ const time = new Intl.DateTimeFormat("en-IN", {
   minute: "2-digit",
   timeZone: "Asia/Kolkata",
 });
-const dayAndTime = new Intl.DateTimeFormat("en-IN", {
-  day: "numeric",
-  month: "short",
-  hour: "numeric",
-  minute: "2-digit",
-  timeZone: "Asia/Kolkata",
-});
 
 export const formatTime = (at: string) => time.format(new Date(at));
-export const formatDay = (at: string) => dayAndTime.format(new Date(at));
