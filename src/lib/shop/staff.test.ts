@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { BOXES, ROLES, tick, type Box } from "./staff";
+import { BOXES, describeJob, ROLES, tick, type Box } from "./staff";
 
 const all = BOXES.map(({ box }) => box);
 const boxesOf = (label: string) =>
@@ -41,4 +41,13 @@ it("changes only the one box otherwise", () => {
     all.filter((box) => box !== "alerts"),
   );
   expect(tick([], "stock.edit", false)).toEqual([]);
+});
+
+it.each([
+  [null, "Owner of Fresh Basket"],
+  ["order_handler", "Order handler at Fresh Basket"],
+  ["catalogue_manager", "Catalogue manager at Fresh Basket"],
+  ["manager", "Manager at Fresh Basket"],
+] as const)("says what someone is in their shop: %s", (role, text) => {
+  expect(describeJob({ name: "Fresh Basket", role })).toBe(text);
 });

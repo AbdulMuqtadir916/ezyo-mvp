@@ -3,7 +3,6 @@
 import {
   ChevronRight,
   CircleAlert,
-  LogOut,
   MapPin,
   ReceiptText,
   ShieldCheck,
@@ -16,13 +15,14 @@ import { useAuth } from "@/components/auth-provider";
 import { CARD, CARD_LINK, IconCircle } from "@/components/card";
 import { EmptyState } from "@/components/empty-state";
 import { InstallCard } from "@/components/install-card";
+import { LogOutButton, Person } from "@/components/person";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Profile } from "@/lib/auth/complete-login";
 import { cn } from "@/lib/utils";
 
 export function Account() {
-  const { status, profile, retry, logOut } = useAuth();
+  const { status, profile, retry } = useAuth();
 
   switch (status) {
     case "loading":
@@ -31,7 +31,7 @@ export function Account() {
           <p role="status" className="sr-only">
             Loading
           </p>
-          <Skeleton className="h-20" />
+          <Skeleton className="h-26" />
           <Skeleton className="h-13" />
         </div>
       );
@@ -60,7 +60,7 @@ export function Account() {
     case "signed-in":
       return (
         <div className="flex flex-col gap-4 p-4">
-          <Person profile={profile} />
+          <Person />
           <Links profile={profile} />
           <AlertsCard why="We tell you when something happens with your orders." />
           <InstallCard
@@ -68,39 +68,10 @@ export function Account() {
             hasAlertsCard
             why="Open Ezyo with one tap."
           />
-          <Button
-            variant="secondary"
-            className="bg-app"
-            onClick={() => void logOut()}
-          >
-            <LogOut aria-hidden />
-            Log out
-          </Button>
+          <LogOutButton />
         </div>
       );
   }
-}
-
-function Person({ profile }: { profile: Profile }) {
-  const { name, phone } = profile;
-  return (
-    <div className="theme-navy flex items-center gap-4 rounded-xl bg-app p-5">
-      <span
-        aria-hidden
-        className="flex size-14 shrink-0 items-center justify-center rounded-full bg-primary-500 text-heading-xl text-on-primary"
-      >
-        {name ? (
-          [...name.trim()][0]?.toUpperCase()
-        ) : (
-          <User className="size-6" />
-        )}
-      </span>
-      <div className="min-w-0">
-        {name ? <p className="text-heading-lg wrap-anywhere">{name}</p> : null}
-        <p className="text-body-md text-fg-secondary">{phone}</p>
-      </div>
-    </div>
-  );
 }
 
 function Links({ profile }: { profile: Profile }) {
