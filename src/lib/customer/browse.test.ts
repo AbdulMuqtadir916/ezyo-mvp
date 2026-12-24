@@ -2,7 +2,8 @@ import { expect, it, vi } from "vitest";
 
 vi.mock("@/lib/supabase/client", () => ({ getSupabase: vi.fn() }));
 
-import { isId, toPatterns } from "./browse";
+import type { ProductDetails } from "@/lib/shop/catalogue";
+import { isId, pickRecent, toPatterns, type ShopItem } from "./browse";
 
 it("looks for every word on its own", () => {
   expect(toPatterns("  basmati  rice ")).toEqual(["%basmati%", "%rice%"]);
@@ -21,4 +22,55 @@ it("takes special characters as typed", () => {
 it("knows an id from other text", () => {
   expect(isId("3f0c1a52-7b1e-4c1e-9d59-0a1b2c3d4e5f")).toBe(true);
   expect(isId("fresh-basket")).toBe(false);
+});
+
+const product = (id: string, changes: Partial<ProductDetails> = {}) =>
+  ({
+    id,
+    product_details: {
+      variant_mode: "none",
+      in_stock: true,
+      size_variant: [],
+      ...changes,
+    },
+  }) as unknown as ShopItem;
+const sizes = (...inStock: boolean[]) =>
+  ({
+    variant_mode: "size",
+    size_variant: inStock.map((in_stock) => ({ in_stock })),
+  }) as Partial<ProductDetails>;
+const order = (...items: (ShopItem | null)[]) => ({
+  order_item: items.map((catalog_node) => ({ catalog_node })),
+});
+const idsOf = (items: ShopItem[]) => items.map((item) => item.id);
+
+it("lists a product once, where its latest order puts it", () => {
+  const recent = pickRecent([
+    order(product("milk"), product("eggs")),
+    order(product("rice"), product("milk")),
+  ]);
+  expect(idsOf(recent)).toEqual(["milk", "eggs", "rice"]);
+});
+
+it("leaves out what cannot be ordered now", () => {
+  const deletedOrHidden = null;
+  const nowACategory = { id: "dairy", product_details: null } as ShopItem;
+  const recent = pickRecent([
+    order(
+      deletedOrHidden,
+      nowACategory,
+      product("out of stock", { in_stock: false }),
+      product("no size left", sizes(false, false)),
+      product("one size left", sizes(false, true)),
+    ),
+  ]);
+  expect(idsOf(recent)).toEqual(["one size left"]);
+});
+
+it("stops after ten products, and counts only those it shows", () => {
+  const many = Array.from({ length: 12 }, (_, index) => product(`p${index}`));
+  const recent = pickRecent([
+    order(product("out of stock", { in_stock: false }), ...many),
+  ]);
+  expect(idsOf(recent)).toEqual(idsOf(many.slice(0, 10)));
 });

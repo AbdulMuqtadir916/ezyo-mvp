@@ -11,13 +11,16 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useAuth } from "@/components/auth-provider";
 import { EmptyState } from "@/components/empty-state";
 import { LoadFailed, LoadingCards } from "@/components/signed-in";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { SearchBar } from "@/components/ui/search-bar";
 import { RoundButton, Stepper } from "@/components/ui/stepper";
 import {
   loadLevel,
+  loadRecentlyOrdered,
   searchProducts,
   type ShopItem,
 } from "@/lib/customer/browse";
@@ -33,6 +36,9 @@ import { photoUrl } from "@/lib/shop/photos";
 import { useLoad, type Loaded } from "@/lib/use-load";
 import { cn } from "@/lib/utils";
 import { PickSheet } from "./pick-sheet";
+
+/** The rest is one tap away, so the shop's own items stay in reach. */
+const FIRST_RECENT = 3;
 
 type CatalogueProps = {
   shopId: string;
@@ -106,6 +112,15 @@ function Level({ shopId, isOpen, inside, categories }: LevelProps) {
   const items = useLoad(path && `${shopId} ${inside}`, () =>
     loadLevel(shopId, inside),
   );
+  const { profile } = useAuth();
+  const isFirstPage = path?.length === 0;
+  const recent = useLoad(
+    isFirstPage ? `${profile?.id} ${shopId}` : null,
+    async () => (profile ? loadRecentlyOrdered(profile.id, shopId) : []),
+  );
+  // Both at once, so nothing moves under a finger. Without the recent ones the shop still opens.
+  const isLoading =
+    items.status === "loading" || (isFirstPage && recent.status === "loading");
 
   if (!path) {
     return (
@@ -120,12 +135,15 @@ function Level({ shopId, isOpen, inside, categories }: LevelProps) {
   return (
     <>
       {path.length > 0 ? <Trail shopId={shopId} path={path} /> : null}
-      {items.status === "loading" ? (
+      {isLoading ? (
         <LoadingCards />
       ) : items.status === "error" ? (
         <LoadFailed
           title="We could not load these items"
-          retry={items.reload}
+          retry={() => {
+            items.reload();
+            recent.reload();
+          }}
         />
       ) : items.data.length === 0 ? (
         <EmptyState
@@ -134,19 +152,66 @@ function Level({ shopId, isOpen, inside, categories }: LevelProps) {
           subtitle="The shop has not added items here."
         />
       ) : (
-        <ul className="flex flex-col p-4">
-          {items.data.map((item) => (
-            <li key={item.id} className="border-b border-line last:border-0">
-              {item.product_details ? (
-                <ProductRow item={item} shopId={shopId} isOpen={isOpen} />
-              ) : (
-                <CategoryRow item={item} shopId={shopId} />
-              )}
-            </li>
-          ))}
-        </ul>
+        <>
+          {recent.data?.length ? (
+            <>
+              <RecentlyOrdered
+                items={recent.data}
+                shopId={shopId}
+                isOpen={isOpen}
+              />
+              <h2 className="px-4 pt-4 pb-1 text-heading-lg">All items</h2>
+            </>
+          ) : null}
+          <ul
+            className={cn("flex flex-col p-4", recent.data?.length && "pt-0")}
+          >
+            {items.data.map((item) => (
+              <li key={item.id} className="border-b border-line last:border-0">
+                {item.product_details ? (
+                  <ProductRow item={item} shopId={shopId} isOpen={isOpen} />
+                ) : (
+                  <CategoryRow item={item} shopId={shopId} />
+                )}
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </>
+  );
+}
+
+type RecentlyOrderedProps = {
+  items: ShopItem[];
+  shopId: string;
+  isOpen: boolean;
+};
+
+function RecentlyOrdered({ items, shopId, isOpen }: RecentlyOrderedProps) {
+  const [showsAll, setShowsAll] = useState(false);
+
+  return (
+    <section aria-label="Recently ordered" className="flex flex-col px-4 pt-4">
+      <h2 className="pb-1 text-heading-lg">Recently ordered</h2>
+      <ul className="flex flex-col">
+        {items.slice(0, showsAll ? undefined : FIRST_RECENT).map((item) => (
+          <li key={item.id} className="border-b border-line last:border-0">
+            <ProductRow item={item} shopId={shopId} isOpen={isOpen} />
+          </li>
+        ))}
+      </ul>
+      {items.length > FIRST_RECENT ? (
+        <Button
+          variant="tertiary"
+          size="md"
+          className="-ml-4 self-start px-4"
+          onClick={() => setShowsAll(!showsAll)}
+        >
+          {showsAll ? "Show less" : `Show all ${items.length}`}
+        </Button>
+      ) : null}
+    </section>
   );
 }
 

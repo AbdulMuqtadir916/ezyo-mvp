@@ -1,4 +1,4 @@
-import type { Category, Item } from "@/lib/shop/catalogue";
+import { isOutOfStock, type Category, type Item } from "@/lib/shop/catalogue";
 import { getSupabase } from "@/lib/supabase/client";
 import type { Address } from "./addresses";
 import type { NearbyShop } from "./nearby-shops";
@@ -9,6 +9,9 @@ const ITEM = `id, parent_id, name, image_urls, is_hidden, product_details(
   weight_config(unit, price_per_unit, min_qty, max_qty, step)
 )`;
 const MOST_RESULTS = 50;
+const MOST_RECENT = 10;
+/** Enough to find those ten, unless someone orders the same few things every time. */
+const ORDERS_TO_LOOK_AT = 20;
 
 export type ShopItem = Item & { parent_id: string | null };
 
@@ -68,6 +71,42 @@ export async function searchProducts(shopId: string, text: string) {
     .limit(MOST_RESULTS)
     .throwOnError();
   return data as unknown as ShopItem[];
+}
+
+type PastOrder = { order_item: { catalog_node: ShopItem | null }[] };
+
+/** What this person ordered from the shop before, as far as they can order it now. */
+export async function loadRecentlyOrdered(customerId: string, shopId: string) {
+  // Staff may read all orders of their shop, so ask for the person's own.
+  const { data } = await getSupabase()
+    .from("order")
+    .select(`order_item(catalog_node(${ITEM}))`)
+    .eq("customer_id", customerId)
+    .eq("shop_id", shopId)
+    // An item that does not match comes back as null, like a deleted one.
+    .eq("order_item.catalog_node.is_visible", true)
+    .order("created_at", { ascending: false })
+    .limit(ORDERS_TO_LOOK_AT)
+    .order("name_snapshot", { referencedTable: "order_item" })
+    .order("sort_order", {
+      referencedTable: `order_item.catalog_node.${SIZES.referencedTable}`,
+    })
+    .throwOnError();
+  return pickRecent(data as unknown as PastOrder[]);
+}
+
+/** Every product once, where its latest order puts it. */
+export function pickRecent(orders: PastOrder[]): ShopItem[] {
+  const products = new Map<string, ShopItem>();
+  for (const { catalog_node: item } of orders.flatMap(
+    (order) => order.order_item,
+  )) {
+    // A category can have been a product when it was ordered.
+    if (item?.product_details && !isOutOfStock(item.product_details)) {
+      products.set(item.id, item);
+    }
+  }
+  return [...products.values()].slice(0, MOST_RECENT);
 }
 
 /** One "contains" pattern per word. %, _ and \ are ordinary characters in a search, and so is

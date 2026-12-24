@@ -11,7 +11,7 @@ Source: studio step 7, the [developer spec](source/developer-spec-catalogue-orde
 | POST | `quote_order(shop_id, address_id, cart)` | What a cart costs, and what blocks it. See [Prices of a cart](#prices-of-a-cart). Database function | Customer | n/a |
 | GET | `catalog_node?parent_id` | Children of a node. Customer pages filter on `is_visible`, see [Reading the tree](#catalogue-functions) | Any | n/a |
 | GET | `catalog_node?name` | Product search: products of the shop with every word in the name, at any depth. Also filtered on `is_visible` | Any | n/a |
-| GET | `shops/:id/recent` | Recently ordered | Customer | n/a |
+| GET | `order?customer_id&shop_id` | Recently ordered: the products of the person's last 20 orders from the shop, each once, latest first, at most 10. Filtered on `is_visible`, and the page leaves out what is out of stock | Customer (own) | n/a |
 | POST | `nodes` | Add category or product (R1 to R4) | catalogue.edit | No (client key) |
 | PATCH | `nodes/:id` | Edit, hide, stock, convert (R5, R6, R8) | catalogue.edit / stock.edit | Yes |
 | POST | `nodes/:id/move` | Move to a valid target (R9) | catalogue.edit | Yes |
