@@ -28,7 +28,7 @@ Source: studio step 7, the [developer spec](source/developer-spec-catalogue-orde
 | POST | `orders/:id/cancel` | Staff after accept (reason) or customer while New | orders.update / customer | Yes |
 | CRUD | `shop/settings`, `shop/staff` | Delivery settings, staff presets and tick boxes. Staff are added with `add_staff`, see [Security](06-security.md#who-can-read-and-change-what). The app reads, changes and removes rows of `staff_member` directly | Owner | Yes |
 | POST | `subscription/mark-paid` · `confirm` | Owner notifies with `mark_subscription_paid`, see [Subscription](#subscription); Super Admin confirms (+1 month) | Owner / Super Admin | Yes |
-| CRUD | `admin/shops`, `admin/shop-categories`, `admin/size-templates`, `admin/settings` | Platform admin | Super Admin | Yes |
+| CRUD | `admin/shops`, `admin/shop-categories`, `admin/size-templates`, `admin/settings` | Platform admin, see [Super Admin](#super-admin) | Super Admin | Yes |
 | GET | `activity-log?shop&actor&type` | View-only log: `read_activity` and `activity_people`, see [Activity log and dashboard](#activity-log-and-dashboard) | Owner (own shop) / Super Admin | n/a |
 | GET | `shop_numbers(shop_id)` | Dashboard of a shop, for today and this week. Database function | Owner (own shop) / Super Admin | n/a |
 | EVENT | push `order.*` | New order, confirmed, declined, auto-cancel, status changes | Firebase | n/a |
@@ -161,6 +161,14 @@ These are database functions too. The owner sends the `shop_id` of their shop. T
   - An order counts for the day it was placed. The day starts at midnight in India, and the week on Monday.
   - The value is what customers paid for delivered orders, with the delivery fee.
   - The time to accept ends when the shop accepts, or removes items and asks the customer. Orders the shop did not accept have none.
+
+### Super Admin
+
+- `save_shop(shop_id, code, name, shop_category_id, address, lat, lng, owner_phone, monthly_amount, owner_name?)` adds a shop with its owner and an unpaid subscription, or changes the one with this id. Make the id when the form opens: a second tap then changes the shop that the first one added. A 422 has `code` or `owner` in `details`.
+- The owner is a phone number. The first login with it finds the profile, and so the shop. A person can own one shop, because the app opens one shop for each person.
+- A new shop has no opening hours, a radius of 0 and no paid subscription, so customers do not see it until the owner has set it up and Ezyo has confirmed a payment.
+- Shop categories, Ezyo's size lists and `app_setting` have no function. The app writes the tables, and the database refuses to delete a category or a list that is still used.
+- The app does not let a size go from a list while products have it, because those products could not be saved any more.
 
 ### Subscription
 
