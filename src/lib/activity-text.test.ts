@@ -471,6 +471,35 @@ describe("the values", () => {
     ]);
   });
 
+  it("also do that when a value comes back on the way", () => {
+    const heavier = { ...order, items_total: 22000 };
+    const weighed = changed("order", order, heavier, "o");
+    const removed = changed("order", heavier, order, "o");
+    const asked = changed("order", order, { status: "awaiting_customer" }, "o");
+    for (const saved of [
+      [weighed, removed, asked],
+      [removed, weighed, asked],
+      [asked, removed, weighed],
+    ]) {
+      expect(blocks("orders", saved)).toEqual([
+        ["Order #A1B2C3", "Status: New → Waiting for the customer"],
+      ]);
+    }
+  });
+
+  it("stay as they are when a row ends as it began", () => {
+    const heavier = { ...order, items_total: 22000 };
+    expect(
+      blocks("orders", [
+        changed("order", order, heavier, "o"),
+        changed("order", heavier, order, "o"),
+      ]),
+    ).toEqual([
+      ["Order #A1B2C3", "Items: ₹210 → ₹220"],
+      ["Order #A1B2C3", "Items: ₹220 → ₹210"],
+    ]);
+  });
+
   it("say it once when two tables have it", () => {
     const weighed = { product_node_id: "eggs", in_stock: true };
     expect(
