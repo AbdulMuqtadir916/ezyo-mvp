@@ -33,7 +33,7 @@ export function AlertsCard({ why, children }: AlertsCardProps) {
   return (
     <section className="flex flex-col gap-4 rounded-lg border border-line bg-surface-1 p-4">
       <div className="flex gap-3">
-        <Icon aria-hidden className="size-6 shrink-0 text-primary-500" />
+        <Icon aria-hidden className="size-6 shrink-0 text-fg-brand" />
         <div className="flex flex-col gap-1">
           <h2 className="text-heading-sm">
             {alerts === "ask" ? "Turn on alerts" : "Alerts are blocked"}

@@ -19,7 +19,7 @@ export function InstallCard({ why, isPermanent = false }: InstallCardProps) {
   return (
     <section className="flex flex-col gap-4 rounded-lg border border-line bg-surface-1 p-4">
       <div className="flex gap-3">
-        <Smartphone aria-hidden className="size-6 shrink-0 text-primary-500" />
+        <Smartphone aria-hidden className="size-6 shrink-0 text-fg-brand" />
         <div className="flex flex-col gap-1">
           <h2 className="text-heading-sm">Add Ezyo to your home screen</h2>
           <p className="text-body-md text-fg-secondary">{why}</p>

@@ -11,7 +11,7 @@ export default function Page() {
     <Suspense
       fallback={
         <>
-          <TopBar title="Your cart" backHref="/" />
+          <TopBar title="Your cart" isCentered backHref="/" />
           <LoadingCards />
         </>
       }

@@ -76,7 +76,7 @@ function List({ profileId }: { profileId: string }) {
                 </span>
               </span>
               {one === chosen ? (
-                <Check aria-hidden className="size-6 text-primary-500" />
+                <Check aria-hidden className="size-6 text-fg-brand" />
               ) : null}
             </button>
           </li>
