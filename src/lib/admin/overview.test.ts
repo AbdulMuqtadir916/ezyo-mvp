@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import {
   hasJobStopped,
   isLate,
@@ -29,9 +29,19 @@ test("an order is late when it waits for more than 5 minutes", () => {
 });
 
 test("notices when late orders are no longer cancelled", () => {
-  expect(hasJobStopped([], after(60))).toBe(false);
-  expect(hasJobStopped([order], after(17))).toBe(false);
-  expect(hasJobStopped([order], after(19))).toBe(true);
+  const stopped = (waiting: WaitingOrder[], minutes: number) =>
+    hasJobStopped({ waiting, loadedAt: after(minutes) });
+  expect(stopped([], 60)).toBe(false);
+  expect(stopped([order], 17)).toBe(false);
+  expect(stopped([order], 19)).toBe(true);
+});
+
+test("a phone without internet does not say that the job has stopped", () => {
+  vi.useFakeTimers({ now: after(1) });
+  const loaded = { waiting: [order], loadedAt: Date.now() };
+  vi.setSystemTime(after(30));
+  expect(hasJobStopped(loaded)).toBe(false);
+  vi.useRealTimers();
 });
 
 const paid = (paid_until: string | null) =>

@@ -16,6 +16,7 @@ export type WaitingOrder = Pick<
 > & { shop_id: string };
 
 type Overview = {
+  loadedAt: number;
   shops: AdminShop[];
   /** Orders that no shop has answered yet, the oldest first. */
   waiting: WaitingOrder[];
@@ -38,6 +39,7 @@ export async function loadOverview(now = Date.now()): Promise<Overview> {
       .throwOnError(),
   ]);
   return {
+    loadedAt: now,
     shops,
     waiting: waiting.data as WaitingOrder[],
     today: today.data as Overview["today"],
@@ -51,11 +53,17 @@ export const minutesWaiting = (order: WaitingOrder, now: number) =>
 export const isLate = (order: WaitingOrder, now: number) =>
   now - Date.parse(order.created_at) > LATE_MINUTES * MINUTE;
 
-/** Late orders should have been cancelled by the database job, and were not. */
-export const hasJobStopped = (waiting: WaitingOrder[], now: number) =>
+/**
+ * Late orders should have been cancelled by the database job, and were not. This is about
+ * the time of loading: without internet, the orders on the screen only look late.
+ */
+export const hasJobStopped = ({
+  waiting,
+  loadedAt,
+}: Pick<Overview, "waiting" | "loadedAt">) =>
   waiting.some(
     ({ accept_deadline }) =>
-      now - Date.parse(accept_deadline) > JOB_STOPPED_MINUTES * MINUTE,
+      loadedAt - Date.parse(accept_deadline) > JOB_STOPPED_MINUTES * MINUTE,
   );
 
 const GRACE_DAYS = 3;

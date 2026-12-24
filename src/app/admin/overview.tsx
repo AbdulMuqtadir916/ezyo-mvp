@@ -34,7 +34,13 @@ export function Overview() {
   const loaded = useLoad("overview", () => loadOverview());
   useRegularly(loaded.reload);
   const now = useNow();
-  const [opened, setOpened] = useState<AdminShop>();
+  const [opened, setOpened] = useState<{
+    shopId: string;
+    /** From when it was opened, so that a colleague's payment is not confirmed again. */
+    paidUntil: string | null;
+  }>();
+  const open = ({ id, subscription }: AdminShop) =>
+    setOpened({ shopId: id, paidUntil: subscription?.paid_until ?? null });
 
   // A moment without internet does not take the numbers away, but says so.
   const [latest, setLatest] = useState(loaded.data);
@@ -54,6 +60,7 @@ export function Overview() {
   const { shops, waiting, today } = latest;
   const late = waiting.filter((order) => isLate(order, now));
   const payments = paymentsToConfirm(shops);
+  const openedShop = shops.find(({ id }) => id === opened?.shopId);
   const delivered = today.filter(({ status }) => status === "delivered").length;
   const ended = today.filter(({ status }) =>
     ["rejected", "cancelled"].includes(status),
@@ -66,7 +73,7 @@ export function Overview() {
           This is not up to date. Check your internet connection.
         </Warning>
       ) : null}
-      {hasJobStopped(waiting, now) ? (
+      {hasJobStopped(latest) ? (
         <Warning>
           Late orders are not cancelled any more. Tell the developers: the job
           in the database has stopped.
@@ -134,7 +141,7 @@ export function Overview() {
                 <Button
                   size="md"
                   aria-label={`Confirm the payment of ${shop.name}`}
-                  onClick={() => setOpened(shop)}
+                  onClick={() => open(shop)}
                 >
                   Confirm
                 </Button>
@@ -178,7 +185,7 @@ export function Overview() {
                     size="md"
                     className="px-0"
                     aria-label={`Add a month for ${shop.name}`}
-                    onClick={() => setOpened(shop)}
+                    onClick={() => open(shop)}
                   >
                     Add a month
                   </Button>
@@ -189,10 +196,11 @@ export function Overview() {
         )}
       </Section>
 
-      {opened ? (
+      {opened && openedShop ? (
         <PaymentSheet
-          key={opened.id}
-          shop={opened}
+          key={opened.shopId}
+          shop={openedShop}
+          seenPaidUntil={opened.paidUntil}
           onSaved={loaded.reload}
           onClose={() => setOpened(undefined)}
         />
@@ -259,11 +267,18 @@ function LateOrder({ order, shop, now }: LateOrderProps) {
 
 type PaymentSheetProps = {
   shop: AdminShop;
+  /** The last paid day when the sheet was opened. */
+  seenPaidUntil: string | null;
   onSaved: () => void;
   onClose: () => void;
 };
 
-function PaymentSheet({ shop, onSaved, onClose }: PaymentSheetProps) {
+function PaymentSheet({
+  shop,
+  seenPaidUntil,
+  onSaved,
+  onClose,
+}: PaymentSheetProps) {
   const showToast = useToast();
   const [note, setNote] = useState("");
   const { subscription } = shop;
@@ -273,11 +288,7 @@ function PaymentSheet({ shop, onSaved, onClose }: PaymentSheetProps) {
       title={`Has ${shop.name} paid?`}
       button="Yes, add a month"
       save={async () => {
-        const until = await confirmPayment(
-          shop.id,
-          subscription?.paid_until ?? null,
-          note,
-        );
+        const until = await confirmPayment(shop.id, seenPaidUntil, note);
         showToast(`Paid until ${formatDate(until)}`);
         onSaved();
       }}
