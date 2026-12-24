@@ -1,6 +1,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
 
 const answer = vi.fn();
+const found = vi.fn();
 const sentKeys: string[] = [];
 vi.mock("@/lib/supabase/client", () => ({
   getSupabase: () => ({
@@ -8,10 +9,25 @@ vi.mock("@/lib/supabase/client", () => ({
       sentKeys.push(input.idempotency_key);
       return { throwOnError: answer };
     },
+    from: () => {
+      const query = {
+        select: () => query,
+        eq: () => query,
+        maybeSingle: () => query,
+        throwOnError: found,
+      };
+      return query;
+    },
   }),
 }));
 
-import { placeOrder } from "./place-order";
+import { readPhone, writePhone } from "@/lib/phone-storage";
+import {
+  findLostOrder,
+  forgetAttempt,
+  isSameCart,
+  placeOrder,
+} from "./place-order";
 
 const eggs = {
   productId: "eggs",
@@ -29,10 +45,8 @@ const order = {
 const lost = Object.assign(new Error("Failed to fetch"), { code: "" });
 const refused = Object.assign(new Error("Closed"), { code: "PT422" });
 
-beforeEach(async () => {
-  // Ends an attempt that an earlier test left open.
-  answer.mockResolvedValueOnce({ data: { id: "x", is_new: true } });
-  await placeOrder(order);
+beforeEach(() => {
+  forgetAttempt("shop");
   sentKeys.length = 0;
 });
 
@@ -60,4 +74,27 @@ it("starts over after an order, and after the shop's rules refused one", async (
   answer.mockResolvedValueOnce({ data: { id: "2", is_new: true } });
   await placeOrder(order);
   expect(new Set(sentKeys).size).toBe(3);
+});
+
+it("finds an order whose answer got lost until the customer has seen it", async () => {
+  answer.mockRejectedValueOnce(lost);
+  await expect(placeOrder(order)).rejects.toThrow();
+  found.mockResolvedValue({ data: { id: "1" } });
+  await findLostOrder("shop");
+  const again = await findLostOrder("shop");
+  expect(again?.id).toBe("1");
+  expect(isSameCart(again!.sent, "home", [eggs])).toBe(true);
+  expect(isSameCart(again!.sent, "work", [eggs])).toBe(false);
+  expect(isSameCart(again!.sent, "home", [])).toBe(false);
+  forgetAttempt("shop");
+  expect(await findLostOrder("shop")).toBeNull();
+});
+
+it("starts over when the saved attempt is damaged", async () => {
+  for (const damaged of ["{", "1", '{"key":"x"}']) {
+    writePhone("ezyo.order-attempt.shop", damaged);
+    answer.mockResolvedValueOnce({ data: { id: "1", is_new: true } });
+    expect(await placeOrder(order)).toEqual({ id: "1", changesLost: false });
+    expect(readPhone("ezyo.order-attempt.shop")).toBeNull();
+  }
 });

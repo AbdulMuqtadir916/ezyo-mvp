@@ -14,7 +14,6 @@ import { useAuth } from "@/components/auth-provider";
 import { EmptyState } from "@/components/empty-state";
 import { PriceSummary } from "@/components/price-summary";
 import { LoadFailed, LoadingCards } from "@/components/signed-in";
-import { useToast } from "@/components/toast";
 import { TopBar } from "@/components/top-bar";
 import { Button } from "@/components/ui/button";
 import { Chip, ChipGroup } from "@/components/ui/chip";
@@ -25,7 +24,12 @@ import { WithAddress } from "@/components/with-address";
 import type { Address } from "@/lib/customer/addresses";
 import { isId } from "@/lib/customer/browse";
 import { MOST_OF_ONE, useCart, type CartLine } from "@/lib/customer/cart";
-import { findLostOrder, placeOrder } from "@/lib/customer/place-order";
+import {
+  findLostOrder,
+  forgetAttempt,
+  isSameCart,
+  placeOrder,
+} from "@/lib/customer/place-order";
 import { saveName } from "@/lib/customer/profile";
 import {
   loadQuote,
@@ -74,7 +78,6 @@ type SetLine = (line: CartLine) => void;
 
 function Cart({ shopId, address }: { shopId: string; address: Address }) {
   const router = useRouter();
-  const toast = useToast();
   const { profile, setName } = useAuth();
   const { lines, setLine, clear } = useCart(shopId);
   const [wanted, setWanted] = useState<PaymentMethod>();
@@ -100,31 +103,32 @@ function Cart({ shopId, address }: { shopId: string; address: Address }) {
     id: string;
     changesLost: boolean;
   }) {
-    startLeaving(() => router.replace(`/orders/${id}`));
+    const note = changesLost ? "?changes=lost" : "";
+    startLeaving(() => router.replace(`/orders/${id}${note}`));
     clear();
-    if (changesLost) {
-      toast(
-        "Your first try did arrive. Changes after it are not in the order.",
-      );
-    }
   }
 
   // The app can be closed before the answer to an order arrives.
-  const lookForLostOrder = useEffectEvent(async (isWanted: () => boolean) => {
-    try {
-      const found = await findLostOrder(shopId, lines);
-      if (found && isWanted()) showOrder(found);
-    } catch {
-      // Ordering again uses the same key, so it finds the order too.
-    }
-  });
+  const showLostOrder = useEffectEvent(
+    ({ id, sent }: NonNullable<Awaited<ReturnType<typeof findLostOrder>>>) => {
+      forgetAttempt(shopId);
+      showOrder({ id, changesLost: !isSameCart(sent, address.id, lines) });
+    },
+  );
   useEffect(() => {
-    let wanted = true;
-    void lookForLostOrder(() => wanted);
+    let isWanted = true;
+    findLostOrder(shopId).then(
+      (found) => {
+        if (found && isWanted) showLostOrder(found);
+      },
+      () => {
+        // Ordering again uses the same key, so it finds the order too.
+      },
+    );
     return () => {
-      wanted = false;
+      isWanted = false;
     };
-  }, []);
+  }, [shopId]);
 
   if (isLeaving) return <LoadingCards />;
   if (isEmpty) {
@@ -183,39 +187,46 @@ function Cart({ shopId, address }: { shopId: string; address: Address }) {
   return (
     <div className="flex flex-col gap-6 p-4">
       <DeliverTo address={address} />
-      <section aria-label={`Items from ${shown.shop_name}`}>
-        <h2 className="text-heading-sm">{shown.shop_name}</h2>
-        <ul className="flex flex-col">
-          {lines.map((line) => (
-            <li
-              key={`${line.productId} ${line.sizeId}`}
-              className="border-b border-line last:border-0"
-            >
-              <Row
-                line={line}
-                quoted={quotedFor(line, shown)}
-                setLine={setLine}
-              />
-            </li>
-          ))}
-        </ul>
-      </section>
-      <Totals quote={shown} isUpdating={isUpdating} />
-      <Payment quote={shown} method={method} onMethod={setWanted} />
-      {profile?.name ? null : (
-        <Input
-          ref={nameField}
-          label="Your name, for the shop"
-          autoComplete="name"
-          maxLength={60}
-          value={name}
-          error={nameError}
-          onChange={(event) => {
-            setNameText(event.target.value);
-            setNameError(undefined);
-          }}
-        />
-      )}
+      {/* What is being ordered must not change on the way. */}
+      <fieldset
+        disabled={running !== undefined}
+        className="flex min-w-0 flex-col gap-6"
+      >
+        <section aria-label={`Items from ${shown.shop_name}`}>
+          <h2 className="text-heading-sm">{shown.shop_name}</h2>
+          <ul className="flex flex-col">
+            {lines.map((line) => (
+              <li
+                key={`${line.productId} ${line.sizeId}`}
+                className="border-b border-line last:border-0"
+              >
+                <Row
+                  line={line}
+                  quoted={quotedFor(line, shown)}
+                  setLine={setLine}
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+        <Totals quote={shown} isUpdating={isUpdating} />
+        <Payment quote={shown} method={method} onMethod={setWanted} />
+        {profile?.name ? null : (
+          <Input
+            ref={nameField}
+            required
+            label="Your name, for the shop"
+            autoComplete="name"
+            maxLength={60}
+            value={name}
+            error={nameError}
+            onChange={(event) => {
+              setNameText(event.target.value);
+              setNameError(undefined);
+            }}
+          />
+        )}
+      </fieldset>
       <div className="flex flex-col gap-3">
         {blocked ? (
           <p
