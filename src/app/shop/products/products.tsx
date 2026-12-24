@@ -33,6 +33,7 @@ import { photoUrl } from "@/lib/shop/photos";
 import { useLoad } from "@/lib/use-load";
 import { cn } from "@/lib/utils";
 import { LoadFailed, LoadingRows, ShopGate } from "../shop-gate";
+import { ShopNav } from "../shop-nav";
 import { ItemSheet } from "./item-sheet";
 import { addItemHref, levelHref } from "./links";
 import { ReorderLevel } from "./reorder-list";
@@ -157,7 +158,7 @@ function Level({ shop, parentId }: { shop: MyShop; parentId: string | null }) {
                 }
               />
             ) : (
-              <ul className="flex flex-col gap-3 p-4 pb-24">
+              <ul className="flex flex-col gap-3 p-4">
                 {level.data.items.map((item) => (
                   <li key={item.id} id={item.id}>
                     <Row
@@ -176,6 +177,7 @@ function Level({ shop, parentId }: { shop: MyShop; parentId: string | null }) {
           </>
         )}
       </main>
+      <ShopNav shop={shop} current="/shop/products" />
       {opened ? (
         <ItemSheet
           shop={shop}

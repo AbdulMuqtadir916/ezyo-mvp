@@ -11,13 +11,16 @@ export type MyShop = {
   id: string;
   name: string;
   shop_category_id: string;
+  /** Whether this person hears about new orders. The owner always does. */
+  hasAlerts: boolean;
   /** For showing the right buttons. The database checks again. */
   can: (permission: ShopPermission) => boolean;
 };
 
-type ShopRow = Omit<MyShop, "can">;
+type ShopRow = Omit<MyShop, "hasAlerts" | "can">;
 type StaffRow = {
   permissions: Partial<Record<ShopPermission, boolean>>;
+  receives_order_alerts: boolean;
   shop: ShopRow;
 };
 
@@ -35,7 +38,7 @@ export async function loadMyShop(profileId: string): Promise<MyShop | null> {
       .throwOnError(),
     supabase
       .from("staff_member")
-      .select(`permissions, shop(${columns})`)
+      .select(`permissions, receives_order_alerts, shop(${columns})`)
       .eq("user_id", profileId)
       .order("id")
       .limit(1)
@@ -43,9 +46,13 @@ export async function loadMyShop(profileId: string): Promise<MyShop | null> {
   ]);
 
   const [mine] = owned.data as ShopRow[];
-  if (mine) return { ...mine, can: () => true };
+  if (mine) return { ...mine, hasAlerts: true, can: () => true };
   const [job] = staff.data as unknown as StaffRow[];
   return job
-    ? { ...job.shop, can: (permission) => job.permissions[permission] === true }
+    ? {
+        ...job.shop,
+        hasAlerts: job.receives_order_alerts,
+        can: (permission) => job.permissions[permission] === true,
+      }
     : null;
 }

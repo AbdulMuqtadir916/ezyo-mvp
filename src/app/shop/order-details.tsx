@@ -1,0 +1,335 @@
+"use client";
+
+import { Navigation, Phone, Timer } from "lucide-react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { PriceSummary } from "@/components/price-summary";
+import { useToast } from "@/components/toast";
+import { TopBar } from "@/components/top-bar";
+import { Button } from "@/components/ui/button";
+import { formatPaise } from "@/lib/money";
+import type { MyShop } from "@/lib/shop/my-shop";
+import {
+  amountOf,
+  cancelOrder,
+  directionsHref,
+  FINISHED,
+  formatDay,
+  isEstimate,
+  markDelivered,
+  orderNumber,
+  rejectOrder,
+  removeItems,
+  saveWeights,
+  STATUS_TEXT,
+  timeLeft,
+  whyEnded,
+  withUnit,
+  withWeights,
+  type Order,
+  type OrderLine,
+  type Weights,
+} from "@/lib/shop/orders";
+import { useNow } from "@/lib/use-now";
+import { cn } from "@/lib/utils";
+import { NextSteps } from "./next-steps";
+import {
+  PaymentSheet,
+  ReasonSheet,
+  RemoveSheet,
+  WeightSheet,
+} from "./order-sheets";
+
+const PAYS = { cash: "in cash", upi: "with UPI" };
+
+type OrderDetailsProps = {
+  shop: MyShop;
+  order: Order;
+  /** Says so when the order may have changed meanwhile. */
+  warning: ReactNode;
+  /** After every try, also one that failed: someone else may have answered the order. */
+  onChanged: () => void;
+};
+
+export function OrderDetails({
+  shop,
+  order: saved,
+  warning,
+  onChanged,
+}: OrderDetailsProps) {
+  const showToast = useToast();
+  const now = useNow();
+  const [question, setQuestion] = useState<
+    "reject" | "remove" | "payment" | "cancel"
+  >();
+  const [weighingId, setWeighingId] = useState<string>();
+  // Of a new order. They are saved when it is accepted.
+  const [weights, setWeights] = useState<Weights>({});
+
+  // It takes the place of the list on the same page. Start at the top, with a screen reader too.
+  const heading = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => {
+    heading.current?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }, []);
+
+  const { status } = saved;
+  // The button that was just used may be gone. A keyboard or a screen reader goes on from here.
+  useEffect(() => {
+    if (document.activeElement === document.body) {
+      heading.current?.focus({ preventScroll: true });
+    }
+  }, [status]);
+
+  const isNew = status === "new";
+  const isPacking = status === "accepted" || status === "preparing";
+  const order = isNew ? withWeights(saved, weights) : saved;
+  const { customer, delivery_address_snapshot: address } = order;
+  const left = timeLeft(order, now);
+  const why = whyEnded(order);
+  const canAccept = shop.can("orders.accept");
+  const canWeigh = canAccept && (isNew || isPacking);
+  const paidWith = order.payment_method_recorded;
+  const weighing = order.order_item.find(({ id }) => id === weighingId);
+
+  async function save(change: () => PromiseLike<unknown>, done: string) {
+    try {
+      await change();
+      showToast(done);
+    } finally {
+      onChanged();
+    }
+  }
+
+  return (
+    <>
+      <TopBar title={`Order ${orderNumber(order.id)}`} backHref="/shop" />
+      <main className="flex flex-1 flex-col gap-6 p-4">
+        {warning}
+        <section aria-label="Status" className="flex flex-col gap-1">
+          <h2
+            ref={heading}
+            tabIndex={-1}
+            className="text-heading-xl outline-none"
+          >
+            {STATUS_TEXT[status]}
+          </h2>
+          {left ? (
+            <p className="flex items-center gap-1 text-heading-sm text-warning">
+              <Timer aria-hidden className="size-5" />
+              {left}
+            </p>
+          ) : null}
+          {why ? <p className="text-body-md">{why}</p> : null}
+          <p className="text-body-sm text-fg-secondary">
+            Ordered {formatDay(order.created_at)}
+          </p>
+        </section>
+
+        <section
+          aria-label="Customer"
+          className="flex flex-col gap-3 rounded-lg border border-line bg-surface-1 p-4"
+        >
+          <div className="wrap-anywhere">
+            <p className="text-heading-sm">{customer.name || customer.phone}</p>
+            {customer.name ? (
+              <p className="text-body-md">{customer.phone}</p>
+            ) : null}
+            <p className="text-body-md text-fg-secondary">
+              {[address.address, address.landmark].filter(Boolean).join(", ")}
+            </p>
+          </div>
+          <div className="flex gap-3">
+            <Button
+              asChild
+              variant="secondary"
+              size="md"
+              className="flex-1 px-3"
+            >
+              <a href={`tel:${customer.phone}`}>
+                <Phone aria-hidden />
+                Call
+              </a>
+            </Button>
+            <Button
+              asChild
+              variant="secondary"
+              size="md"
+              className="flex-1 px-3"
+            >
+              <a
+                href={directionsHref(address)}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <Navigation aria-hidden />
+                Directions <span className="sr-only">(opens in a new tab)</span>
+              </a>
+            </Button>
+          </div>
+        </section>
+
+        <ul aria-label="Items" className="flex flex-col">
+          {order.order_item.map((line) => (
+            <Line
+              key={line.id}
+              line={line}
+              onWeigh={canWeigh ? () => setWeighingId(line.id) : undefined}
+            />
+          ))}
+        </ul>
+        {isNew && canAccept && order.order_item.length > 1 ? (
+          <Button
+            variant="tertiary"
+            size="md"
+            className="-mt-4 -ml-4 self-start px-4"
+            onClick={() => setQuestion("remove")}
+          >
+            Remove items
+          </Button>
+        ) : null}
+        <PriceSummary
+          items={order.items_total}
+          delivery={order.delivery_fee}
+          total={order.grand_total}
+          isEstimate={isEstimate(order)}
+        />
+        {paidWith ? (
+          <p className="text-body-md">Paid {PAYS[paidWith]}.</p>
+        ) : FINISHED.includes(status) ? null : (
+          <p className="text-body-md">
+            The customer pays {PAYS[order.payment_method]} at the door.
+          </p>
+        )}
+        {isPacking && shop.can("orders.update") ? (
+          <Button
+            variant="destructive"
+            size="md"
+            className="self-start"
+            onClick={() => setQuestion("cancel")}
+          >
+            Cancel order
+          </Button>
+        ) : null}
+      </main>
+
+      <NextSteps
+        shop={shop}
+        order={order}
+        weights={weights}
+        onSave={save}
+        onAsk={setQuestion}
+      />
+
+      {question === "reject" ? (
+        <ReasonSheet
+          title={`Reject order ${orderNumber(order.id)}?`}
+          button="Reject order"
+          onSave={(reason) =>
+            save(() => rejectOrder(order.id, reason), "Order rejected")
+          }
+          onClose={() => setQuestion(undefined)}
+        />
+      ) : null}
+      {question === "remove" ? (
+        <RemoveSheet
+          order={order}
+          canEditStock={shop.can("stock.edit")}
+          onSave={(ids, alsoOutOfStock) =>
+            save(
+              () => removeItems(order.id, ids, alsoOutOfStock, weights),
+              "Items removed",
+            )
+          }
+          onClose={() => setQuestion(undefined)}
+        />
+      ) : null}
+      {question === "payment" ? (
+        <PaymentSheet
+          chosen={order.payment_method}
+          onSave={(method) =>
+            save(() => markDelivered(order.id, method), "Marked as delivered")
+          }
+          onClose={() => setQuestion(undefined)}
+        />
+      ) : null}
+      {question === "cancel" ? (
+        <ReasonSheet
+          title={`Cancel order ${orderNumber(order.id)}?`}
+          button="Cancel order"
+          onSave={(reason) =>
+            save(() => cancelOrder(order.id, reason), "Order cancelled")
+          }
+          onClose={() => setQuestion(undefined)}
+        />
+      ) : null}
+      {weighing ? (
+        <WeightSheet
+          line={weighing}
+          onSave={async (weight) => {
+            const weighed = { [weighing.id]: weight };
+            if (isNew) setWeights({ ...weights, ...weighed });
+            else {
+              await save(() => saveWeights(order.id, weighed), "Weight saved");
+            }
+          }}
+          onClose={() => setWeighingId(undefined)}
+        />
+      ) : null}
+    </>
+  );
+}
+
+function Line({ line, onWeigh }: { line: OrderLine; onWeigh?: () => void }) {
+  const { ordered_weight: ordered, actual_weight: actual } = line;
+  const isGone = line.removed_by_seller;
+  const unit = line.catalog_node?.product_details?.unit;
+
+  return (
+    <li className="flex flex-col border-b border-line py-2 last:border-0">
+      <div className="flex min-h-11 items-center gap-3">
+        <span
+          className={cn(
+            "min-w-0 flex-1 text-body-md",
+            isGone && "text-fg-secondary line-through",
+          )}
+        >
+          {line.name_snapshot}
+          {ordered === null && unit ? (
+            <span className="block text-body-sm text-fg-secondary">{unit}</span>
+          ) : null}
+        </span>
+        <span className="text-label-md text-fg-secondary">
+          {amountOf(line)}
+        </span>
+        <span className="min-w-16 text-right text-heading-sm">
+          {isGone ? "Removed" : formatPaise(line.line_total)}
+        </span>
+      </div>
+      {ordered !== null && !isGone && (onWeigh || actual !== null) ? (
+        <div className="flex items-center gap-3">
+          {actual !== null ? (
+            <span className="flex-1 text-body-sm text-fg-secondary">
+              Ordered {withUnit(line, ordered)}
+            </span>
+          ) : null}
+          {onWeigh ? (
+            <Button
+              variant="tertiary"
+              size="md"
+              className={cn("px-4", actual === null ? "-ml-4" : "-mr-4")}
+              onClick={onWeigh}
+            >
+              {actual === null ? "Enter weight" : "Change weight"}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+    </li>
+  );
+}
