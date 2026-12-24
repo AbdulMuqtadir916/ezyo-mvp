@@ -1,13 +1,20 @@
 "use client";
 
-import { ChevronRight, ClipboardList, Timer } from "lucide-react";
+import {
+  BadgeIndianRupee,
+  ChevronRight,
+  ClipboardList,
+  Timer,
+} from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { EmptyState } from "@/components/empty-state";
+import { LinkCard } from "@/components/link-list";
 import { ShoppingSwitch } from "@/components/shopping-switch";
 import { TopBar } from "@/components/top-bar";
 import { Button } from "@/components/ui/button";
+import { dayInIndia } from "@/lib/dates";
 import { formatPaise } from "@/lib/money";
 import type { MyShop } from "@/lib/shop/my-shop";
 import { useOrderChanges } from "@/lib/shop/order-changes";
@@ -22,6 +29,11 @@ import {
   whyEnded,
   type Order,
 } from "@/lib/shop/orders";
+import {
+  loadSubscription,
+  standingOf,
+  type Subscription,
+} from "@/lib/shop/subscription";
 import { useLoad } from "@/lib/use-load";
 import { useNow } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
@@ -33,7 +45,13 @@ import { ShopNav } from "./shop-nav";
 export function Orders({ shop }: { shop: MyShop }) {
   const openedId = useSearchParams().get("order");
   const orders = useLoad(shop.id, () => loadOrders(shop.id, openedId));
-  useOrderChanges(shop.id, orders.reload);
+  const subscription = useLoad(shop.isOwner ? shop.id : null, () =>
+    loadSubscription(shop.id),
+  );
+  useOrderChanges(shop.id, () => {
+    orders.reload();
+    subscription.reload();
+  });
   const hasSound = useOrderSound(orders.data?.open, shop.hasAlerts);
 
   // Loading again can fail, for example without internet. Then keep the last list.
@@ -108,6 +126,9 @@ export function Orders({ shop }: { shop: MyShop }) {
     content = (
       <List open={latest.open} finished={latest.finished}>
         {warning}
+        {subscription.data === undefined ? null : (
+          <SubscriptionNotice subscription={subscription.data} />
+        )}
         {shop.hasAlerts && !hasSound ? (
           <p className="text-body-sm text-fg-secondary">
             Tap the screen once to hear a sound when an order comes in.
@@ -128,6 +149,24 @@ export function Orders({ shop }: { shop: MyShop }) {
       <ShopNav shop={shop} current="/shop" />
     </>
   );
+}
+
+type SubscriptionNoticeProps = { subscription: Subscription | null };
+
+/** From a few days before the subscription ends, until it is paid. */
+function SubscriptionNotice({ subscription }: SubscriptionNoticeProps) {
+  const { title, text, isDue, isHidden } = standingOf(
+    subscription,
+    dayInIndia(useNow()),
+  );
+  return isDue || isHidden ? (
+    <LinkCard
+      href="/shop/subscription"
+      title={title}
+      subtitle={text}
+      icon={BadgeIndianRupee}
+    />
+  ) : null;
 }
 
 type ListProps = {
