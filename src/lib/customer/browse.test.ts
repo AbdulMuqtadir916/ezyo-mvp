@@ -1,8 +1,20 @@
-import { expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/supabase/client", () => ({ getSupabase: vi.fn() }));
 
-import { inTreeOrder, isId, toPatterns } from "./browse";
+import type { ProductDetails } from "@/lib/shop/catalogue";
+import {
+  inTreeOrder,
+  isId,
+  pickRecent,
+  toPatterns,
+  withRecent,
+  type ShopItem,
+} from "./browse";
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 it("looks for every word on its own", () => {
   expect(toPatterns("  basmati  rice ")).toEqual(["%basmati%", "%rice%"]);
@@ -21,6 +33,93 @@ it("takes special characters as typed", () => {
 it("knows an id from other text", () => {
   expect(isId("3f0c1a52-7b1e-4c1e-9d59-0a1b2c3d4e5f")).toBe(true);
   expect(isId("fresh-basket")).toBe(false);
+});
+
+const product = (id: string, changes: Partial<ProductDetails> = {}) =>
+  ({
+    id,
+    product_details: {
+      variant_mode: "none",
+      in_stock: true,
+      size_variant: [],
+      ...changes,
+    },
+  }) as unknown as ShopItem;
+const sizes = (...inStock: boolean[]) =>
+  ({
+    variant_mode: "size",
+    size_variant: inStock.map((in_stock) => ({ in_stock })),
+  }) as Partial<ProductDetails>;
+const order = (...items: (ShopItem | null)[]) => ({
+  order_item: items.map((catalog_node) => ({ catalog_node })),
+});
+const idsOf = (items: ShopItem[]) => items.map((item) => item.id);
+
+it("lists a product once, where its latest order puts it", () => {
+  const recent = pickRecent([
+    order(product("milk"), product("eggs")),
+    order(product("rice"), product("milk")),
+  ]);
+  expect(idsOf(recent)).toEqual(["milk", "eggs", "rice"]);
+});
+
+it("leaves out what cannot be ordered now", () => {
+  const deletedOrHidden = null;
+  const nowACategory = { id: "dairy", product_details: null } as ShopItem;
+  const recent = pickRecent([
+    order(
+      deletedOrHidden,
+      nowACategory,
+      product("out of stock", { in_stock: false }),
+      product("no size left", sizes(false, false)),
+      product("one size left", sizes(false, true)),
+    ),
+  ]);
+  expect(idsOf(recent)).toEqual(["one size left"]);
+});
+
+it("stops after ten products, and counts only those it shows", () => {
+  const many = Array.from({ length: 12 }, (_, index) => product(`p${index}`));
+  const recent = pickRecent([
+    order(product("out of stock", { in_stock: false }), ...many),
+  ]);
+  expect(idsOf(recent)).toEqual(idsOf(many.slice(0, 10)));
+});
+
+const after = <T>(ms: number, value: T) =>
+  new Promise<T>((resolve) => setTimeout(resolve, ms, value));
+const never = new Promise<never>(() => {});
+const items = [product("milk")];
+const recent = [product("eggs")];
+
+it("waits a second longer than the items for what was ordered before", async () => {
+  vi.useFakeTimers();
+  const inTime = withRecent(after(3000, items), after(3999, recent));
+  const tooLate = withRecent(after(3000, items), after(4001, recent));
+  await vi.runAllTimersAsync();
+  expect(await inTime).toEqual({ items, recent });
+  expect(await tooLate).toEqual({ items, recent: [] });
+});
+
+it("opens without what was ordered before when that hangs or fails", async () => {
+  vi.useFakeTimers();
+  const opened = vi.fn();
+  void withRecent(Promise.resolve(items), never).then(opened);
+  await vi.advanceTimersByTimeAsync(999);
+  expect(opened).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(1);
+  expect(opened).toHaveBeenCalledWith({ items, recent: [] });
+
+  const noConnection = Promise.reject(new TypeError("Failed to fetch"));
+  expect(await withRecent(Promise.resolve(items), noConnection)).toEqual({
+    items,
+    recent: [],
+  });
+});
+
+it("says at once that the items failed, also while the rest hangs", async () => {
+  const failed = Promise.reject(new Error("no items"));
+  await expect(withRecent(failed, never)).rejects.toThrow("no items");
 });
 
 it("goes through the catalogue category by category", () => {

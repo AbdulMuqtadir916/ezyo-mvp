@@ -11,14 +11,18 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
+import { useAuth } from "@/components/auth-provider";
 import { EmptyState } from "@/components/empty-state";
 import { LoadFailed, LoadingCards } from "@/components/signed-in";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { RoundButton, Stepper } from "@/components/ui/stepper";
 import {
   loadAllProducts,
   loadLevel,
+  loadRecentlyOrdered,
   searchProducts,
+  withRecent,
   type ShopItem,
 } from "@/lib/customer/browse";
 import { MOST_OF_ONE, useCart, type CartLine } from "@/lib/customer/cart";
@@ -35,6 +39,9 @@ import { useLoad, type Loaded } from "@/lib/use-load";
 import { useSettled } from "@/lib/use-settled";
 import { cn } from "@/lib/utils";
 import { PickSheet } from "./pick-sheet";
+
+/** The rest is one tap away, so the shop's own items stay in reach. */
+const FIRST_RECENT = 4;
 
 type CatalogueProps = {
   shopId: string;
@@ -86,15 +93,23 @@ export function Catalogue({
   );
 }
 
-function Grid({ count, children }: { count: number; children: ReactNode }) {
+function Grid({ children }: { children: ReactNode }) {
+  return (
+    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-4 lg:grid-cols-4">
+      {children}
+    </ul>
+  );
+}
+
+type CountedGridProps = { count: number; children: ReactNode };
+
+function CountedGrid({ count, children }: CountedGridProps) {
   return (
     <div className="flex flex-col gap-3 p-4">
       <p role="status" className="text-body-md text-fg-secondary">
         {count} {count === 1 ? "item" : "items"}
       </p>
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-4 lg:grid-cols-4">
-        {children}
-      </ul>
+      <Grid>{children}</Grid>
     </div>
   );
 }
@@ -108,8 +123,15 @@ type LevelProps = {
 
 function Level({ shopId, isOpen, inside, categories }: LevelProps) {
   const path = pathTo(categories, inside);
-  const items = useLoad(path && `${shopId} ${inside}`, () =>
-    inside ? loadLevel(shopId, inside) : loadAllProducts(shopId, categories),
+  const { profile } = useAuth();
+  // Both at once, so nothing moves under a finger.
+  const level = useLoad(path && `${profile?.id} ${shopId} ${inside}`, () =>
+    withRecent(
+      inside ? loadLevel(shopId, inside) : loadAllProducts(shopId, categories),
+      profile && !inside
+        ? loadRecentlyOrdered(profile.id, shopId)
+        : Promise.resolve([]),
+    ),
   );
 
   if (!path) {
@@ -125,33 +147,81 @@ function Level({ shopId, isOpen, inside, categories }: LevelProps) {
   return (
     <>
       {path.length > 1 ? <Trail shopId={shopId} path={path} /> : null}
-      {items.status === "loading" ? (
+      {level.status === "loading" ? (
         <LoadingCards />
-      ) : items.status === "error" ? (
+      ) : level.status === "error" ? (
         <LoadFailed
           title="We could not load these items"
-          retry={items.reload}
+          retry={level.reload}
         />
-      ) : items.data.length === 0 ? (
+      ) : level.data.items.length === 0 ? (
         <EmptyState
           icon={Package}
           title="Nothing here yet"
           subtitle="The shop has not added items here."
         />
       ) : (
-        <Grid count={items.data.length}>
-          {items.data.map((item) => (
-            <li key={item.id}>
-              {item.product_details ? (
-                <ProductCard item={item} shopId={shopId} isOpen={isOpen} />
-              ) : (
-                <CategoryCard item={item} shopId={shopId} />
-              )}
-            </li>
-          ))}
-        </Grid>
+        <>
+          {level.data.recent.length > 0 ? (
+            <>
+              <RecentlyOrdered
+                items={level.data.recent}
+                shopId={shopId}
+                isOpen={isOpen}
+              />
+              <h2 className="-mb-3 px-4 pt-4 text-heading-lg">All items</h2>
+            </>
+          ) : null}
+          <CountedGrid count={level.data.items.length}>
+            {level.data.items.map((item) => (
+              <li key={item.id}>
+                {item.product_details ? (
+                  <ProductCard item={item} shopId={shopId} isOpen={isOpen} />
+                ) : (
+                  <CategoryCard item={item} shopId={shopId} />
+                )}
+              </li>
+            ))}
+          </CountedGrid>
+        </>
       )}
     </>
+  );
+}
+
+type RecentlyOrderedProps = {
+  items: ShopItem[];
+  shopId: string;
+  isOpen: boolean;
+};
+
+function RecentlyOrdered({ items, shopId, isOpen }: RecentlyOrderedProps) {
+  const [showsAll, setShowsAll] = useState(false);
+
+  return (
+    <section
+      aria-label="Recently ordered"
+      className="flex flex-col gap-3 px-4 pt-4"
+    >
+      <h2 className="text-heading-lg">Recently ordered</h2>
+      <Grid>
+        {items.slice(0, showsAll ? undefined : FIRST_RECENT).map((item) => (
+          <li key={item.id}>
+            <ProductCard item={item} shopId={shopId} isOpen={isOpen} />
+          </li>
+        ))}
+      </Grid>
+      {items.length > FIRST_RECENT ? (
+        <Button
+          variant="tertiary"
+          size="md"
+          className="-ml-4 self-start px-4"
+          onClick={() => setShowsAll(!showsAll)}
+        >
+          {showsAll ? "Show less" : `Show all ${items.length}`}
+        </Button>
+      ) : null}
+    </section>
   );
 }
 
@@ -219,7 +289,7 @@ function Results({ shopId, isOpen, text, categories }: ResultsProps) {
   }
 
   return (
-    <Grid count={found.data.length}>
+    <CountedGrid count={found.data.length}>
       {found.data.map((item) => (
         <li key={item.id}>
           <ProductCard
@@ -232,7 +302,7 @@ function Results({ shopId, isOpen, text, categories }: ResultsProps) {
           />
         </li>
       ))}
-    </Grid>
+    </CountedGrid>
   );
 }
 

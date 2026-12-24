@@ -48,7 +48,7 @@ Icons: 16, 20, 24 (navigation), 32px.
 
 ## Light customer theme
 
-From the customer mock-ups of 24 Dec 2026 (Home, Shop, Cart, Checkout). **Waiting for abdul's approval**, because it replaces the navy pages of the customer screens. The seller and admin screens and the login stay navy.
+From the customer mock-ups of 24 Dec 2026 (Home, Shop, Cart, Checkout). Approved by abdul on 24 Dec 2026. It replaces the navy pages of the customer screens. The seller and admin screens and the login stay navy.
 
 - Pages are white, or `bg.app.alt` grey behind white cards. The Home header, the tabs and the bottom bar with the next step stay navy.
 - The values are in `src/app/customer-theme.css`: `.theme-light` changes the tokens above for everything inside it, and `.theme-navy` changes them back for a navy part. A test checks that all text can be read (4.5:1). The greys are the navy-tinted ones of ezyo-variables.json.

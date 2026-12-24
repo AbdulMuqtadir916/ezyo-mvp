@@ -1,5 +1,7 @@
-import type { Category, Item } from "@/lib/shop/catalogue";
+import * as Sentry from "@sentry/nextjs";
+import { isOutOfStock, type Category, type Item } from "@/lib/shop/catalogue";
 import { getSupabase } from "@/lib/supabase/client";
+import { describeError } from "@/lib/supabase/describe-error";
 import type { Address } from "./addresses";
 import type { NearbyShop } from "./nearby-shops";
 
@@ -9,6 +11,10 @@ const ITEM = `id, parent_id, name, image_urls, is_hidden, product_details(
   weight_config(unit, price_per_unit, min_qty, max_qty, step)
 )`;
 const MOST_RESULTS = 50;
+const MOST_RECENT = 10;
+/** Enough to find those ten, unless someone orders the same few things every time. */
+const ORDERS_TO_LOOK_AT = 20;
+const LONGEST_WAIT_MS = 1000;
 
 export type ShopItem = Item & { parent_id: string | null };
 
@@ -129,6 +135,62 @@ export async function findShopsSelling(shopIds: string[], text: string) {
     if (!found.has(shop_id)) found.set(shop_id, name);
   }
   return found;
+}
+
+type PastOrder = { order_item: { catalog_node: ShopItem | null }[] };
+
+/** What this person ordered from the shop before, as far as they can order it now. */
+export async function loadRecentlyOrdered(customerId: string, shopId: string) {
+  // Staff may read all orders of their shop, so ask for the person's own.
+  const { data } = await getSupabase()
+    .from("order")
+    .select(`order_item(catalog_node(${ITEM}))`)
+    .eq("customer_id", customerId)
+    .eq("shop_id", shopId)
+    // An item that does not match comes back as null, like a deleted one.
+    .eq("order_item.catalog_node.is_visible", true)
+    .order("created_at", { ascending: false })
+    .limit(ORDERS_TO_LOOK_AT)
+    .order("name_snapshot", { referencedTable: "order_item" })
+    .order("sort_order", {
+      referencedTable: `order_item.catalog_node.${SIZES.referencedTable}`,
+    })
+    .throwOnError();
+  return pickRecent(data as unknown as PastOrder[]);
+}
+
+/** Every product once, where its latest order puts it. */
+export function pickRecent(orders: PastOrder[]): ShopItem[] {
+  const products = new Map<string, ShopItem>();
+  for (const { catalog_node: item } of orders.flatMap(
+    (order) => order.order_item,
+  )) {
+    // A category can have been a product when it was ordered.
+    if (item?.product_details && !isOutOfStock(item.product_details)) {
+      products.set(item.id, item);
+    }
+  }
+  return [...products.values()].slice(0, MOST_RECENT);
+}
+
+/** Items with what the person ordered before. That is an extra: the page opens without it
+ * when it fails, or takes a second longer than the items. */
+export async function withRecent(
+  items: Promise<ShopItem[]>,
+  recent: Promise<ShopItem[]>,
+) {
+  const recentOrNone = recent.catch((error) => {
+    if (describeError(error).unexpected) Sentry.captureException(error);
+    return [];
+  });
+  const loaded = await items;
+  const tooLate = new Promise<ShopItem[]>((resolve) => {
+    setTimeout(resolve, LONGEST_WAIT_MS, []);
+  });
+  return {
+    items: loaded,
+    recent: await Promise.race([recentOrNone, tooLate]),
+  };
 }
 
 /** One "contains" pattern per word. %, _ and \ are ordinary characters in a search, and so is
