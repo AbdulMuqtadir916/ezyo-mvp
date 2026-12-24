@@ -80,6 +80,7 @@ Icons: 16, 20, 24 (navigation), 32px.
 | Bottom sheet | Top radius 28, drag handle, 24px padding | Opens over a navy scrim. Red text gets `color.bg.app` behind it (4.9), because on the sheet itself it only reaches 4.3 |
 | Cart row | Height 44: name, quantity, price |  |
 | Empty state | 80px icon, title, subtitle, primary button |  |
+| Alerts card | 24px bell, title, reason; Turn on | Hidden once alerts are on. Blocked: says where to allow them. iPhone in the browser: the install card |
 | Install card | 24px icon, title, reason; Add and Not now | A button on Android, three steps on iPhone. Hidden once installed, or after Not now; Profile keeps it |
 | Toast | Above bottom nav, radius 12 | Closes after 2.5 seconds |
 | Skeleton loader | Matches the shape it replaces | Shimmer left to right |

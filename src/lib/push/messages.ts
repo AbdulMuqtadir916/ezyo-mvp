@@ -1,0 +1,121 @@
+import type { Order, OrderStatus } from "@/lib/shop/orders";
+import { formatPaise } from "@/lib/money";
+
+/** What push_for_event returns. */
+export type PushEvent = {
+  order_id: string;
+  from_status: OrderStatus | null;
+  to_status: OrderStatus;
+  cancelled_by: Order["cancelled_by"];
+  reason: string | null;
+  grand_total: number;
+  shop_name: string;
+  customer_tokens: string[];
+  shop_tokens: string[];
+};
+
+type Text = { title: string; body: string };
+
+/** Kept short, and without names or addresses: anyone can read a locked phone. */
+export function customerText(event: PushEvent): Text | null {
+  const { shop_name: shop, to_status, cancelled_by } = event;
+  const total = formatPaise(event.grand_total);
+  switch (to_status) {
+    case "new":
+      return null;
+    case "awaiting_customer":
+      return {
+        title: `${shop} changed your order`,
+        body: `Something is not available. Confirm the new total of ${total}, or it will be cancelled.`,
+      };
+    case "accepted":
+      // The customer has just confirmed it, and knows.
+      return event.from_status === "awaiting_customer"
+        ? null
+        : {
+            title: "Order accepted",
+            body: `${shop} accepted it. Total ${total}.`,
+          };
+    case "preparing":
+      return {
+        title: "Being prepared",
+        body: `${shop} is preparing your order.`,
+      };
+    case "out_for_delivery":
+      return {
+        title: "On its way",
+        body: `Your order from ${shop} is coming. Total ${total}.`,
+      };
+    case "delivered":
+      return {
+        title: "Delivered",
+        body: `Your order from ${shop} was delivered.`,
+      };
+    case "rejected":
+      return {
+        title: `${shop} can't take your order`,
+        body: event.reason ?? "",
+      };
+    case "cancelled":
+      return cancelled_by === "customer"
+        ? null
+        : {
+            title:
+              cancelled_by === "staff"
+                ? `${shop} cancelled your order`
+                : `Your order from ${shop} was cancelled`,
+            body: event.reason ?? "",
+          };
+  }
+}
+
+/** The shop hears about new orders, and about what it did not do itself. */
+export function shopText(event: PushEvent): Text | null {
+  const total = formatPaise(event.grand_total);
+  switch (event.to_status) {
+    case "new":
+      return { title: "New order", body: `${total}. Open it to accept.` };
+    case "accepted":
+      return event.from_status === "awaiting_customer"
+        ? {
+            title: "The customer confirmed",
+            body: `The new total is ${total}.`,
+          }
+        : null;
+    case "cancelled":
+      if (event.cancelled_by === "customer") {
+        return { title: "The customer cancelled", body: `Order of ${total}.` };
+      }
+      return event.cancelled_by === "system"
+        ? {
+            title: "Order cancelled",
+            body: `${total}. ${event.reason ?? ""}`.trim(),
+          }
+        : null;
+    default:
+      return null;
+  }
+}
+
+export type Alert = Text & { tokens: string[]; url: string; tag: string };
+
+/** The alerts of one event. Sides without a phone are left out. */
+export function alertsFor(event: PushEvent): Alert[] {
+  const id = event.order_id;
+  return [
+    {
+      text: customerText(event),
+      tokens: event.customer_tokens,
+      url: `/orders/${id}`,
+      tag: `order-${id}`,
+    },
+    {
+      text: shopText(event),
+      tokens: event.shop_tokens,
+      url: `/shop?order=${id}`,
+      tag: `shop-order-${id}`,
+    },
+  ].flatMap(({ text, ...alert }) =>
+    text && alert.tokens.length > 0 ? [{ ...text, ...alert }] : [],
+  );
+}

@@ -3,6 +3,7 @@
 import { CircleCheck, CircleX, ReceiptText, Timer } from "lucide-react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
+import { AlertsCard } from "@/components/alerts-card";
 import { EmptyState } from "@/components/empty-state";
 import { NotUpToDate } from "@/components/not-up-to-date";
 import { PriceSummary } from "@/components/price-summary";
@@ -108,6 +109,9 @@ function Details({ order, onChanged }: DetailsProps) {
         isEstimate={isEstimate(order)}
       />
       <OrderActions order={order} onChanged={onChanged} />
+      {FINISHED.includes(status) ? null : (
+        <AlertsCard why="We tell you when something happens with your order." />
+      )}
       <section
         aria-label="Shop, delivery and payment"
         className="flex flex-col gap-4 text-body-md"

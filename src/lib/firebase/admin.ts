@@ -1,14 +1,15 @@
 import "server-only";
 import { cert, getApps, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
+import { getMessaging } from "firebase-admin/messaging";
 
 function required(name: string, value: string | undefined) {
   if (!value) throw new Error(`Missing environment variable: ${name}`);
   return value;
 }
 
-export function getAdminAuth() {
-  const app =
+function getAdminApp() {
+  return (
     getApps()[0] ??
     initializeApp({
       credential: cert({
@@ -26,6 +27,11 @@ export function getAdminAuth() {
           process.env.FIREBASE_PRIVATE_KEY,
         ).replaceAll("\\n", "\n"),
       }),
-    });
-  return getAuth(app);
+    })
+  );
 }
+
+export const getAdminAuth = () => getAuth(getAdminApp());
+
+/** Sends push alerts. */
+export const getAdminMessaging = () => getMessaging(getAdminApp());

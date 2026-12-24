@@ -11,9 +11,11 @@ const config = {
 
 export const isFirebaseConfigured = Boolean(config.apiKey && config.projectId);
 
+export const getFirebaseApp = () => getApps()[0] ?? initializeApp(config);
+
 /** Browser only. Firebase keeps the login on the phone until the person logs out. */
 export function getFirebaseAuth(): Auth {
-  const auth = getAuth(getApps()[0] ?? initializeApp(config));
+  const auth = getAuth(getFirebaseApp());
   if (process.env.NODE_ENV === "development") {
     // Firebase refuses its robot check on localhost. This skips it, and then
     // only the test numbers set in the Firebase console can log in.

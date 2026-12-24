@@ -3,6 +3,7 @@
 import { CircleAlert, User } from "lucide-react";
 import Link from "next/link";
 import { useAuth } from "@/components/auth-provider";
+import { AlertsCard } from "@/components/alerts-card";
 import { EmptyState } from "@/components/empty-state";
 import { InstallCard } from "@/components/install-card";
 import { Button } from "@/components/ui/button";
@@ -53,7 +54,9 @@ export function Account() {
             ) : null}
             <p className="text-body-lg">{profile.phone}</p>
           </div>
-          <InstallCard isPermanent why="Open Ezyo with one tap." />
+          <AlertsCard why="We tell you when something happens with your orders.">
+            <InstallCard isPermanent why="Open Ezyo with one tap." />
+          </AlertsCard>
           <Button variant="secondary" onClick={() => void logOut()}>
             Log out
           </Button>

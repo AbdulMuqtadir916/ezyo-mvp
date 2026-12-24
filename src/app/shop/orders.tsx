@@ -9,6 +9,7 @@ import {
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
+import { AlertsCard } from "@/components/alerts-card";
 import { EmptyState } from "@/components/empty-state";
 import { InstallCard } from "@/components/install-card";
 import { LinkCard } from "@/components/link-list";
@@ -135,6 +136,13 @@ export function Orders({ shop }: { shop: MyShop }) {
             Tap the screen once to hear a sound when an order comes in.
           </p>
         ) : null}
+        {shop.hasAlerts ? (
+          <AlertsCard why="We tell you about new orders, also when Ezyo is closed.">
+            <InstallCard why="Open your orders with one tap." />
+          </AlertsCard>
+        ) : (
+          <InstallCard why="Open your orders with one tap." />
+        )}
       </List>
     );
   }
@@ -191,7 +199,6 @@ function List({ open, finished, children }: ListProps) {
   return (
     <div className="flex flex-1 flex-col gap-6 p-4">
       {children}
-      <InstallCard why="Open your orders with one tap." />
       {sections.length === 0 ? (
         <EmptyState
           icon={ClipboardList}

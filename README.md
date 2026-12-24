@@ -151,7 +151,7 @@ Names only. Values live in Vercel; never put them in git, an issue, Slack or a p
 | `SUPABASE_SECRET_KEY` | Server access to Supabase; bypasses row-level security |
 | `FIREBASE_CLIENT_EMAIL` | Firebase Admin SDK |
 | `FIREBASE_PRIVATE_KEY` | Firebase Admin SDK |
-| `DATABASE_WEBHOOK_SECRET` | Checks that webhook calls come from our database |
+| `DATABASE_WEBHOOK_SECRET` | Checks that webhook calls come from our database. The database needs the same value ([how](supabase/README.md#push-alerts)) |
 | `SENTRY_AUTH_TOKEN` | Uploading source maps during the build |
 | `SENTRY_ORG` | Sentry organisation slug, for the source map upload (not a secret) |
 | `SENTRY_PROJECT` | Sentry project slug, for the source map upload (not a secret) |

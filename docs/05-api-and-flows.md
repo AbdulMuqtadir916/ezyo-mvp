@@ -32,7 +32,7 @@ Source: studio step 7, the [developer spec](source/developer-spec-catalogue-orde
 | GET | `activity-log?shop&actor&type` | View-only log: `read_activity` and `activity_people`, see [Activity log and dashboard](#activity-log-and-dashboard) | Owner (own shop) / Super Admin | n/a |
 | GET | `shop_numbers(shop_id)` | Dashboard of a shop, for today and this week. Database function | Owner (own shop) / Super Admin | n/a |
 | EVENT | push `order.*` | New order, confirmed, declined, auto-cancel, status changes | Firebase | n/a |
-| WEBHOOK | `hooks/order-cancelled` | Called by the database after an auto-cancel; sends the push to both sides | Shared secret header | Yes (one push per order_event id) |
+| WEBHOOK | `hooks/order-event` | Called by the database after every `order_event`; sends the push to the side that did not make the change, or to both after an auto-cancel | Shared secret header | Yes (one push per order_event id) |
 | CRON | `cancel_expired_orders()` | Every minute. Cancels orders that nobody answered in time | Database | Yes |
 | CRON | `end_subscriptions()` | Just after midnight in India. An `active` subscription whose paid time is over becomes `lapsed` | Database | Yes |
 
@@ -204,8 +204,7 @@ sequenceDiagram
     App->>FCM: notify seller
   end
   Note over DB: pg_cron cancels New after 15 min and Awaiting after 10 min
-  DB->>App: webhook when an order is auto-cancelled
-  App->>FCM: notify customer and seller
+  Note over DB,FCM: Every notify above goes DB → webhook → App → FCM. An auto-cancel notifies both.
 ```
 
 ## Catalogue classes
@@ -249,3 +248,4 @@ classDiagram
 - Permission failures return 403; RLS returns no rows, never another shop's data.
 - Checkout uses an idempotency key so a double tap creates one order.
 - Push sends retry twice with backoff; a failed push never blocks a state change.
+- The shop's side of a push is the owner and the staff with alerts on. A phone that Firebase no longer knows loses its `device` row.
