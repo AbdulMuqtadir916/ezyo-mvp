@@ -24,7 +24,7 @@ export function Dashboard() {
 function NumbersOfShop({ shopId }: { shopId: string }) {
   const numbers = useLoad(shopId, () => loadNumbers(shopId));
   // Also when the phone wakes up: the numbers of yesterday are not those of today.
-  useOrderChanges(shopId, numbers.reload);
+  useOrderChanges(`orders:${shopId}`, numbers.reload);
 
   let content: ReactNode;
   if (numbers.status === "loading") {
