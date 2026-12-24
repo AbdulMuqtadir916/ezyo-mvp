@@ -32,7 +32,7 @@ Source: studio step 7, the [developer spec](source/developer-spec-catalogue-orde
 | GET | `activity-log?shop&actor&type` | View-only log | Owner (own shop) / Super Admin | n/a |
 | EVENT | push `order.*` | New order, confirmed, declined, auto-cancel, status changes | Firebase | n/a |
 | WEBHOOK | `hooks/order-cancelled` | Called by the database after an auto-cancel; sends the push to both sides | Shared secret header | Yes (one push per order_event id) |
-| CRON | `cancel_expired_orders()` | Every minute | Database | Yes |
+| CRON | `cancel_expired_orders()` | Every minute. Cancels orders that nobody answered in time | Database | Yes |
 
 ### Catalogue functions
 
@@ -105,6 +105,23 @@ stateDiagram-v2
   Rejected --> [*]
   Cancelled --> [*]
 ```
+
+### Order functions
+
+These rows are database functions as well. Each one holds the order, checks the permission and the state, and saves everything in one go. Triggers write the `order_event` and the activity log.
+
+| Row above | Function (`?` can be left out) |
+|---|---|
+| POST `orders/:id/accept` | `accept_order(order_id, weights?)`, and `set_weights(order_id, weights)` while the order is Accepted or Preparing |
+| POST `orders/:id/reject` | `reject_order(order_id, reason)` |
+
+- `weights` is what the scale said, by the id of the line: `{"<order_item id>": 1.05}`. Only lines sold by weight can have one. It is kept in whole grams or millilitres, and gives the line its new price.
+- **The delivery fee stays as it was at checkout** when an order changes, also when the total passes `free_delivery_above`. A changed order may be below the minimum order value.
+- The same answer twice is fine, for example after a try that got no answer. Another answer, also accepting with other weights, is refused with a sentence such as "This order was cancelled."
+- A 422 has `status`, `weight` or `reason` in `details`.
+- `accept_deadline` and `confirm_deadline` are worked out from `app_setting` when their time starts, so a changed setting does not move a time that is already running. An order past its deadline is cancelled within a minute, with `cancelled_by` set to `system`. Until then the shop can still answer a new one.
+
+**Live updates.** Every new or changed order sends the event `changed` to the private channel `orders:<shop_id>`. It has no details: the screen loads the orders again, so the access rules apply. The live connection can be down without telling, so the screen also looks every minute, and when the phone wakes up.
 
 ## Place and change an order
 
