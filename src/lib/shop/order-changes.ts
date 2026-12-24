@@ -3,8 +3,8 @@
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { useEffect, useEffectEvent, useState } from "react";
 import { getSupabase } from "@/lib/supabase/client";
+import { useRegularly } from "@/lib/use-regularly";
 
-const EVERY_MS = 60_000;
 const REOPEN_AFTER_MS = 5_000;
 
 // A shop has one channel. It can only open again once it is closed.
@@ -52,17 +52,5 @@ export function useOrderChanges(shopId: string, onChange: () => void) {
     };
   }, [shopId, attempt]);
 
-  useEffect(() => {
-    const timer = setInterval(() => changed(), EVERY_MS);
-    const wakeUp = () => {
-      if (document.visibilityState === "visible") changed();
-    };
-    document.addEventListener("visibilitychange", wakeUp);
-    window.addEventListener("online", wakeUp);
-    return () => {
-      clearInterval(timer);
-      document.removeEventListener("visibilitychange", wakeUp);
-      window.removeEventListener("online", wakeUp);
-    };
-  }, []);
+  useRegularly(onChange);
 }

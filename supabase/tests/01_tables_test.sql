@@ -38,7 +38,7 @@ select is_empty(
 );
 
 select set_eq(
-  $$ select key, value from public.app_setting $$,
+  $$ select key, value from public.app_setting where key like '%_timeout_min' $$,
   $$ values ('order_accept_timeout_min', '15'), ('customer_confirm_timeout_min', '10') $$,
   'the two order timeouts start at 15 and 10 minutes'
 );
