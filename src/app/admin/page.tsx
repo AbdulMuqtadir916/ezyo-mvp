@@ -1,6 +1,6 @@
-import { LayoutDashboard } from "lucide-react";
+import { History } from "lucide-react";
 import type { Metadata } from "next";
-import { EmptyState } from "@/components/empty-state";
+import { LinkList } from "@/components/link-list";
 import { TopBar } from "@/components/top-bar";
 
 export const metadata: Metadata = { title: "Admin" };
@@ -10,10 +10,15 @@ export default function AdminPage() {
     <>
       <TopBar title="Admin" />
       <main className="flex flex-1 flex-col">
-        <EmptyState
-          icon={LayoutDashboard}
-          title="Nothing here yet"
-          subtitle="Shops and settings will show up here."
+        <LinkList
+          links={[
+            {
+              href: "/admin/activity",
+              title: "Activity log",
+              subtitle: "Who changed what in every shop, and when",
+              icon: History,
+            },
+          ]}
         />
       </main>
     </>
