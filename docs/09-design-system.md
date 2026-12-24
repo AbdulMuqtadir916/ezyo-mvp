@@ -89,7 +89,7 @@ From the customer mock-ups of 24 Dec 2026 (Home, Shop, Cart, Checkout), which ab
 | Badge | Height 22, full radius | Open, Closed, New, Free delivery, Out of stock |
 | Bottom navigation | Height 64 plus safe area | Home, Orders, Profile; active tab green with a small pill |
 | Top app bar | Height 56, title, back arrow, cart icon | Cart badge with count |
-| Bottom sheet | Top radius 28, drag handle, 24px padding | Opens over a navy scrim |
+| Bottom sheet | Top radius 28, drag handle, 24px padding | Opens over a navy scrim. From 768px a box in the middle with a close button, and a menu opens beside its button. A question always has a Cancel |
 | Cart row | Height 44: name, quantity, price |  |
 | Empty state | 80px icon, title, subtitle, primary button |  |
 | Alerts card | 24px bell, title, reason; Turn on | Hidden once alerts are on. Blocked: says where to allow them. iPhone in the browser: the three steps to put Ezyo on the home screen, because it has no alerts without that |
@@ -106,6 +106,7 @@ From the customer mock-ups of 24 Dec 2026 (Home, Shop, Cart, Checkout), which ab
 | Customer | Address and map pin | Set where to deliver | Map, input field, primary button | Build from components |
 | Customer | Home | Find nearby shops, search shops and items | Navy header with address, cart and search; category pictures; shop cards | Mock-up |
 | Customer | Shop detail | Browse the catalogue, search | Top bar, category chips, item cards in two columns, cart bar | Mock-up |
+| Customer | Product | All photos, brand, price, sizes or weight; more from the same category | Photo row (small photos beside it on a wide screen), chips, stepper, bottom bar, item cards | Light theme |
 | Customer | Size and weight pickers | Choose a size or weight step | Bottom sheet, chips, stepper | Build from components |
 | Customer | Cart | Check and change the items | Cart rows, price summary, bottom bar | Mock-up |
 | Customer | Checkout | Choose how to pay, and order | Address, payment cards, items, price summary, bottom bar | Mock-up |
@@ -113,8 +114,9 @@ From the customer mock-ups of 24 Dec 2026 (Home, Shop, Cart, Checkout), which ab
 | Customer | Orders | Active and past orders | Order cards with status badge | Light theme |
 | Customer | Order tracking | Live status | Status stepper, items, price summary and shop details in cards | Light theme |
 | Customer | Changed order | Confirm or cancel after items are removed | Removed-item list, new total, countdown, two buttons | Build from components |
-| Customer | Profile | Name and number; the way to orders, addresses, My shop and Admin | Navy name card, list rows | Light theme |
+| Customer | Profile | Name, role and number; the way to orders, addresses, My shop and Admin. Admin opens it with the person icon at the top right | White name card, list rows | Light theme |
 | Owner / staff | Orders | Accept, reject, remove items, update status | Navy top with the shop name, order cards, countdown, bottom bar | Light theme |
+| Owner / staff | Profile | Name, role and number; alerts and log out, without leaving My shop | White name card, alerts card, install card | Light theme |
 | Owner / staff | Manage Products | Browse and edit the tree | Breadcrumb, item rows, action sheet | Light theme |
 | Owner / staff | Add item | Category or product, three variant modes | Inputs, toggle, price grid | Light theme |
 | Owner | Staff | Presets and tick boxes | List rows, checkboxes | Light theme |
