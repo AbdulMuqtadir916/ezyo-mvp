@@ -1,13 +1,7 @@
 "use client";
 
 import { Navigation, Phone, Timer } from "lucide-react";
-import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { PriceSummary } from "@/components/price-summary";
 import { useToast } from "@/components/toast";
 import { TopBar } from "@/components/top-bar";
@@ -36,6 +30,7 @@ import {
   type Weights,
 } from "@/lib/shop/orders";
 import { useNow } from "@/lib/use-now";
+import { useStartAtTop } from "@/lib/use-start-at-top";
 import { cn } from "@/lib/utils";
 import { NextSteps } from "./next-steps";
 import {
@@ -62,6 +57,7 @@ export function OrderDetails({
   warning,
   onChanged,
 }: OrderDetailsProps) {
+  const heading = useStartAtTop<HTMLHeadingElement>();
   const showToast = useToast();
   const now = useNow();
   const [question, setQuestion] = useState<
@@ -71,20 +67,13 @@ export function OrderDetails({
   // Of a new order. They are saved when it is accepted.
   const [weights, setWeights] = useState<Weights>({});
 
-  // It takes the place of the list on the same page. Start at the top, with a screen reader too.
-  const heading = useRef<HTMLHeadingElement>(null);
-  useLayoutEffect(() => {
-    heading.current?.focus({ preventScroll: true });
-    window.scrollTo(0, 0);
-  }, []);
-
   const { status } = saved;
   // The button that was just used may be gone. A keyboard or a screen reader goes on from here.
   useEffect(() => {
     if (document.activeElement === document.body) {
       heading.current?.focus({ preventScroll: true });
     }
-  }, [status]);
+  }, [status, heading]);
 
   const isNew = status === "new";
   const isPacking = status === "accepted" || status === "preparing";

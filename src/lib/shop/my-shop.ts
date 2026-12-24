@@ -11,13 +11,14 @@ export type MyShop = {
   id: string;
   name: string;
   shop_category_id: string;
+  isOwner: boolean;
   /** Whether this person hears about new orders. The owner always does. */
   hasAlerts: boolean;
   /** For showing the right buttons. The database checks again. */
   can: (permission: ShopPermission) => boolean;
 };
 
-type ShopRow = Omit<MyShop, "hasAlerts" | "can">;
+type ShopRow = Omit<MyShop, "isOwner" | "hasAlerts" | "can">;
 type StaffRow = {
   permissions: Partial<Record<ShopPermission, boolean>>;
   receives_order_alerts: boolean;
@@ -46,11 +47,14 @@ export async function loadMyShop(profileId: string): Promise<MyShop | null> {
   ]);
 
   const [mine] = owned.data as ShopRow[];
-  if (mine) return { ...mine, hasAlerts: true, can: () => true };
+  if (mine) {
+    return { ...mine, isOwner: true, hasAlerts: true, can: () => true };
+  }
   const [job] = staff.data as unknown as StaffRow[];
   return job
     ? {
         ...job.shop,
+        isOwner: false,
         hasAlerts: job.receives_order_alerts,
         can: (permission) => job.permissions[permission] === true,
       }

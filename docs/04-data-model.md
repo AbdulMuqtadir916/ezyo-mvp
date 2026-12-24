@@ -47,7 +47,7 @@ erDiagram
 | subscription | shop_id, status, paid_until?, monthly_amount, owner_marked_paid_at?, confirmed_by?, payment_note? | Offline, 3-day grace |
 | activity_log | id, shop_id?, actor_id?, entity, entity_id?, action, before?, after?, created_at | Written by triggers on every change. No shop for platform changes such as settings |
 | device | id, user_id, fcm_token, created_at, last_seen_at | One row per phone or browser that allowed push |
-| app_setting | key, value | order_accept_timeout_min = 15, customer_confirm_timeout_min = 10 |
+| app_setting | key, value | order_accept_timeout_min = 15, customer_confirm_timeout_min = 10, ezyo_upi_id and ezyo_upi_name (where owners pay Ezyo) |
 
 A `?` marks a column that can be empty.
 
@@ -59,7 +59,7 @@ A `?` marks a column that can be empty.
 | order.cancelled_by | customer, staff, system (the timeout job) |
 | payment methods | cash, upi |
 | staff_member.role_preset | order_handler, catalogue_manager, manager |
-| subscription.status | active, payment_sent (the owner tapped "Paid, notify Ezyo"), lapsed (also a new shop that has not paid yet) |
+| subscription.status | active, payment_sent (the owner tapped "Paid, notify Ezyo"), lapsed (`paid_until` is over and the owner has not said that it is paid; also a new shop that has not paid yet) |
 
 `shop.opening_hours` holds the open periods per day in India time: `{"mon": [["09:00", "13:00"], ["16:00", "21:00"]]}`. A missing day is closed, and a closing time earlier than the opening time is after midnight.
 
