@@ -11,6 +11,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { AlertsCard } from "@/components/alerts-card";
 import { EmptyState } from "@/components/empty-state";
+import { InstallCard } from "@/components/install-card";
 import { CARD, CARD_LINK } from "@/components/card";
 import { LinkCard } from "@/components/link-list";
 import { WidePage } from "@/components/list-page";
@@ -141,6 +142,10 @@ export function Orders({ shop }: { shop: MyShop }) {
         {shop.hasAlerts ? (
           <AlertsCard why="We tell you about new orders, also when Ezyo is closed." />
         ) : null}
+        <InstallCard
+          hasAlertsCard={shop.hasAlerts}
+          why="Open your orders with one tap."
+        />
       </List>
     );
   }

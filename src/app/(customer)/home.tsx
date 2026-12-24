@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { EmptyState } from "@/components/empty-state";
+import { InstallCard } from "@/components/install-card";
 import { ShoppingSwitch } from "@/components/shopping-switch";
 import { LoadFailed, LoadingCards } from "@/components/signed-in";
 import { Badge } from "@/components/ui/badge";
@@ -164,6 +165,7 @@ function Browse({ shops }: { shops: NearbyShop[] }) {
         </ul>
       </section>
       <div className="flex flex-col gap-4 border-t border-line px-4 pt-5">
+        <InstallCard why="Open your shops with one tap." />
         <div className="flex min-h-11 items-center justify-between gap-3">
           <h2 className="text-heading-lg">
             Shops near you{category ? ` (${shown.length})` : ""}

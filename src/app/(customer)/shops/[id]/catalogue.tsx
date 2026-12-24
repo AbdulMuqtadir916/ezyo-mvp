@@ -134,12 +134,19 @@ function Level({ shopId, isOpen, inside, categories }: LevelProps) {
     ),
   );
 
+  const allItems = (
+    <Button asChild>
+      <Link href={`/shops/${shopId}`}>See all items</Link>
+    </Button>
+  );
+
   if (!path) {
     return (
       <EmptyState
         icon={Package}
         title="This category is not available"
         subtitle="The shop may have moved or hidden it."
+        action={allItems}
       />
     );
   }
@@ -159,6 +166,7 @@ function Level({ shopId, isOpen, inside, categories }: LevelProps) {
           icon={Package}
           title="Nothing here yet"
           subtitle="The shop has not added items here."
+          action={inside ? allItems : undefined}
         />
       ) : (
         <>
