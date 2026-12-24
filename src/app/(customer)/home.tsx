@@ -3,8 +3,10 @@
 import { ChevronDown, MapPin, Store } from "lucide-react";
 import Link from "next/link";
 import { EmptyState } from "@/components/empty-state";
+import { InstallCard } from "@/components/install-card";
 import { LoadFailed, LoadingCards } from "@/components/signed-in";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { WithAddress } from "@/components/with-address";
 import type { Address } from "@/lib/customer/addresses";
 import {
@@ -59,21 +61,29 @@ function Shops({ address }: { address: Address }) {
         icon={Store}
         title="No shops deliver here yet"
         subtitle="Try another address, or come back soon."
+        action={
+          <Button asChild>
+            <Link href="/address">Change address</Link>
+          </Button>
+        }
       />
     );
   }
 
   return (
-    <section className="flex flex-col gap-3 p-4">
-      <h2 className="text-heading-lg">Shops near you</h2>
-      <ul className="flex flex-col gap-3">
-        {shops.data.map((shop) => (
-          <li key={shop.id}>
-            <ShopCard shop={shop} />
-          </li>
-        ))}
-      </ul>
-    </section>
+    <div className="flex flex-col gap-6 p-4">
+      <InstallCard why="Open your shops with one tap." />
+      <section className="flex flex-col gap-3">
+        <h2 className="text-heading-lg">Shops near you</h2>
+        <ul className="flex flex-col gap-3">
+          {shops.data.map((shop) => (
+            <li key={shop.id}>
+              <ShopCard shop={shop} />
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
   );
 }
 

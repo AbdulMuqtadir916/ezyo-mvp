@@ -13,6 +13,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { LoadFailed, LoadingCards } from "@/components/signed-in";
+import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { SearchBar } from "@/components/ui/search-bar";
 import { RoundButton, Stepper } from "@/components/ui/stepper";
@@ -113,6 +114,11 @@ function Level({ shopId, isOpen, inside, categories }: LevelProps) {
         icon={Package}
         title="This category is not available"
         subtitle="The shop may have moved or hidden it."
+        action={
+          <Button asChild>
+            <Link href={`/shops/${shopId}`}>All categories</Link>
+          </Button>
+        }
       />
     );
   }

@@ -10,6 +10,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { EmptyState } from "@/components/empty-state";
+import { InstallCard } from "@/components/install-card";
 import { LinkCard } from "@/components/link-list";
 import { ShoppingSwitch } from "@/components/shopping-switch";
 import { TopBar } from "@/components/top-bar";
@@ -190,6 +191,7 @@ function List({ open, finished, children }: ListProps) {
   return (
     <div className="flex flex-1 flex-col gap-6 p-4">
       {children}
+      <InstallCard why="Open your orders with one tap." />
       {sections.length === 0 ? (
         <EmptyState
           icon={ClipboardList}

@@ -11,6 +11,7 @@ import {
   type OrderSummary,
 } from "@/lib/customer/orders";
 import { useLiveOrders } from "@/lib/customer/use-live-orders";
+import { Button } from "@/components/ui/button";
 import { formatPaise } from "@/lib/money";
 import { formatDay, timeLeft } from "@/lib/shop/orders";
 import { useNow } from "@/lib/use-now";
@@ -43,6 +44,11 @@ function List({ customerId }: { customerId: string }) {
         icon={ReceiptText}
         title="No orders yet"
         subtitle="Your orders will show up here."
+        action={
+          <Button asChild>
+            <Link href="/">See shops near you</Link>
+          </Button>
+        }
       />
     );
   }

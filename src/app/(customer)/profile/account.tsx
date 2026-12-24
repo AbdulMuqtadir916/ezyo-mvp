@@ -4,6 +4,7 @@ import { CircleAlert, User } from "lucide-react";
 import Link from "next/link";
 import { useAuth } from "@/components/auth-provider";
 import { EmptyState } from "@/components/empty-state";
+import { InstallCard } from "@/components/install-card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -52,6 +53,7 @@ export function Account() {
             ) : null}
             <p className="text-body-lg">{profile.phone}</p>
           </div>
+          <InstallCard isPermanent why="Open Ezyo with one tap." />
           <Button variant="secondary" onClick={() => void logOut()}>
             Log out
           </Button>
