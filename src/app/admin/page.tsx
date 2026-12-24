@@ -1,5 +1,6 @@
-import { History, Ruler, Settings, Shapes, Store } from "lucide-react";
+import { History, Ruler, Settings, Shapes, Store, User } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { LinkCard, type ScreenLink } from "@/components/link-list";
 import { WidePage } from "@/components/list-page";
 import { Overview } from "./overview";
@@ -41,7 +42,19 @@ const SCREENS: ScreenLink[] = [
 
 export default function AdminPage() {
   return (
-    <WidePage title="Admin">
+    <WidePage
+      title="Admin"
+      trailing={
+        // A wider screen has it in the AdminHeader.
+        <Link
+          href="/profile"
+          aria-label="Profile"
+          className="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface-2 outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 md:hidden"
+        >
+          <User aria-hidden className="size-6" />
+        </Link>
+      }
+    >
       <Overview />
       <section className="flex flex-col gap-3 p-4">
         <h2 className="text-heading-md">Manage</h2>
