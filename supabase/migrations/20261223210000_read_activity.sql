@@ -110,8 +110,15 @@ begin
       from changes c
       group by c.created_at, c.shop_id, c.actor_id, c.type, c.order_id
     ),
+    -- With the table each id points to. The app chooses the id of a new product, so that can be
+    -- the id of a person, and the log must not say who it is.
     ids as (
-      select distinct field.value::uuid as id
+      select distinct field.value::uuid as id, case
+        when field.key in ('user_id', 'owner_user_id', 'confirmed_by') then 'profiles'
+        when field.key = 'size_template_id' then 'size_template'
+        when field.key = 'shop_category_id' then 'shop_category'
+        else 'catalog_node'
+      end as entity
       from changes c
       cross join lateral (
         select * from jsonb_each_text(c.before) union all select * from jsonb_each_text(c.after)
@@ -136,12 +143,17 @@ begin
       ), '[]'),
       'names', coalesce((
         select jsonb_object_agg(i.id, coalesce(
-          (select n.name from public.catalog_node n where n.id = i.id),
-          (select t.name from public.size_template t where t.id = i.id),
-          (select c.name from public.shop_category c where c.id = i.id),
-          private.name_for_log(i.id),
+          case i.entity
+            when 'profiles' then private.name_for_log(i.id)
+            when 'size_template' then (select t.name from public.size_template t where t.id = i.id)
+            when 'shop_category' then (select c.name from public.shop_category c where c.id = i.id)
+            else (select n.name from public.catalog_node n where n.id = i.id)
+          end,
+          -- It was deleted: by this shop, or by Ezyo for all shops.
           (select l.before ->> 'name' from public.activity_log l
-           where l.entity_id = i.id and l.action = 'delete' and l.before ? 'name' limit 1)
+           where l.entity = i.entity and l.entity_id = i.id and l.action = 'delete'
+             and (read_activity.shop_id is null or l.shop_id is null or l.shop_id = read_activity.shop_id)
+           limit 1)
         )) from ids i
       ), '{}'),
       'next', case when (select count(*) from newest) = 31 then (select min(p.created_at) from page p) end
