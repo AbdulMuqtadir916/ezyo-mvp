@@ -60,9 +60,16 @@ const order: Order = {
 
 it("counts the minutes until the order is cancelled by itself", () => {
   expect(timeLeft(order, noon)).toBe("5 min left");
+  expect(timeLeft(order, noon + 31_000)).toBe("4 min left");
   expect(timeLeft(order, noon + 299_000)).toBe("1 min left");
   expect(timeLeft(order, noon + 300_000)).toBe("Time is up");
   expect(timeLeft(order, noon + 900_000)).toBe("Time is up");
+});
+
+it("starts at 15 minutes, also when the clock on the screen is some seconds behind", () => {
+  const placed = Date.parse(order.created_at);
+  expect(timeLeft(order, placed)).toBe("15 min left");
+  expect(timeLeft(order, placed - 10_000)).toBe("15 min left");
 });
 
 it("counts the customer's time when the shop has answered", () => {
