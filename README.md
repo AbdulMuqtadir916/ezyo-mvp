@@ -3,13 +3,13 @@
 A mobile web app where neighbourhood shops list their catalogue and customers order in the app instead of phoning.
 Shops deliver themselves and customers pay cash or UPI at the door. Pilot: 10 shops and 100 customers.
 
-**Status:** M2 Catalogue core, due Wed 23 Dec 2026 · M1 Foundation is past its date with 0 of 8 done · 37 issues open, 0 closed · launch Wed 30 Dec 2026
+**Status:** M3 Catalogue tools and checkout, due Thu 24 Dec 2026, 4 of 5 done · M2 Catalogue core is past its date with 4 of 5 done · 21 issues open, 16 closed · launch Wed 30 Dec 2026
 
 ## Documents (17)
 
 | File | What it answers | Owner | Last updated |
 |---|---|---|---|
-| [README.md](README.md) | What Ezyo is, who builds it, where everything is | abdul | 2026-12-23 |
+| [README.md](README.md) | What Ezyo is, who builds it, where everything is | abdul | 2026-12-24 |
 | [docs/01-problem-and-scope.md](docs/01-problem-and-scope.md) | Why we build it, for whom, success metrics, scope, constraints and risks | abdul | 2026-12-22 |
 | [docs/02-requirements.md](docs/02-requirements.md) | Journeys, functional requirements, quality targets, acceptance criteria | abdul | 2026-12-22 |
 | [docs/03-architecture.md](docs/03-architecture.md) | How the system fits together, capacity, containers, failure points | abdul | 2026-12-22 |
@@ -40,9 +40,9 @@ Shops deliver themselves and customers pay cash or UPI at the door. Pilot: 10 sh
 
 | Milestone | Due | Scope | Done |
 |---|---|---|---|
-| M1 Foundation | 2026-12-22 | Accounts, schema, RLS, app shell, OTP login | 0 of 8 |
-| M2 Catalogue core | 2026-12-23 | Tree API with R1-R9, Add item, radius shop list, shop page | 0 of 5 |
-| M3 Catalogue tools and checkout | 2026-12-24 | Manage Products, size templates, product pickers, cart, checkout | 0 of 5 |
+| M1 Foundation | 2026-12-22 | Accounts, schema, RLS, app shell, OTP login | 8 of 8 |
+| M2 Catalogue core | 2026-12-23 | Tree API with R1-R9, Add item, radius shop list, shop page | 4 of 5 |
+| M3 Catalogue tools and checkout | 2026-12-24 | Manage Products, size templates, product pickers, cart, checkout | 4 of 5 |
 | M4 Order loop | 2026-12-25 | Seller and customer order screens, timeouts, web push | 0 of 6 |
 | M5 Staff, admin and logs | 2026-12-26 | Staff, activity log, dashboards, Super Admin screens | 0 of 6 |
 | M6 Finish and real data | 2026-12-28 | Subscriptions, Recently ordered, delivery settings, PWA, 10 shops loaded | 0 of 5 |
@@ -51,10 +51,10 @@ Shops deliver themselves and customers pay cash or UPI at the door. Pilot: 10 sh
 
 ## Work by person
 
+Open issues only.
+
 **Abdul Muqtadir** (@AbdulMuqtadir916)
 
-- [#2](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/2) Set up Supabase, Firebase, Vercel and access for both developers (M1)
-- [#7](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/7) Next.js app shell with Ezyo design tokens, Sentry and PostHog (M1)
 - [#14](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/14) Test OTP on Jio, Airtel and Vi and check the Firebase plan (M2)
 - [#25](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/25) Run a full order on two phones (M4)
 - [#31](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/31) Test push on a real shop Android phone and an iPhone (M5)
@@ -64,14 +64,6 @@ Shops deliver themselves and customers pay cash or UPI at the door. Pilot: 10 sh
 
 **Arbaz** (@arbaztrunkq)
 
-- [#3](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/3) Create all tables and migrations (M1)
-- [#4](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/4) Row-level security per role and permission (M1)
-- [#5](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/5) Activity log triggers (M1)
-- [#6](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/6) Seed data for development (M1)
-- [#10](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/10) Catalogue tree API enforcing R1 to R9 (M2)
-- [#11](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/11) Add item with Mark as category and three variant modes (M2)
-- [#15](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/15) Manage Products actions (M3)
-- [#16](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/16) Size templates with + Custom (M3)
 - [#20](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/20) Seller orders screen with accept and reject (M4)
 - [#21](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/21) Remove items, status updates, staff cancel and payment on Delivered (M4)
 - [#22](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/22) Timeout job for auto-cancel (M4)
@@ -83,12 +75,6 @@ Shops deliver themselves and customers pay cash or UPI at the door. Pilot: 10 sh
 
 **Abdus Samad** (@samad-012)
 
-- [#8](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/8) Mobile OTP login with Firebase into Supabase (M1)
-- [#9](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/9) Role-aware landing and Shopping / My shop switch (M1)
-- [#12](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/12) Shop list by radius and opening hours, address with map pin (M2)
-- [#13](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/13) Shop page tree browsing with search (M2)
-- [#17](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/17) Product pickers for size chips and weight steps (M3)
-- [#18](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/18) Cart and checkout rules (M3)
 - [#19](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/19) Place order with snapshots, deadline and idempotency (M3)
 - [#23](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/23) Customer order status, changed-order confirmation and cancel while New (M4)
 - [#24](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/24) Firebase web push for sellers and customers (M4)
