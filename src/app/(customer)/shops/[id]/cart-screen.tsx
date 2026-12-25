@@ -25,7 +25,7 @@ import {
   forgetAttempt,
   isSameCart,
 } from "@/lib/customer/place-order";
-import { loadQuote, type Quote } from "@/lib/customer/quote";
+import { loadQuote, withoutRemoved, type Quote } from "@/lib/customer/quote";
 import { formatPaise } from "@/lib/money";
 import { useLoad } from "@/lib/use-load";
 import { cn } from "@/lib/utils";
@@ -165,7 +165,7 @@ function Quoted({ shopId, address, children }: QuotedProps) {
     address,
     lines,
     setLine,
-    quote: shown,
+    quote: withoutRemoved(shown, lines),
     isUpdating: quote.status === "loading",
     reload: quote.reload,
     showOrder,
@@ -237,12 +237,21 @@ export function Totals({
   );
 }
 
+type NoticeProps = {
+  /** Something went wrong. */
+  isFailure?: boolean;
+  children: string;
+};
+
 /** Why it cannot be ordered now. */
-export function Blocked({ children }: { children: string }) {
+export function Notice({ isFailure = false, children }: NoticeProps) {
   return (
     <p
-      role="status"
-      className="rounded-md border border-line-strong bg-app p-3 text-body-md"
+      role={isFailure ? "alert" : "status"}
+      className={cn(
+        "rounded-md border border-line-strong bg-app p-3 text-body-md shadow-lg",
+        isFailure && "text-error",
+      )}
     >
       {children}
     </p>

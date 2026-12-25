@@ -4,7 +4,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { useToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Sheet } from "@/components/ui/sheet";
+import { Sheet, SheetButtons } from "@/components/ui/sheet";
 import type { SizeList } from "@/lib/shop/catalogue";
 import { checkSizeList, saveSizeList, toSizes } from "@/lib/shop/size-list";
 import { useChange } from "@/lib/use-change";
@@ -94,9 +94,14 @@ export function CustomSizes({
               {failure}
             </p>
           ) : null}
-          <Button type="submit" loading={running !== undefined}>
-            Save and use
-          </Button>
+          <SheetButtons>
+            <Button variant="secondary" onClick={close}>
+              Cancel
+            </Button>
+            <Button type="submit" loading={running !== undefined}>
+              Save and use
+            </Button>
+          </SheetButtons>
         </div>
       </form>
     </Sheet>

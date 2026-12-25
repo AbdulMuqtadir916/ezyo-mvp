@@ -25,7 +25,12 @@ import {
   withRecent,
   type ShopItem,
 } from "@/lib/customer/browse";
-import { MOST_OF_ONE, useCart, type CartLine } from "@/lib/customer/cart";
+import {
+  linesOf,
+  MOST_OF_ONE,
+  useCart,
+  type CartLine,
+} from "@/lib/customer/cart";
 import { cardPrice } from "@/lib/customer/price";
 import { formatPaise } from "@/lib/money";
 import {
@@ -344,20 +349,24 @@ type ProductCardProps = {
   where?: string;
 };
 
-function ProductCard({ item, shopId, isOpen, where }: ProductCardProps) {
+/** Leads to the page of the product. The plus is the quick way into the cart. */
+export function ProductCard({ item, shopId, isOpen, where }: ProductCardProps) {
   const cart = useCart(shopId);
   const product = item.product_details;
   if (!product) return null;
   const out = isOutOfStock(product);
-  // The shop can sell a product another way after it was picked.
-  const lines = cart.lines.filter(
-    (line) => line.productId === item.id && line.mode === product.variant_mode,
-  );
+  const lines = linesOf(cart.lines, item);
   const picked = out ? "" : pickedText(product, lines);
   const { unit, price, isFrom, mrp, percentOff } = cardPrice(product);
 
   return (
-    <div className={CARD}>
+    <div
+      className={cn(
+        CARD,
+        // The link covers the card, and the plus lies on top of it.
+        "relative isolate has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-primary-500/40",
+      )}
+    >
       <div className="relative">
         <Photo item={item} isDim={out} />
         {out ? (
@@ -370,13 +379,25 @@ function ProductCard({ item, shopId, isOpen, where }: ProductCardProps) {
           </Badge>
         ) : null}
         {isOpen && !out ? (
-          <div className="absolute right-2 bottom-2">
-            <AddToCart item={item} lines={lines} setLine={cart.setLine} />
+          <div className="absolute right-2 bottom-2 z-10">
+            <AddToCart
+              item={item}
+              product={product}
+              lines={lines}
+              setLine={cart.setLine}
+            />
           </div>
         ) : null}
       </div>
       <div className="flex flex-col p-3">
-        <span className="line-clamp-2 text-heading-sm">{item.name}</span>
+        <span className="line-clamp-2 text-heading-sm">
+          <Link
+            href={`/shops/${shopId}/products/${item.id}`}
+            className="outline-none after:absolute after:inset-0"
+          >
+            {item.name}
+          </Link>
+        </span>
         {where ? (
           <span className="line-clamp-2 text-body-sm text-fg-secondary">
             {where}
@@ -425,14 +446,15 @@ function pickedText(product: ProductDetails, lines: CartLine[]): string {
 
 type AddToCartProps = {
   item: ShopItem;
+  product: ProductDetails;
   lines: CartLine[];
   setLine: (line: CartLine) => void;
 };
 
-function AddToCart({ item, lines, setLine }: AddToCartProps) {
+function AddToCart({ item, product, lines, setLine }: AddToCartProps) {
   const [picking, setPicking] = useState(false);
 
-  if (item.product_details?.variant_mode === "none") {
+  if (product.variant_mode === "none") {
     const count = lines[0]?.amount ?? 0;
     const setCount = (amount: number) =>
       setLine({ productId: item.id, sizeId: null, mode: "none", amount });
@@ -455,7 +477,9 @@ function AddToCart({ item, lines, setLine }: AddToCartProps) {
       />
       {picking ? (
         <PickSheet
-          item={item}
+          productId={item.id}
+          name={item.name}
+          product={product}
           lines={lines}
           onPick={setLine}
           onClose={() => setPicking(false)}

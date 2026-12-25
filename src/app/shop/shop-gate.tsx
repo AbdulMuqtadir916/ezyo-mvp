@@ -38,8 +38,8 @@ type FrameProps = { title: string; backHref: string; children: ReactNode };
 type ShopGateProps = Omit<FrameProps, "children"> & {
   /** Goes around the messages, so nothing moves when the screen itself is there. */
   frame?: ComponentType<FrameProps>;
-  /** The screen opens for people who have one of these, or only for the owner. */
-  needs: ShopPermission[] | "owner";
+  /** Who may open it: people who have one of these, the owner, or everyone in the shop. */
+  needs: ShopPermission[] | "owner" | "everyone";
   children: (shop: MyShop) => ReactNode;
 };
 
@@ -57,7 +57,8 @@ export function ShopGate({
   if (
     auth.status === "signed-in" &&
     shop.data &&
-    (needs === "owner" ? shop.data.isOwner : needs.some(shop.data.can))
+    (needs === "everyone" ||
+      (needs === "owner" ? shop.data.isOwner : needs.some(shop.data.can)))
   ) {
     return children(shop.data);
   }

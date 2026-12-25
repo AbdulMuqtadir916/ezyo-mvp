@@ -1,15 +1,15 @@
 "use client";
 
-import { Ellipsis, Package, ReceiptText } from "lucide-react";
+import { Ellipsis, Package, ReceiptText, User } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { PhoneNav, type Tab } from "@/components/bottom-nav";
 import { HeaderBar } from "@/components/site-header";
 import type { MyShop } from "@/lib/shop/my-shop";
 import { useMyShop } from "./shop-gate";
 
-type MainScreen = "/shop" | "/shop/products" | "/shop/more";
+type MainScreen = "/shop" | "/shop/products" | "/shop/more" | "/shop/profile";
 
-/** The main screens this person may open. None when there is nothing to switch between. */
+/** The main screens this person may open. */
 function tabsOf(shop: MyShop) {
   const tabs: Tab[] = [{ href: "/shop", label: "Orders", icon: ReceiptText }];
   if (shop.can("catalogue.edit") || shop.can("stock.edit")) {
@@ -18,12 +18,13 @@ function tabsOf(shop: MyShop) {
   if (shop.isOwner) {
     tabs.push({ href: "/shop/more", label: "More", icon: Ellipsis });
   }
-  return tabs.length > 1 ? tabs : [];
+  tabs.push({ href: "/shop/profile", label: "Profile", icon: User });
+  return tabs;
 }
 
 /** The screens that are not a tab of their own are all reached from More. */
 function openTab(pathname: string): MainScreen {
-  if (pathname === "/shop") return "/shop";
+  if (pathname === "/shop" || pathname === "/shop/profile") return pathname;
   return pathname.startsWith("/shop/products")
     ? "/shop/products"
     : "/shop/more";
@@ -47,8 +48,5 @@ type ShopNavProps = { shop: MyShop; current: MainScreen };
 
 /** For phones, last on the main seller screens. Wider screens have the ShopHeader. */
 export function ShopNav({ shop, current }: ShopNavProps) {
-  const tabs = tabsOf(shop);
-  if (tabs.length === 0) return null;
-
-  return <PhoneNav tabs={tabs} current={current} />;
+  return <PhoneNav tabs={tabsOf(shop)} current={current} />;
 }

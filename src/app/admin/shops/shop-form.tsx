@@ -20,6 +20,7 @@ import {
   type ShopForm as Form,
 } from "@/lib/admin/shops";
 import { useChange } from "@/lib/use-change";
+import { useMapAddress } from "@/lib/use-map-address";
 import { useStartAtTop } from "@/lib/use-start-at-top";
 import { cn } from "@/lib/utils";
 
@@ -47,6 +48,9 @@ export function ShopForm({
   const [hasOwnCode, setHasOwnCode] = useState(Boolean(shop));
   const [isMapOpen, setMapOpen] = useState(!shop);
   const [failedChecks, setFailedChecks] = useState(0);
+  const fillIn = useMapAddress((update) =>
+    setForm((old) => ({ ...old, address: update(old.address) })),
+  );
 
   const checked = checkShop(form);
   const errors = failedChecks > 0 ? (checked.errors ?? {}) : {};
@@ -193,13 +197,7 @@ export function ShopForm({
                 pin={form.pin}
                 error={errors.pin}
                 onPin={(pin) => change({ pin })}
-                onAddress={(found) =>
-                  setForm((old) => ({
-                    ...old,
-                    // Not over what was typed.
-                    address: old.address.trim() ? old.address : found,
-                  }))
-                }
+                onAddress={fillIn}
               />
             ) : (
               <Button variant="secondary" onClick={() => setMapOpen(true)}>

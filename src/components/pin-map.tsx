@@ -29,7 +29,7 @@ type PinMapProps = {
   box: RefObject<HTMLDivElement | null>;
   pin: Pin | null;
   onPin: (pin: Pin) => void;
-  /** The street and area at the pin, each time it is put somewhere else. */
+  /** The street and area at the pin. Empty as soon as the pin moves, until they are found. */
   onAddress?: (address: string) => void;
   error?: string;
 };
@@ -51,6 +51,8 @@ export function PinMap({ box, pin, onPin, onAddress, error }: PinMapProps) {
     onPin(to);
     clearTimeout(lookup.current);
     newest.current = to;
+    // The street of the last place is wrong here, also when the look-up fails.
+    onAddress?.("");
     if (!onAddress || pinProblem(to)) return;
     lookup.current = setTimeout(() => {
       addressAt(to).then(

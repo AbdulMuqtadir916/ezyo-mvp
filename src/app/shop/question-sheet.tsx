@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { Sheet } from "@/components/ui/sheet";
+import { Sheet, SheetButtons } from "@/components/ui/sheet";
 import { useChange } from "@/lib/use-change";
 import { useDoubleTap } from "@/lib/use-double-tap";
 
@@ -10,6 +10,8 @@ type QuestionSheetProps = {
   title: string;
   /** The text on the button. */
   button: string;
+  /** The text on the button that changes nothing. */
+  cancel?: string;
   /** Something ends or goes away. */
   isDestructive?: boolean;
   /** Undefined while the answer is not complete. */
@@ -23,6 +25,7 @@ type QuestionSheetProps = {
 export function QuestionSheet({
   title,
   button,
+  cancel = "Cancel",
   isDestructive,
   save,
   onClose,
@@ -54,13 +57,18 @@ export function QuestionSheet({
             {failure}
           </p>
         ) : null}
-        <Button
-          type="submit"
-          variant={isDestructive ? "destructive" : "primary"}
-          loading={running !== undefined}
-        >
-          {button}
-        </Button>
+        <SheetButtons>
+          <Button variant="secondary" onClick={onClose}>
+            {cancel}
+          </Button>
+          <Button
+            type="submit"
+            variant={isDestructive ? "destructive" : "primary"}
+            loading={running !== undefined}
+          >
+            {button}
+          </Button>
+        </SheetButtons>
       </form>
     </Sheet>
   );

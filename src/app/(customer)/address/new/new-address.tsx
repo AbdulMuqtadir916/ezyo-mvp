@@ -16,6 +16,7 @@ import {
   type Pin,
 } from "@/lib/customer/new-address";
 import { describeError } from "@/lib/supabase/describe-error";
+import { useMapAddress } from "@/lib/use-map-address";
 import { cn } from "@/lib/utils";
 
 const empty: AddressForm = {
@@ -41,21 +42,13 @@ function Form({ profileId }: { profileId: string }) {
   const [failed, setFailed] = useState<string>();
   const [saving, setSaving] = useState(false);
   const map = useRef<HTMLDivElement>(null);
-  /** What the map filled in last, to tell it from what the person typed. */
-  const filledIn = useRef("");
+  const fillIn = useMapAddress((update) =>
+    setForm((old) => ({ ...old, area: update(old.area) })),
+  );
 
   function change(field: keyof AddressForm, value: string) {
     setForm((old) => ({ ...old, [field]: value }));
     setErrors((old) => ({ ...old, [field]: undefined }));
-  }
-
-  function fillIn(area: string) {
-    const before = filledIn.current;
-    filledIn.current = area;
-    setForm((old) =>
-      old.area === "" || old.area === before ? { ...old, area } : old,
-    );
-    setErrors((old) => ({ ...old, area: undefined }));
   }
 
   async function save(event: FormEvent) {
@@ -79,7 +72,6 @@ function Form({ profileId }: { profileId: string }) {
       // Next.js keeps this page's state, so clear it for the next address.
       setForm(empty);
       setPin(null);
-      filledIn.current = "";
       router.push("/");
     } catch (reason) {
       const { message, unexpected } = describeError(reason);
@@ -101,7 +93,10 @@ function Form({ profileId }: { profileId: string }) {
           box={map}
           pin={pin}
           error={errors.pin}
-          onAddress={fillIn}
+          onAddress={(found) => {
+            fillIn(found);
+            if (found) setErrors((old) => ({ ...old, area: undefined }));
+          }}
           onPin={(to) => {
             setPin(to);
             setErrors((old) => ({ ...old, pin: undefined }));

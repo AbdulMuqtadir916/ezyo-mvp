@@ -97,18 +97,20 @@ function CancelSheet(props: CancelSheetProps) {
           {failure}
         </p>
       ) : null}
-      <Button variant="secondary" onClick={onClose}>
-        Keep order
-      </Button>
-      <Button
-        variant="destructive"
-        loading={isSaving}
-        onClick={() => {
-          if (!isDoubleTap()) onCancel();
-        }}
-      >
-        Cancel order
-      </Button>
+      <div className="flex flex-col gap-4 md:mt-2 md:flex-row md:gap-3 md:*:flex-auto">
+        <Button variant="secondary" onClick={onClose}>
+          Keep order
+        </Button>
+        <Button
+          variant="destructive"
+          loading={isSaving}
+          onClick={() => {
+            if (!isDoubleTap()) onCancel();
+          }}
+        >
+          Cancel order
+        </Button>
+      </div>
     </Sheet>
   );
 }

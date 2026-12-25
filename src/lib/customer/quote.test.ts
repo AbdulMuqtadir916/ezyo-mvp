@@ -1,8 +1,14 @@
-import { expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/supabase/client", () => ({ getSupabase: vi.fn() }));
 
-import { whyBlocked, type Quote } from "./quote";
+import type { CartLine } from "./cart";
+import {
+  whyBlocked,
+  withoutRemoved,
+  type Quote,
+  type QuoteLine,
+} from "./quote";
 
 const quote: Quote = {
   shop_name: "Fresh Basket",
@@ -32,4 +38,49 @@ it("names the address the shop cannot deliver to", () => {
 
 it("says nothing when the cart can be ordered", () => {
   expect(whyBlocked({ ...quote, blocked_by: null }, "Home")).toBeNull();
+});
+
+describe("withoutRemoved", () => {
+  const inCart = (productId: string, sizeId: string | null): CartLine => ({
+    productId,
+    sizeId,
+    mode: sizeId ? "size" : "none",
+    amount: 1,
+  });
+  const quoted = (
+    product_id: string,
+    size_id: string | null,
+    problem: QuoteLine["problem"] = null,
+  ) => ({ product_id, size_id, problem }) as QuoteLine;
+  const mixed: Quote = {
+    ...quote,
+    blocked_by: "items",
+    lines: [
+      quoted("shirt", "S", "out_of_stock"),
+      quoted("shirt", "M"),
+      quoted("milk", null, "gone"),
+    ],
+  };
+
+  it("asks to remove items as long as one of them can't be ordered", () => {
+    const after = withoutRemoved(mixed, [
+      inCart("shirt", "M"),
+      inCart("milk", null),
+    ]);
+    expect(after.lines).toEqual([mixed.lines[1], mixed.lines[2]]);
+    expect(after.blocked_by).toBe("items");
+  });
+
+  it("stops asking when the last of them is gone", () => {
+    const after = withoutRemoved(mixed, [inCart("shirt", "M")]);
+    expect(after.lines).toEqual([mixed.lines[1]]);
+    expect(after.blocked_by).toBeNull();
+  });
+
+  it("keeps every other reason until the next answer", () => {
+    const closed: Quote = { ...mixed, blocked_by: "closed" };
+    expect(withoutRemoved(closed, [inCart("shirt", "M")]).blocked_by).toBe(
+      "closed",
+    );
+  });
 });

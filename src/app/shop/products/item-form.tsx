@@ -6,7 +6,7 @@ import { CARD } from "@/components/card";
 import { Button } from "@/components/ui/button";
 import { Chip, ChipGroup } from "@/components/ui/chip";
 import { Input } from "@/components/ui/input";
-import { Sheet } from "@/components/ui/sheet";
+import { Sheet, SheetButtons } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
 import type { Category, SizeList } from "@/lib/shop/catalogue";
 import {
@@ -255,17 +255,17 @@ export function ItemForm({
               Its prices, sizes, stock and other photos are deleted. This
               can&apos;t be undone.
             </p>
-            <div className="mt-2 flex flex-col gap-3">
+            <SheetButtons>
+              <Button variant="secondary" onClick={() => setAsking(false)}>
+                Cancel
+              </Button>
               <Button
                 variant="destructive"
                 onClick={() => void save(checked.item)}
               >
                 Make it a category
               </Button>
-              <Button variant="secondary" onClick={() => setAsking(false)}>
-                Cancel
-              </Button>
-            </div>
+            </SheetButtons>
           </Sheet>
         ) : null}
       </form>

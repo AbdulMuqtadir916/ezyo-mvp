@@ -1,48 +1,33 @@
 "use client";
 
-import { ArrowRight, MapPin, Search, Store, X } from "lucide-react";
+import { MapPin, Search, X } from "lucide-react";
 import Link from "next/link";
-import { useParams, useSearchParams } from "next/navigation";
-import { useState, type ComponentProps, type ReactNode } from "react";
-import { BarText, BottomBar } from "@/components/bottom-bar";
-import { EmptyState } from "@/components/empty-state";
-import { LoadFailed, LoadingCards } from "@/components/signed-in";
-import { TopBar } from "@/components/top-bar";
+import { useState, type ComponentProps } from "react";
+import { BottomBar } from "@/components/bottom-bar";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { SearchBar } from "@/components/ui/search-bar";
 import { WithAddress } from "@/components/with-address";
 import type { Address } from "@/lib/customer/addresses";
 import { isId, loadShop, loadVisibleCategories } from "@/lib/customer/browse";
-import { useCart } from "@/lib/customer/cart";
 import { formatDistance } from "@/lib/customer/nearby-shops";
-import { loadQuote } from "@/lib/customer/quote";
-import { formatPaise } from "@/lib/money";
 import { pathTo, type Category } from "@/lib/shop/catalogue";
 import { useLoad } from "@/lib/use-load";
-import { useSettled } from "@/lib/use-settled";
+import { usePageUrl } from "@/lib/use-page-url";
 import { cn } from "@/lib/utils";
+import { CartBar } from "./cart-bar";
 import { Catalogue } from "./catalogue";
+import { ClosedNotice, Frame, NoPage, NoShop } from "./frame";
 
 export function ShopPage() {
-  const { id } = useParams<{ id: string }>();
+  const { params, search } = usePageUrl<{ id: string }>();
+  const { id } = params;
   // The open category is in the address bar, so the phone's Back button goes up a level.
-  const params = useSearchParams();
-  const inside = params.get("in");
+  const inside = search.get("in");
   // The search on Home opens a shop with the same words.
-  const asked = params.get("q") ?? "";
+  const asked = search.get("q") ?? "";
 
   if (!isId(id) || (inside && !isId(inside))) {
-    return (
-      <Frame>
-        <EmptyState
-          icon={Store}
-          title="This page does not exist"
-          subtitle="Check the link, or pick a shop from the list."
-          action={<SeeShops />}
-        />
-      </Frame>
-    );
+    return <NoPage />;
   }
   return (
     <WithAddress frame={Frame}>
@@ -81,38 +66,8 @@ function Shop({ id, inside, asked, address }: ShopProps) {
   const setText = (next: string) =>
     setSearch({ text: next, isOpen: true, inside });
 
-  if (shop.status === "loading") {
-    return (
-      <Frame>
-        <LoadingCards />
-      </Frame>
-    );
-  }
-  if (shop.status === "error") {
-    return (
-      <Frame>
-        <LoadFailed title="We could not load this shop" retry={shop.reload} />
-      </Frame>
-    );
-  }
   if (!shop.data) {
-    return (
-      <Frame>
-        <EmptyState
-          icon={MapPin}
-          title={`This shop does not deliver to ${address.label}`}
-          subtitle="Choose another address, or see the shops that do."
-          action={
-            <div className="flex flex-col gap-3">
-              <Button asChild>
-                <Link href="/address">Change address</Link>
-              </Button>
-              <SeeShops />
-            </div>
-          }
-        />
-      </Frame>
-    );
+    return <NoShop shop={shop} address={address} frame={Frame} />;
   }
 
   const { name, is_open, distance_km } = shop.data;
@@ -167,11 +122,7 @@ function Shop({ id, inside, asked, address }: ShopProps) {
         ) : null
       }
     >
-      {is_open ? null : (
-        <p className="mx-4 mt-4 rounded-md border border-line bg-surface-1 p-3 text-body-md">
-          This shop is closed now. You can look around, but not order.
-        </p>
-      )}
+      {is_open ? null : <ClosedNotice />}
       <Catalogue
         shopId={id}
         isOpen={is_open}
@@ -179,7 +130,9 @@ function Shop({ id, inside, asked, address }: ShopProps) {
         categories={categories}
         text={text}
       />
-      <CartBar shopId={id} address={address} />
+      <BottomBar className="md:ml-auto md:w-full md:max-w-md">
+        <CartBar shopId={id} address={address} />
+      </BottomBar>
     </Frame>
   );
 }
@@ -228,81 +181,5 @@ function ChipLink({ isOpen, ...props }: ChipLinkProps) {
       )}
       {...props}
     />
-  );
-}
-
-function CartBar({ shopId, address }: { shopId: string; address: Address }) {
-  const { lines } = useCart(shopId);
-  const cart = JSON.stringify(lines);
-  const settled = useSettled(cart);
-  const quote = useLoad(
-    lines.length > 0 && settled === cart ? `${address.id} ${cart}` : null,
-    () => loadQuote(shopId, address.id, lines),
-  );
-  if (lines.length === 0) return null;
-  return (
-    <BottomBar className="md:ml-auto md:w-full md:max-w-md">
-      <div className="flex items-center gap-4 rounded-xl bg-app p-4 shadow-lg">
-        <BarText
-          title={`${lines.length} ${lines.length === 1 ? "item" : "items"}`}
-          // The cart page says it when the price cannot be loaded.
-          note={
-            quote.data ? formatPaise(quote.data.items_total) : "In your cart"
-          }
-        />
-        <Button asChild>
-          <Link href={`/shops/${shopId}/cart`}>
-            View cart
-            <ArrowRight aria-hidden />
-          </Link>
-        </Button>
-      </div>
-    </BottomBar>
-  );
-}
-
-type FrameProps = {
-  title?: string;
-  backHref?: string;
-  onBack?: () => void;
-  subtitle?: ReactNode;
-  trailing?: ReactNode;
-  /** Stays at the top, under the title. */
-  below?: ReactNode;
-  children: ReactNode;
-};
-
-function Frame({
-  title = "Shop",
-  backHref = "/",
-  onBack,
-  subtitle,
-  trailing,
-  below,
-  children,
-}: FrameProps) {
-  return (
-    <>
-      <TopBar
-        title={title}
-        backHref={backHref}
-        onBack={onBack}
-        subtitle={subtitle}
-        trailing={trailing}
-      >
-        {below}
-      </TopBar>
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col">
-        {children}
-      </main>
-    </>
-  );
-}
-
-function SeeShops() {
-  return (
-    <Button asChild variant="secondary">
-      <Link href="/">See shops near you</Link>
-    </Button>
   );
 }
