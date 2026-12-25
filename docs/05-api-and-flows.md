@@ -1,16 +1,17 @@
 # 05. API and flows
 
-Source: studio step 7, the [developer spec](source/developer-spec-catalogue-orders.md). Server actions and route handlers in Next.js; every call runs with the user's Supabase JWT so row-level security applies. Staff missing a permission get **403**.
+Source: studio step 7, the [developer spec](source/developer-spec-catalogue-orders.md). Server actions and route handlers in Next.js; every call runs with the user's Supabase JWT so row-level security applies. Without a login it runs as the database role `anon`, which can only do what is marked "Anyone" here, see [Security](06-security.md#without-signing-in). Staff missing a permission get **403**.
 
 ## API surface
 
 | Method | Path or action | Purpose | Auth | Idempotent |
 |---|---|---|---|---|
 | POST | `auth/session` | Add the `role: authenticated` claim to a new Firebase user, so Supabase accepts their token. The browser then calls `ensure_profile(shop_code)` | Firebase token | Yes |
-| POST | `nearby_shops(lat, lng)` | Shops that deliver to this place, with a paid subscription and something to buy. Open ones first, closed ones marked. Database function | Customer | n/a |
-| POST | `quote_order(shop_id, address_id, cart)` | What a cart costs, and what blocks it. See [Prices of a cart](#prices-of-a-cart). Database function | Customer | n/a |
-| GET | `catalog_node?parent_id` | Children of a node. Customer pages filter on `is_visible`, see [Reading the tree](#catalogue-functions) | Any | n/a |
-| GET | `catalog_node?name` | Product search: products of the shop with every word in the name, at any depth. Also filtered on `is_visible` | Any | n/a |
+| POST | `nearby_shops(lat, lng)` | Shops that deliver to this place, with a paid subscription and something to buy. Open ones first, closed ones marked. Database function | Anyone | n/a |
+| POST | `quote_cart(shop_id, lat, lng, cart)` | What a cart costs at a place on the map, and what blocks it. See [Prices of a cart](#prices-of-a-cart). Database function | Anyone | n/a |
+| POST | `quote_order(shop_id, address_id, cart)` | The same for a saved address, and how the shop gets paid. Database function | Customer | n/a |
+| GET | `catalog_node?parent_id` | Children of a node. Customer pages filter on `is_visible`, see [Reading the tree](#catalogue-functions) | Anyone | n/a |
+| GET | `catalog_node?name` | Product search: products of the shop with every word in the name, at any depth. Also filtered on `is_visible` | Anyone | n/a |
 | GET | `order?customer_id&shop_id` | Recently ordered: the products of the person's last 20 orders from the shop, each once, latest first, at most 10. Filtered on `is_visible`, and the page leaves out what is out of stock | Customer (own) | n/a |
 | POST | `nodes` | Add category or product (R1 to R4) | catalogue.edit | No (client key) |
 | PATCH | `nodes/:id` | Edit, hide, stock, convert (R5, R6, R8) | catalogue.edit / stock.edit | Yes |
@@ -18,7 +19,7 @@ Source: studio step 7, the [developer spec](source/developer-spec-catalogue-orde
 | GET | `nodes/:id/move-targets` | Valid targets only | catalogue.edit | n/a |
 | DELETE | `nodes/:id` | Refused if category has children (R7) | catalogue.edit | Yes |
 | POST | `nodes/reorder` | Save sort_order in a level | catalogue.edit | Yes |
-| GET/POST | `size_template` | List (category-linked first) and add custom. The app reads and writes the table directly | Read Ezyo's lists: any. Read or add the shop's own: catalogue.edit | Yes (client id) |
+| GET/POST | `size_template` | List (category-linked first) and add custom. The app reads and writes the table directly | Read Ezyo's lists: everyone logged in. Read or add the shop's own: catalogue.edit | Yes (client id) |
 | POST | `place_order(idempotency_key, shop_id, address_id, cart, payment_method, seen_total)` | Checkout: hours, radius, minimum, steps, stock, snapshots. See [Placing an order](#placing-an-order). Database function | Customer | Yes (idempotency key) |
 | POST | `orders/:id/accept` | Accept, optional actual weights (±10%) | orders.accept | Yes |
 | POST | `orders/:id/reject` | Reject with reason | orders.accept | Yes |
@@ -63,7 +64,7 @@ The rows for `nodes` are database functions. Call them with `supabase.rpc()` as 
 - `reorder_level` puts items that are not in the list, because someone just added them, below it. It skips items that are gone.
 - Duplicate has no function. The app opens the Add item form, filled in with the product and with " (copy)" after its name. Nothing is saved until the seller taps Add product.
 
-**Reading the tree.** Read `catalog_node` directly. The database leaves hidden items out for customers. Shop staff do receive the hidden items of their own shop, so customer pages must also filter on `is_visible`. `is_visible` and `child_kind` come back like columns when you name them: `select('*, child_kind, is_visible')`.
+**Reading the tree.** Read `catalog_node` directly. The database leaves hidden items out for customers. Shop staff do receive the hidden items of their own shop, so customer pages must also filter on `is_visible`. `is_visible` and `child_kind` come back like columns when you name them: `select('*, child_kind, is_visible')`. Without a login only shops with a paid subscription come back. People who are logged in also get the items of a shop whose subscription ran out, because their past orders can hold them.
 
 **Where the spec leaves a gap:**
 
@@ -77,12 +78,18 @@ The rows for `nodes` are database functions. Call them with `supabase.rpc()` as 
 
 ## Prices of a cart
 
-The browser keeps what the customer picked, never a price. `quote_order` works out the rest from the database, for one of the customer's own addresses.
+The browser keeps what the customer picked, never a price. `quote_order` works out the rest from the database, for one of the customer's own addresses. `quote_cart` does the same for a place that is not saved, also without a login. It leaves out how the shop gets paid (`accepted_payment_methods`, `upi_id` and `upi_qr_url`), and answers 404 for a shop without a paid subscription.
 
 - `cart` is `[{"product_id": "...", "size_id": null, "amount": 0.75, "variant_mode": "weight"}]`. `amount` is a count from 1 to 99, or a weight on one of the steps of the product. `variant_mode` is how the product was sold when it was picked: when the shop sells it another way now, the line gets the problem `amount`.
 - Each line comes back with its name, unit price and `line_total`, or with a `problem`: `gone`, `out_of_stock` or `amount`. A line with a problem is not in the total.
 - `delivery_fee` is 0 when `items_total` is at least `free_delivery_above`. The minimum order value counts the items without the fee.
 - `blocked_by` is the first reason why the cart cannot be ordered: `address` (outside the radius, or the shop's subscription ran out), `closed`, `items` or `minimum`. It is null when it can be.
+
+### From looking around to the order
+
+- Before the login nothing is saved on the server. The chosen place and the carts stay on the phone, and are still there after the login.
+- Checkout needs a login and a saved address. The app asks for what is missing and then goes on to the checkout of that shop: `/login?order=<shop id>`, then `/address/new?order=<shop id>`, which starts at the chosen place with the street filled in.
+- A saved address within 100 m of the chosen place is used instead, so that nobody types it twice. Choosing or saving an address replaces the place.
 
 ### Placing an order
 

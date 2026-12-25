@@ -104,13 +104,14 @@ From the customer mock-ups of 24 Dec 2026 (Home, Shop, Cart, Checkout), which ab
 | For | Screen | Purpose | Key components | Design |
 | --- | --- | --- | --- | --- |
 | Customer | Splash / onboarding | Brand intro, location permission | Logo, primary button | Specified |
-| Customer | OTP login | Mobile number and code, and the name of someone new | Phone field, input field, primary button | Light theme |
-| Customer | Address and map pin | Set where to deliver | Search, map, input fields that the map fills in, primary button | Build from components |
-| Customer | Home | Find nearby shops, search shops and items | Navy header with address, cart and search; category pictures; shop cards | Mock-up |
+| Customer | OTP login | Mobile number and code, and the name of someone new. Then on to where the person came from, or to the checkout | Phone field, input field, primary button | Light theme |
+| Customer | Delivery location | Choose where shops should deliver, without signing in | Search, map, card with the place, primary button | Build from components |
+| Customer | Address and map pin | Save an address. During an order it starts at the chosen place, so only the flat is missing | Search, map, input fields that the map fills in, primary button | Build from components |
+| Customer | Home | Find nearby shops, search shops and items. Without a place yet: enter one, or use the current location | Navy header with address, cart and search; category pictures; shop cards. Without a place: two fields on the navy part, category pictures, a card with a button | Mock-up |
 | Customer | Shop detail | Browse the catalogue, search | Top bar, category chips, item cards in two columns, cart bar | Mock-up |
 | Customer | Product | All photos, brand, price, sizes or weight; more from the same category | Photo row (small photos beside it on a wide screen), chips, stepper, bottom bar, item cards | Light theme |
 | Customer | Size and weight pickers | Choose a size or weight step | Bottom sheet, chips, stepper | Build from components |
-| Customer | Cart | Check and change the items | Cart rows, price summary, bottom bar | Mock-up |
+| Customer | Cart | Check and change the items. Not signed in: the button says "Sign in to order" | Cart rows, price summary, bottom bar | Mock-up |
 | Customer | Checkout | Choose how to pay, and order | Address, payment cards, items, price summary, bottom bar | Mock-up |
 | Customer | Order confirmation | Order placed | Illustration, order ID, status | Specified |
 | Customer | My orders | Active and past orders | Order cards with status badge | Light theme |
