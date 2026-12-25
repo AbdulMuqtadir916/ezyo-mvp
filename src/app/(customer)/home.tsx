@@ -49,7 +49,7 @@ function Page({ children }: { children: ReactNode }) {
     <main className="flex flex-1 flex-col">
       <div className="theme-navy -mt-px bg-app pb-7">
         <div className="mx-auto max-w-6xl">
-          <div className="md:max-w-md">
+          <div className="px-4 pt-1">
             <ShoppingSwitch current="/" />
           </div>
           <div className="flex items-center gap-2 px-4 md:justify-between md:pb-6">
