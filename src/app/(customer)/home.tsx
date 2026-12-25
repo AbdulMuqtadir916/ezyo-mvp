@@ -6,7 +6,6 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { InstallCard } from "@/components/install-card";
-import { ShoppingSwitch } from "@/components/shopping-switch";
 import { LoadFailed, LoadingCards } from "@/components/signed-in";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -23,7 +22,7 @@ import {
 import { useLoad } from "@/lib/use-load";
 import { useSettled } from "@/lib/use-settled";
 import { cn } from "@/lib/utils";
-import { HomeHeader } from "./home-header";
+import { HomeHeader, WelcomeHeader } from "./home-header";
 
 export function Home() {
   return (
@@ -37,7 +36,7 @@ export function Home() {
 function Welcome({ children }: { children: ReactNode }) {
   return (
     <>
-      <HomeHeader />
+      <WelcomeHeader />
       <Page>{children}</Page>
     </>
   );
@@ -49,9 +48,6 @@ function Page({ children }: { children: ReactNode }) {
     <main className="flex flex-1 flex-col">
       <div className="theme-navy -mt-px bg-app pb-7">
         <div className="mx-auto max-w-6xl">
-          <div className="md:max-w-md">
-            <ShoppingSwitch current="/" />
-          </div>
           <div className="flex items-center gap-2 px-4 md:justify-between md:pb-6">
             <div className="min-w-0 flex-1">
               <h1 className="text-heading-xl md:text-display">

@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Deliver to" };
 
 export default function AddressPage() {
   return (
-    <ListPage title="Deliver to" backHref="/">
+    <ListPage title="Deliver to" backHref="/" backToLast>
       <Addresses />
     </ListPage>
   );

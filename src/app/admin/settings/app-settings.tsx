@@ -34,7 +34,7 @@ export function AppSettings() {
   }
 
   return (
-    <ListPage title="Settings" backHref="/admin/more">
+    <ListPage title="Settings" backHref="/admin/manage">
       {content}
     </ListPage>
   );

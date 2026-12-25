@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 type Handler = (event: object) => void;
 const handlers: Record<string, Handler> = {};
@@ -11,10 +11,20 @@ const self = {
     handlers[name] = handler;
   },
   location: { origin: "https://app.example" },
+  navigator: { userAgent: "" },
   registration: { showNotification },
   clients: { matchAll, openWindow },
 };
 new Function("self", readFileSync("public/sw.js", "utf8"))(self);
+
+/** Hands over a message at once, so no test has to wait for it. */
+class FakeChannel {
+  port1: { onmessage?: Handler; close: () => void } = { close: () => {} };
+  port2 = {
+    postMessage: (data: string) => this.port1.onmessage?.({ data }),
+  };
+}
+vi.stubGlobal("MessageChannel", FakeChannel);
 
 /** Runs a handler and waits for what it started, as the browser does. */
 async function fire(name: string, event: object) {
@@ -27,9 +37,14 @@ const tap = (url?: string) =>
     notification: { close: () => {}, data: url && { url } },
   });
 
-beforeEach(() => vi.resetAllMocks());
+beforeEach(() => {
+  vi.resetAllMocks();
+  vi.useFakeTimers();
+  self.navigator.userAgent = "Mozilla/5.0 (Android) Chrome/140 Mobile Safari";
+});
+afterEach(() => vi.useRealTimers());
 
-test("shows what the server sent, one alert for each order", async () => {
+test("shows what the server sent, one for each order", async () => {
   const data = {
     title: "New order",
     body: "₹230",
@@ -51,6 +66,45 @@ test("shows what the server sent, one alert for each order", async () => {
 test("always shows something", async () => {
   await fire("push", { data: null });
   expect(showNotification).toHaveBeenCalledWith("Ezyo", expect.anything());
+});
+
+/** A window of Ezyo. The page in it says that it has a pop-up, or says nothing. */
+const windowThat = (visibilityState: string, hasPopUp: boolean) => ({
+  visibilityState,
+  postMessage: (_message: string, [port]: FakeChannel["port2"][]) => {
+    if (hasPopUp) port.postMessage("shown");
+  },
+});
+async function pushNewOrder(windows: object[], more = { popUp: "yes" }) {
+  matchAll.mockResolvedValue(windows);
+  const data = { title: "New order", ...more };
+  const done = fire("push", { data: { json: () => ({ data }) } });
+  await vi.advanceTimersByTimeAsync(1_000);
+  await done;
+}
+
+test("stays quiet while the page the person looks at has a pop-up", async () => {
+  await pushNewOrder([windowThat("hidden", true), windowThat("visible", true)]);
+  expect(showNotification).not.toHaveBeenCalled();
+});
+
+test.each([
+  ["Ezyo is closed", []],
+  ["Ezyo is in the background", [windowThat("hidden", true)]],
+  ["the page does not answer", [windowThat("visible", false)]],
+])("shows a new order when %s", async (_, windows) => {
+  await pushNewOrder(windows);
+  expect(showNotification).toHaveBeenCalledTimes(1);
+});
+
+test("shows everything else, and on an iPhone also a new order", async () => {
+  const windows = [windowThat("visible", true)];
+  await pushNewOrder(windows, {} as { popUp: string });
+  expect(showNotification).toHaveBeenCalledTimes(1);
+
+  self.navigator.userAgent = "Mozilla/5.0 (iPhone) CriOS/140 Mobile Safari";
+  await pushNewOrder(windows);
+  expect(showNotification).toHaveBeenCalledTimes(2);
 });
 
 test("a tap opens the order in the window that is there", async () => {

@@ -33,7 +33,12 @@ export function useMyShop() {
   return shop;
 }
 
-type FrameProps = { title: string; backHref: string; children: ReactNode };
+type FrameProps = {
+  title: string;
+  backHref: string;
+  backToLast?: boolean;
+  children: ReactNode;
+};
 
 type ShopGateProps = Omit<FrameProps, "children"> & {
   /** Goes around the messages, so nothing moves when the screen itself is there. */
@@ -46,10 +51,9 @@ type ShopGateProps = Omit<FrameProps, "children"> & {
 /** Shows a seller screen to people who may use it, and says why to everyone else. */
 export function ShopGate({
   frame: Frame = ListPage,
-  title,
-  backHref,
   needs,
   children,
+  ...bar
 }: ShopGateProps) {
   const auth = useAuth();
   const shop = useMyShop();
@@ -68,11 +72,11 @@ export function ShopGate({
     state = (
       <EmptyState
         icon={Store}
-        title="You are not logged in"
-        subtitle="Log in with the mobile number of your shop."
+        title="You are not signed in"
+        subtitle="Sign in with the mobile number of your shop."
         action={
           <Button asChild>
-            <Link href="/login">Log in</Link>
+            <Link href="/login">Sign in</Link>
           </Button>
         }
       />
@@ -108,11 +112,7 @@ export function ShopGate({
     );
   }
 
-  return (
-    <Frame title={title} backHref={backHref}>
-      {state}
-    </Frame>
-  );
+  return <Frame {...bar}>{state}</Frame>;
 }
 
 /** Beside each other where the cards will be too: on a wide page, not in one column. */

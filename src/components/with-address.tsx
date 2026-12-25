@@ -24,7 +24,7 @@ type WithAddressProps = {
 export function WithAddress({ frame, children }: WithAddressProps) {
   return (
     <SignedIn
-      why="Log in with your mobile number to see the shops near you."
+      why="Sign in with your mobile number to see the shops near you."
       frame={frame}
     >
       {(profile) => (

@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
 type FrameProps = {
   title?: string;
   backHref?: string;
+  backToLast?: boolean;
   onBack?: () => void;
   subtitle?: ReactNode;
   trailing?: ReactNode;
@@ -31,6 +32,7 @@ type FrameProps = {
 export function Frame({
   title = "Shop",
   backHref = "/",
+  backToLast,
   onBack,
   subtitle,
   trailing,
@@ -42,6 +44,7 @@ export function Frame({
       <TopBar
         title={title}
         backHref={backHref}
+        backToLast={backToLast}
         onBack={onBack}
         subtitle={subtitle}
         trailing={trailing}

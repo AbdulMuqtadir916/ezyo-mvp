@@ -21,7 +21,7 @@ import { cn } from "@/lib/utils";
 
 export function Orders() {
   return (
-    <SignedIn why="Log in to see your orders.">
+    <SignedIn why="Sign in to see your orders.">
       {(profile) => <List key={profile.id} customerId={profile.id} />}
     </SignedIn>
   );
@@ -40,7 +40,7 @@ function List({ customerId }: { customerId: string }) {
       <LoadingCards />
     );
   }
-  if (orders.latest.data.length === 0) {
+  if (orders.latest.data.total === 0) {
     return (
       <EmptyState
         icon={ReceiptText}
@@ -58,9 +58,9 @@ function List({ customerId }: { customerId: string }) {
     <div className="flex flex-col gap-3 p-4">
       {orders.isStale ? <NotUpToDate retry={orders.reload} /> : null}
       <ul className="flex flex-col gap-3">
-        {orders.latest.data.map((order) => (
+        {orders.latest.data.orders.map((order) => (
           <li key={order.id}>
-            <Row order={order} now={now} />
+            <OrderCard order={order} now={now} />
           </li>
         ))}
       </ul>
@@ -68,7 +68,9 @@ function List({ customerId }: { customerId: string }) {
   );
 }
 
-function Row({ order, now }: { order: OrderSummary; now: number }) {
+type OrderCardProps = { order: OrderSummary; now: number };
+
+export function OrderCard({ order, now }: OrderCardProps) {
   const { status } = order;
   const needsAnswer = status === "awaiting_customer";
   return (
@@ -80,7 +82,7 @@ function Row({ order, now }: { order: OrderSummary; now: number }) {
       <span className="flex min-w-0 flex-1 flex-col items-start gap-1">
         <span className="line-clamp-2 text-heading-sm">{order.shop.name}</span>
         <span className="text-body-sm text-fg-secondary">
-          {formatDay(order.created_at)}
+          {formatDay(order.created_at, now)}
         </span>
         <Badge variant={badgeOf(status)}>{STATUS_TEXT[status]}</Badge>
         {needsAnswer ? (

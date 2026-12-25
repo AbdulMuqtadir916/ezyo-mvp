@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Your order" };
 
 export default function Page() {
   return (
-    <ListPage title="Your order" backHref="/orders">
+    <ListPage title="Your order" backHref="/orders" backToLast>
       <Suspense fallback={<LoadingCards />}>
         <OrderPage />
       </Suspense>

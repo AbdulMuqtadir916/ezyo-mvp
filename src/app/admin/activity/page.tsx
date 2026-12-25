@@ -5,5 +5,5 @@ export const metadata: Metadata = { title: "Activity log" };
 
 /** The same screen as the one of the owners, for all shops. */
 export default function AdminActivityPage() {
-  return <ActivityLog />;
+  return <ActivityLog backHref="/admin" backToLast />;
 }

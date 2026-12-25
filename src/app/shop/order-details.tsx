@@ -103,6 +103,7 @@ export function OrderDetails({
         isCentered
         title={`Order ${orderNumber(order.id)}`}
         backHref="/shop"
+        backToLast
       >
         <Columns
           summary={

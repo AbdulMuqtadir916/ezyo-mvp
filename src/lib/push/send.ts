@@ -38,6 +38,8 @@ export async function sendAlert({ tokens, ...data }: Alert): Promise<Result> {
           body: data.body,
           url: data.url,
           tag: data.tag,
+          // Firebase only takes text.
+          ...(data.hasPopUp ? { popUp: "yes" } : {}),
         },
         webpush: { headers: { Urgency: "high", TTL: String(KEEP_SECONDS) } },
       });

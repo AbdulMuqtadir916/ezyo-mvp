@@ -15,6 +15,7 @@ import {
   type AddressForm,
   type Pin,
 } from "@/lib/customer/new-address";
+import { goBack } from "@/lib/go-back";
 import { describeError } from "@/lib/supabase/describe-error";
 import { useMapAddress } from "@/lib/use-map-address";
 import { cn } from "@/lib/utils";
@@ -28,7 +29,7 @@ const empty: AddressForm = {
 
 export function NewAddress() {
   return (
-    <SignedIn why="Log in to save your address.">
+    <SignedIn why="Sign in to save your address.">
       {(profile) => <Form key={profile.id} profileId={profile.id} />}
     </SignedIn>
   );
@@ -72,7 +73,7 @@ function Form({ profileId }: { profileId: string }) {
       // Next.js keeps this page's state, so clear it for the next address.
       setForm(empty);
       setPin(null);
-      router.push("/");
+      if (!goBack("/address")) router.replace("/");
     } catch (reason) {
       const { message, unexpected } = describeError(reason);
       if (unexpected) Sentry.captureException(reason);

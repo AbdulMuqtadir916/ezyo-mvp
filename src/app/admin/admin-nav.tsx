@@ -1,6 +1,6 @@
 "use client";
 
-import { ChartNoAxesColumn, Ellipsis, History, Store } from "lucide-react";
+import { ChartNoAxesColumn, History, Settings, Store } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/components/auth-provider";
 import { PhoneNav, type Tab } from "@/components/bottom-nav";
@@ -10,14 +10,14 @@ const TABS: Tab[] = [
   { href: "/admin", label: "Dashboard", icon: ChartNoAxesColumn },
   { href: "/admin/shops", label: "Shops", icon: Store },
   { href: "/admin/activity", label: "Activity", icon: History },
-  { href: "/admin/more", label: "More", icon: Ellipsis },
+  { href: "/admin/manage", label: "Manage", icon: Settings },
 ];
 
-/** The screens that are not a tab of their own are all reached from More. */
+/** The screens that are not a tab of their own are all reached from Manage. */
 function openTab(pathname: string) {
   if (pathname === "/admin") return "/admin";
   const tab = TABS.slice(1).find(({ href }) => pathname.startsWith(href));
-  return tab?.href ?? "/admin/more";
+  return tab?.href ?? "/admin/manage";
 }
 
 /** The top of the admin screens on a tablet or computer. */

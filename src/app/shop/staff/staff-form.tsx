@@ -92,7 +92,7 @@ export function StaffForm({ shop, member, backHref, onDone }: StaffFormProps) {
             ) : (
               <div className={cn(CARD, "flex flex-col gap-6")}>
                 <p className="text-body-md text-fg-secondary">
-                  They log in with this mobile number, and then see your shop.
+                  They sign in with this mobile number, and then see your shop.
                 </p>
                 <Input
                   label="Name"

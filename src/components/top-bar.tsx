@@ -1,6 +1,5 @@
-import { ArrowLeft } from "lucide-react";
-import Link from "next/link";
 import type { ReactNode } from "react";
+import { BackLink } from "@/components/back-link";
 import { cn } from "@/lib/utils";
 
 type TopBarProps = {
@@ -10,8 +9,11 @@ type TopBarProps = {
   isCentered?: boolean;
   /** For a page of text and lists, which is narrower on a wide screen. */
   isNarrow?: boolean;
+  /** The page above this one, for the Back button. */
   backHref?: string;
-  /** Runs instead of going to backHref, for example to close a search first. */
+  /** For a page that opens from many places: Back leads to the one the person came from. */
+  backToLast?: boolean;
+  /** Runs instead of going back, for example to close a search first. */
   onBack?: () => void;
   /** Right side, for example the cart button. */
   trailing?: ReactNode;
@@ -25,6 +27,7 @@ export function TopBar({
   isCentered = false,
   isNarrow = false,
   backHref,
+  backToLast,
   onBack,
   trailing,
   children,
@@ -34,20 +37,7 @@ export function TopBar({
       <div className={cn("mx-auto max-w-6xl", isNarrow && "max-w-2xl")}>
         <div className="flex h-topbar items-center gap-3 px-4">
           {backHref ? (
-            <Link
-              href={backHref}
-              aria-label="Back"
-              onNavigate={
-                onBack &&
-                ((event) => {
-                  event.preventDefault();
-                  onBack();
-                })
-              }
-              className="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface-2"
-            >
-              <ArrowLeft aria-hidden className="size-6" />
-            </Link>
+            <BackLink href={backHref} toLast={backToLast} onBack={onBack} />
           ) : null}
           <div className={cn("min-w-0 flex-1", isCentered && "text-center")}>
             <h1 className="truncate text-heading-lg">{title}</h1>

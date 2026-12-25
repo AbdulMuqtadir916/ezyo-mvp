@@ -64,7 +64,7 @@ export function InstallSteps() {
         in your browser. It can be behind the ••• button.
       </li>
       <li>Choose “Add to Home Screen”, then “Add”.</li>
-      <li>Open Ezyo from the home screen, and log in once more.</li>
+      <li>Open Ezyo from the home screen, and sign in once more.</li>
     </ol>
   );
 }

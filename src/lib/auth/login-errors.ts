@@ -5,7 +5,7 @@ const messages: Record<string, string> = {
   "auth/code-expired": "That code has expired. Ask for a new one.",
   "auth/too-many-requests": "Too many tries. Wait a while, then try again.",
   "auth/network-request-failed": "No internet connection. Check it and try again.",
-  "auth/user-disabled": "This number cannot log in. Contact Ezyo.",
+  "auth/user-disabled": "This number cannot sign in. Contact Ezyo.",
 };
 
 /** What to show, and whether it is a fault on our side that Sentry should hear about. */

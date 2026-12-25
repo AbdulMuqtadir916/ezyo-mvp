@@ -60,6 +60,16 @@ test("a cancelled order tells the side that did not do it, or both", () => {
   });
 });
 
+test("only a new order has a pop-up in the open app", () => {
+  const popUps = (change: Partial<PushEvent>) =>
+    alertsFor(event(change)).map(({ hasPopUp }) => hasPopUp);
+  expect(popUps({ from_status: null, to_status: "new" })).toEqual([true]);
+  expect(popUps({ to_status: "cancelled", cancelled_by: "system" })).toEqual([
+    false,
+    false,
+  ]);
+});
+
 test("each side opens its own page, and a side without phones is left out", () => {
   const cancelled = event({ to_status: "cancelled", cancelled_by: "system" });
   expect(alertsFor(cancelled).map(({ url, tokens }) => [url, tokens])).toEqual([

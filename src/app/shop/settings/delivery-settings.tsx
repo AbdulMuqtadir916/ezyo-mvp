@@ -39,7 +39,7 @@ const METHODS: { method: PaymentMethod; label: string }[] = [
 /** When, where and for how much a shop delivers, and how customers pay. */
 export function DeliverySettings() {
   return (
-    <ShopGate title="Delivery settings" backHref="/shop/more" needs="owner">
+    <ShopGate title="Delivery settings" backHref="/shop/manage" needs="owner">
       {(shop) => <SettingsOf key={shop.id} shopId={shop.id} />}
     </ShopGate>
   );
@@ -64,7 +64,7 @@ function SettingsOf({ shopId }: { shopId: string }) {
   }
 
   return (
-    <ListPage title="Delivery settings" backHref="/shop/more">
+    <ListPage title="Delivery settings" backHref="/shop/manage">
       {content}
     </ListPage>
   );

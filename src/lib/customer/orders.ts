@@ -33,16 +33,27 @@ const SUMMARY =
 const MOST_ORDERS = 50;
 
 /** Shop staff may read the orders of their shop too, so ask for the person's own. */
-const ordersOf = (customerId: string, columns: string) =>
-  getSupabase().from("order").select(columns).eq("customer_id", customerId);
+const ordersOf = (customerId: string, columns: string, count?: "exact") =>
+  getSupabase()
+    .from("order")
+    .select(columns, { count })
+    .eq("customer_id", customerId);
 
 /** The newest first. */
-export async function loadOrders(customerId: string) {
-  const { data } = await ordersOf(customerId, `${SUMMARY}, shop(name)`)
+export async function loadOrders(customerId: string, most = MOST_ORDERS) {
+  const { data, count } = await ordersOf(
+    customerId,
+    `${SUMMARY}, shop(name)`,
+    "exact",
+  )
     .order("created_at", { ascending: false })
-    .limit(MOST_ORDERS)
+    .limit(most)
     .throwOnError();
-  return data as unknown as OrderSummary[];
+  return {
+    orders: data as unknown as OrderSummary[],
+    /** Of all their orders, also the ones that are not in the list. */
+    total: count ?? 0,
+  };
 }
 
 /** Null when this person has no such order. */
@@ -116,11 +127,3 @@ export function paymentText(order: Order): string | null {
     ? `Paid with ${PAYMENT_TEXT[order.payment_method_recorded ?? order.payment_method]}`
     : `Pay with ${PAYMENT_TEXT[order.payment_method]} when it arrives`;
 }
-
-const time = new Intl.DateTimeFormat("en-IN", {
-  hour: "numeric",
-  minute: "2-digit",
-  timeZone: "Asia/Kolkata",
-});
-
-export const formatTime = (at: string) => time.format(new Date(at));

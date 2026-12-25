@@ -6,6 +6,8 @@ type ListPageProps = {
   title: string;
   isCentered?: boolean;
   backHref?: string;
+  /** Back leads to the page the person came from. */
+  backToLast?: boolean;
   /** Right side of the top bar, for example the button to add something. */
   trailing?: ReactNode;
   children: ReactNode;
