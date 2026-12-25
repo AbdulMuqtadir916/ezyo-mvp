@@ -17,7 +17,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
-import { Sheet } from "@/components/ui/sheet";
+import { Sheet, SheetButtons } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { photosOf, type Item, type ProductDetails } from "@/lib/shop/catalogue";
@@ -38,6 +38,8 @@ import { copyItemHref, editItemHref } from "./links";
 type ItemSheetProps = {
   shop: MyShop;
   item: Item;
+  /** What was tapped. On a wide screen the menu opens next to it. */
+  button: Element;
   /** A category with items inside can't be deleted (R7). */
   holdsItems: boolean;
   onClose: () => void;
@@ -51,6 +53,7 @@ type View = "actions" | "stock" | "move" | "delete";
 export function ItemSheet({
   shop,
   item,
+  button,
   holdsItems,
   onClose,
   onChanged,
@@ -89,7 +92,11 @@ export function ItemSheet({
   };
 
   return (
-    <Sheet title={titles[view]} onClose={onClose}>
+    <Sheet
+      title={titles[view]}
+      beside={view === "actions" ? button : undefined}
+      onClose={onClose}
+    >
       {failure ? (
         <p role="alert" className="text-body-md text-error">
           {failure}
@@ -180,7 +187,10 @@ export function ItemSheet({
                 ? "This can't be undone. Past orders keep its name and price."
                 : "This can't be undone."}
           </p>
-          <div className="mt-2 flex flex-col gap-3">
+          <SheetButtons>
+            <Button variant="secondary" onClick={onClose}>
+              Cancel
+            </Button>
             {!holdsItems ? (
               <Button
                 variant="destructive"
@@ -206,10 +216,7 @@ export function ItemSheet({
                 Hide the category
               </Button>
             ) : null}
-            <Button variant="secondary" onClick={onClose}>
-              Cancel
-            </Button>
-          </div>
+          </SheetButtons>
         </>
       ) : null}
     </Sheet>

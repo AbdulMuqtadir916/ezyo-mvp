@@ -57,7 +57,7 @@ export function Products() {
 
 function Level({ shop, parentId }: { shop: MyShop; parentId: string | null }) {
   const showToast = useToast();
-  const [opened, setOpened] = useState<Item>();
+  const [opened, setOpened] = useState<{ item: Item; button: Element }>();
   const [sorting, setSorting] = useState<Item[]>();
   const level = useLoad(`${shop.id} ${parentId ?? ""}`, async () => {
     const [categories, items] = await Promise.all([
@@ -167,7 +167,7 @@ function Level({ shop, parentId }: { shop: MyShop; parentId: string | null }) {
                       // A category has no stock, so staff who only change stock just open it.
                       onActions={
                         canEdit || item.product_details
-                          ? () => setOpened(item)
+                          ? (button) => setOpened({ item, button })
                           : undefined
                       }
                     />
@@ -182,10 +182,10 @@ function Level({ shop, parentId }: { shop: MyShop; parentId: string | null }) {
       {opened ? (
         <ItemSheet
           shop={shop}
-          item={opened}
+          {...opened}
           holdsItems={
             level.data?.categories.some(
-              (one) => one.id === opened.id && one.child_kind !== "empty",
+              (one) => one.id === opened.item.id && one.child_kind !== "empty",
             ) ?? false
           }
           // Another item may be open by the time a slow change is done.
@@ -219,7 +219,13 @@ function Breadcrumb({ path }: { path: Category[] }) {
   );
 }
 
-function Row({ item, onActions }: { item: Item; onActions?: () => void }) {
+type RowProps = {
+  item: Item;
+  /** Gets the button that was tapped. */
+  onActions?: (button: Element) => void;
+};
+
+function Row({ item, onActions }: RowProps) {
   const product = item.product_details;
   const Icon = product ? Package : Folder;
   const main = cn(
@@ -270,7 +276,7 @@ function Row({ item, onActions }: { item: Item; onActions?: () => void }) {
         <button
           type="button"
           aria-haspopup="dialog"
-          onClick={onActions}
+          onClick={(event) => onActions?.(event.currentTarget)}
           className={cn(main, "pr-4")}
         >
           {content}
@@ -287,7 +293,7 @@ function Row({ item, onActions }: { item: Item; onActions?: () => void }) {
               type="button"
               aria-haspopup="dialog"
               aria-label={`Change ${item.name}`}
-              onClick={onActions}
+              onClick={(event) => onActions(event.currentTarget)}
               className={cn(
                 CARD_LINK,
                 "flex size-12 shrink-0 items-center justify-center rounded-full",

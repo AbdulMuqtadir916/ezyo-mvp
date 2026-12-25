@@ -35,6 +35,7 @@ it("gets a new token after the claim and before asking the database", async () =
   expect(await completeLogin(user())).toEqual({
     ...profile,
     has_shop: false,
+    job: null,
   });
   expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe("Bearer token");
   const refreshed = getIdToken.mock.calls.findIndex(([force]) => force === true);
@@ -64,7 +65,10 @@ it("stops when the server refuses", async () => {
 });
 
 it("knows when the person owns a shop or works in one", async () => {
-  loadMyShop.mockResolvedValue({ id: "s1" });
-  expect((await completeLogin(user("authenticated"))).has_shop).toBe(true);
+  loadMyShop.mockResolvedValue({ id: "s1", name: "Fresh Basket", role: "order_handler" });
+  expect(await completeLogin(user("authenticated"))).toMatchObject({
+    has_shop: true,
+    job: "Order handler at Fresh Basket",
+  });
   expect(loadMyShop).toHaveBeenCalledWith("p1");
 });

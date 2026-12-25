@@ -20,6 +20,9 @@ export function BottomBar({ className, children }: BottomBarProps) {
   );
 }
 
+/** For a text with a button beside it. */
+export const BAR = "flex items-center gap-4 rounded-xl bg-app p-4 shadow-lg";
+
 /** For a Button with variant="navy" that is the whole bar. */
 export const BAR_BUTTON =
   "h-auto w-full gap-4 rounded-xl p-4 disabled:bg-app disabled:text-fg-secondary";

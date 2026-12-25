@@ -6,7 +6,7 @@ import type { Address } from "./addresses";
 import type { NearbyShop } from "./nearby-shops";
 
 const ITEM = `id, parent_id, name, image_urls, is_hidden, product_details(
-  unit, variant_mode, mrp, selling_price, in_stock,
+  brand, unit, variant_mode, mrp, selling_price, in_stock,
   size_variant(id, label, mrp, selling_price, in_stock, image_url),
   weight_config(unit, price_per_unit, min_qty, max_qty, step)
 )`;
@@ -15,6 +15,8 @@ const MOST_RECENT = 10;
 /** Enough to find those ten, unless someone orders the same few things every time. */
 const ORDERS_TO_LOOK_AT = 20;
 const LONGEST_WAIT_MS = 1000;
+/** Two rows on a wide screen. */
+const MOST_ALIKE = 8;
 
 export type ShopItem = Item & { parent_id: string | null };
 
@@ -62,6 +64,47 @@ export async function loadLevel(shopId: string, parentId: string | null) {
     .order("sort_order", SIZES)
     .throwOnError();
   return data as unknown as ShopItem[];
+}
+
+/** One product, or null when it is gone or hidden. */
+export async function loadProduct(shopId: string, id: string) {
+  const { data } = await visibleNodes(shopId, ITEM)
+    .eq("node_type", "product")
+    .eq("id", id)
+    .order("sort_order", SIZES)
+    .maybeSingle()
+    .throwOnError();
+  return data as unknown as ShopItem | null;
+}
+
+/** What else can be ordered from the category of this product, and what that is called. */
+export async function loadMoreLike(
+  shopId: string,
+  { id, parent_id }: ShopItem,
+) {
+  const [level, category] = await Promise.all([
+    loadLevel(shopId, parent_id),
+    parent_id ? loadName(shopId, parent_id) : null,
+  ]);
+  return { category, items: pickAlike(level, id) };
+}
+
+async function loadName(shopId: string, id: string) {
+  const { data } = await visibleNodes(shopId, "name")
+    .eq("id", id)
+    .maybeSingle()
+    .throwOnError();
+  return (data as unknown as { name: string } | null)?.name ?? null;
+}
+
+/** The first ones beside this product, in the seller's order. */
+export function pickAlike(level: ShopItem[], productId: string): ShopItem[] {
+  return level
+    .filter(
+      ({ id, product_details }) =>
+        id !== productId && product_details && !isOutOfStock(product_details),
+    )
+    .slice(0, MOST_ALIKE);
 }
 
 /** Everything the shop sells, category by category, as its catalogue goes. */

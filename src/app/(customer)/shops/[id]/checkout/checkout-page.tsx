@@ -12,6 +12,7 @@ import { UpiDetails } from "@/components/upi-details";
 import { placeOrder } from "@/lib/customer/place-order";
 import { saveName } from "@/lib/customer/profile";
 import {
+  isPriceOf,
   PROBLEMS,
   whyBlocked,
   type PaymentMethod,
@@ -21,9 +22,9 @@ import {
 import { formatPaise } from "@/lib/money";
 import { useChange } from "@/lib/use-change";
 import {
-  Blocked,
   CartScreen,
   DeliverTo,
+  Notice,
   Totals,
   type CartView,
 } from "../cart-screen";
@@ -37,13 +38,26 @@ export function CheckoutPage() {
 }
 
 function Checkout(view: CartView) {
-  const { shopId, address, lines, quote, isUpdating, reload, showOrder } = view;
+  const {
+    shopId,
+    address,
+    lines,
+    setLine,
+    quote,
+    isUpdating,
+    reload,
+    showOrder,
+  } = view;
   const { profile, setName } = useAuth();
   const [wanted, setWanted] = useState<PaymentMethod>();
   const [name, setNameText] = useState("");
   const [nameError, setNameError] = useState<string>();
   const nameField = useRef<HTMLInputElement>(null);
   const { running, failure, run } = useChange();
+  const cart = JSON.stringify([address.id, lines]);
+  const [failedCart, setFailedCart] = useState<string>();
+  // What went wrong was about another cart.
+  if (failedCart && failedCart !== cart) setFailedCart(undefined);
   const blocked = whyBlocked(quote, address.label);
   const accepted = quote.accepted_payment_methods;
   // The shop can stop taking a method while this is open.
@@ -71,23 +85,21 @@ function Checkout(view: CartView) {
         }),
       );
     });
+    if (isPlaced) return;
+    setFailedCart(cart);
     // Show what the shop changed in the meantime.
-    if (!isPlaced) reload();
+    reload();
   }
 
   return (
     <Columns
-      summary={
-        <>
-          {" "}
-          <Totals quote={quote} isUpdating={isUpdating} />
-          {blocked ? <Blocked>{blocked}</Blocked> : null}
-          {failure ? (
-            <p role="alert" className="text-body-md text-error">
-              {failure}
-            </p>
-          ) : null}
-        </>
+      summary={<Totals quote={quote} isUpdating={isUpdating} />}
+      message={
+        blocked ? (
+          <Notice>{blocked}</Notice>
+        ) : failure && failedCart ? (
+          <Notice isFailure>{failure}</Notice>
+        ) : null
       }
       button={
         <Button
@@ -138,7 +150,14 @@ function Checkout(view: CartView) {
               key={`${line.product_id} ${line.size_id}`}
               className="border-b border-line py-3 last:border-0"
             >
-              <Line line={line} />
+              <Line
+                line={line}
+                isOrdering={running !== undefined}
+                onRemove={() => {
+                  const picked = lines.find((one) => isPriceOf(line, one));
+                  if (picked) setLine({ ...picked, amount: 0 });
+                }}
+              />
             </li>
           ))}
         </ul>
@@ -147,11 +166,19 @@ function Checkout(view: CartView) {
   );
 }
 
-function Line({ line }: { line: QuoteLine }) {
+type LineProps = {
+  line: QuoteLine;
+  isOrdering: boolean;
+  onRemove: () => void;
+};
+
+function Line({ line, isOrdering, onRemove }: LineProps) {
+  const name = line.name ?? "An item";
+
   return (
     <div className="flex items-center gap-3">
       <div className="min-w-0 flex-1">
-        <p className="line-clamp-2 text-body-lg">{line.name ?? "An item"}</p>
+        <p className="line-clamp-2 text-body-lg">{name}</p>
         {line.problem ? (
           <p className="text-body-sm text-warning">{PROBLEMS[line.problem]}</p>
         ) : (
@@ -161,7 +188,17 @@ function Line({ line }: { line: QuoteLine }) {
           </p>
         )}
       </div>
-      {line.problem ? null : (
+      {line.problem ? (
+        <Button
+          variant="tertiary"
+          size="md"
+          aria-label={`Remove ${name}`}
+          disabled={isOrdering}
+          onClick={onRemove}
+        >
+          Remove
+        </Button>
+      ) : (
         <p className="text-heading-sm">{formatPaise(line.line_total ?? 0)}</p>
       )}
     </div>

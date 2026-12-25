@@ -6,6 +6,7 @@ import type { ProductDetails } from "@/lib/shop/catalogue";
 import {
   inTreeOrder,
   isId,
+  pickAlike,
   pickRecent,
   toPatterns,
   withRecent,
@@ -135,4 +136,23 @@ it("goes through the catalogue category by category", () => {
   expect(
     inTreeOrder(products, categories).map((product) => product.index),
   ).toEqual([3, 4, 2, 0, 1]);
+});
+
+it("suggests what can be ordered from the same category, but not the product itself", () => {
+  const level = [
+    product("this"),
+    { ...product("category"), product_details: null },
+    product("out", { in_stock: false }),
+    ...Array.from({ length: 9 }, (_, index) => product(`p${index}`)),
+  ];
+  expect(pickAlike(level, "this").map(({ id }) => id)).toEqual([
+    "p0",
+    "p1",
+    "p2",
+    "p3",
+    "p4",
+    "p5",
+    "p6",
+    "p7",
+  ]);
 });

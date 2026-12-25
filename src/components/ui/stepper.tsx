@@ -1,4 +1,4 @@
-import { Minus, Plus, Trash2 } from "lucide-react";
+import { Minus, Plus } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
@@ -11,7 +11,7 @@ type StepperProps = {
   onLess?: () => void;
   /** Left out at the largest amount. */
   onMore?: () => void;
-  /** Less takes it out of the cart. */
+  /** Less takes it out of the cart. A screen reader says so. */
   isLast?: boolean;
   /** "green" stands out on a picture, "grey" is for a list. */
   tone?: "green" | "grey";
@@ -41,9 +41,8 @@ export function Stepper({
     >
       <StepButton
         label={isLast ? `Remove ${label}` : `Less: ${label}`}
-        icon={isLast ? Trash2 : Minus}
+        icon={Minus}
         onClick={onLess}
-        className={isLast ? "text-error" : undefined}
       />
       <span aria-live="polite" className="min-w-6 text-center text-heading-sm">
         {value}
@@ -53,12 +52,7 @@ export function Stepper({
   );
 }
 
-function StepButton({
-  label,
-  icon: Icon,
-  onClick,
-  className,
-}: RoundButtonProps & { className?: string }) {
+function StepButton({ label, icon: Icon, onClick }: RoundButtonProps) {
   return (
     <button
       type="button"
@@ -66,10 +60,7 @@ function StepButton({
       // Not disabled: that would take the focus away at the last step.
       aria-disabled={!onClick || undefined}
       onClick={onClick}
-      className={cn(
-        "flex size-11 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 aria-disabled:opacity-40",
-        className,
-      )}
+      className="flex size-11 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 aria-disabled:opacity-40"
     >
       <Icon aria-hidden className="size-5" />
     </button>
