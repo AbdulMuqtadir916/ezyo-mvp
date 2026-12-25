@@ -55,14 +55,14 @@ export function CartScreen({ title, backTo, children }: CartScreenProps) {
   const { length } = useCart(id).lines;
 
   return (
-    <div className="flex flex-1 flex-col bg-app-alt">
+    <>
       <TopBar
         title={title}
         subtitle={known && length > 0 ? itemsText(length) : undefined}
         isCentered
         backHref={known ? backTo(id) : "/"}
       />
-      <main className="flex flex-1 flex-col">
+      <main className="flex flex-1 flex-col bg-app-alt">
         {known ? (
           <WithAddress>
             {(address) => (
@@ -84,7 +84,7 @@ export function CartScreen({ title, backTo, children }: CartScreenProps) {
           />
         )}
       </main>
-    </div>
+    </>
   );
 }
 

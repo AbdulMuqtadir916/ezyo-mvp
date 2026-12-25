@@ -6,12 +6,14 @@ import { customerTabs, openTab, type Tab } from "@/components/bottom-nav";
 import { Logo } from "@/components/logo";
 import { cn } from "@/lib/utils";
 
-/** The HeaderBar of the customer screens. Home has the tabs in its own header. */
+/** The HeaderBar of the customer screens. */
 export function SiteHeader() {
-  const pathname = usePathname();
-  if (pathname === "/") return null;
   return (
-    <HeaderBar homeHref="/" tabs={customerTabs} current={openTab(pathname)} />
+    <HeaderBar
+      homeHref="/"
+      tabs={customerTabs}
+      current={openTab(usePathname())}
+    />
   );
 }
 
@@ -34,41 +36,30 @@ export function HeaderBar({ homeHref, tabs = [], current }: HeaderBarProps) {
         >
           <Logo />
         </Link>
-        <HeaderTabs tabs={tabs} current={current} />
+        {tabs.length > 0 ? (
+          <nav aria-label="Main">
+            <ul className="flex gap-2">
+              {tabs.map(({ href, label, icon: Icon }) => (
+                <li key={href}>
+                  <Link
+                    href={href}
+                    aria-current={href === current ? "page" : undefined}
+                    className={cn(
+                      "flex h-11 items-center gap-2 rounded-full px-4 text-label-lg outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40",
+                      href === current
+                        ? "bg-surface-2 text-fg-brand"
+                        : "text-fg-secondary",
+                    )}
+                  >
+                    <Icon aria-hidden className="size-5" />
+                    {label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ) : null}
       </div>
     </div>
-  );
-}
-
-type HeaderTabsProps = Pick<HeaderBarProps, "tabs" | "current"> & {
-  /** Beside a search bar: only icons, until there is room for the words. */
-  isCompact?: boolean;
-};
-
-export function HeaderTabs({ tabs = [], current, isCompact }: HeaderTabsProps) {
-  if (tabs.length === 0) return null;
-  return (
-    <nav aria-label="Main">
-      <ul className={cn("flex gap-2", isCompact && "gap-0 lg:gap-1")}>
-        {tabs.map(({ href, label, icon: Icon }) => (
-          <li key={href}>
-            <Link
-              href={href}
-              aria-current={href === current ? "page" : undefined}
-              className={cn(
-                "flex h-11 items-center gap-2 rounded-full px-4 text-label-lg outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40",
-                isCompact && "max-lg:px-3",
-                href === current
-                  ? "bg-surface-2 text-fg-brand"
-                  : "text-fg-secondary hover:text-fg",
-              )}
-            >
-              <Icon aria-hidden className="size-5" />
-              <span className={cn(isCompact && "max-lg:sr-only")}>{label}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </nav>
   );
 }

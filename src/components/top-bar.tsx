@@ -30,16 +30,7 @@ export function TopBar({
   children,
 }: TopBarProps) {
   return (
-    <header
-      className={cn(
-        "sticky top-0 z-10 bg-app pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 light:border-b",
-        // A wide screen has the tabs at the top already, so there this is the heading of
-        // the page and no second bar. Only what belongs to it stays in sight.
-        children
-          ? "md:top-siteheader"
-          : "md:static md:pt-5 md:pb-0 light:md:border-b-0 light:md:bg-transparent",
-      )}
-    >
+    <header className="sticky top-0 z-10 bg-app pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 md:top-siteheader light:border-b">
       <div className={cn("mx-auto max-w-6xl", isNarrow && "max-w-2xl")}>
         <div className="flex h-topbar items-center gap-3 px-4">
           {backHref ? (
@@ -53,10 +44,7 @@ export function TopBar({
                   onBack();
                 })
               }
-              className={cn(
-                "flex size-11 shrink-0 items-center justify-center rounded-full bg-surface-2",
-                !children && "light:md:bg-app",
-              )}
+              className="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface-2"
             >
               <ArrowLeft aria-hidden className="size-6" />
             </Link>

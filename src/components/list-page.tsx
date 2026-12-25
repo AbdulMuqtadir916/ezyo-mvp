@@ -27,9 +27,9 @@ function Page({
   ...bar
 }: ListPageProps & { isNarrow?: boolean }) {
   return (
-    <div className="flex flex-1 flex-col bg-app-alt">
+    <>
       <TopBar isNarrow={isNarrow} {...bar} />
-      <main className="flex flex-1 flex-col">
+      <main className="flex flex-1 flex-col bg-app-alt">
         <div
           className={cn(
             "mx-auto flex w-full max-w-6xl flex-1 flex-col",
@@ -39,6 +39,6 @@ function Page({
           {children}
         </div>
       </main>
-    </div>
+    </>
   );
 }
