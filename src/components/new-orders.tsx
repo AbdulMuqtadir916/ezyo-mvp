@@ -12,6 +12,7 @@ import {
   type ReactNode,
 } from "react";
 import { useAuth } from "@/components/auth-provider";
+import { IconCircle } from "@/components/card";
 import { Button } from "@/components/ui/button";
 import { useAlerts } from "@/lib/alerts";
 import { useOrderChanges } from "@/lib/shop/order-changes";
@@ -91,12 +92,10 @@ function PopUp({ waiting }: { waiting: WaitingOrder[] }) {
     <div
       role="alert"
       // Above the tabs, or above the BottomBar, which says how high it is.
-      className="theme-navy fixed inset-x-4 bottom-[max(4.75rem+env(safe-area-inset-bottom),var(--bottom-bar,0px))] z-30 mx-auto max-w-sm rounded-xl border border-line-strong bg-surface-solid p-4 text-fg shadow-xl motion-safe:animate-pop-up md:right-6 md:bottom-[max(1.5rem,var(--bottom-bar,0px))] md:left-auto md:w-96"
+      className="fixed inset-x-4 bottom-[max(4.75rem+env(safe-area-inset-bottom),var(--bottom-bar,0px))] z-30 mx-auto max-w-sm rounded-xl border border-primary-500 bg-app p-4 shadow-xl motion-safe:animate-pop-up md:right-6 md:bottom-[max(1.5rem,var(--bottom-bar,0px))] md:left-auto md:w-96"
     >
       <div className="flex items-start gap-3">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface-2">
-          <ClipboardList aria-hidden className="size-5 text-fg-brand" />
-        </span>
+        <IconCircle icon={ClipboardList} />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <p className="text-heading-sm">{title}</p>
           {text ? (
