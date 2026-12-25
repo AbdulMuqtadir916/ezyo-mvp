@@ -10,16 +10,22 @@ import {
   useTransition,
   type ReactNode,
 } from "react";
+import { useAuth } from "@/components/auth-provider";
 import { CARD, IconCircle } from "@/components/card";
 import { EmptyState } from "@/components/empty-state";
 import { PriceSummary } from "@/components/price-summary";
 import { LoadFailed, LoadingCards } from "@/components/signed-in";
 import { TopBar } from "@/components/top-bar";
 import { Button } from "@/components/ui/button";
-import { WithAddress } from "@/components/with-address";
-import type { Address } from "@/lib/customer/addresses";
+import { WithPlace } from "@/components/with-place";
 import { isId } from "@/lib/customer/browse";
 import { useCart, type CartLine } from "@/lib/customer/cart";
+import { onTheWay } from "@/lib/customer/on-the-way";
+import {
+  changePlace,
+  placeKey,
+  type DeliveryPlace,
+} from "@/lib/customer/place";
 import {
   findLostOrder,
   forgetAttempt,
@@ -32,7 +38,7 @@ import { cn } from "@/lib/utils";
 
 export type CartView = {
   shopId: string;
-  address: Address;
+  place: DeliveryPlace;
   lines: CartLine[];
   setLine: (line: CartLine) => void;
   /** What it costs. While a changed cart is worked out, this is the last answer. */
@@ -45,11 +51,18 @@ export type CartView = {
 type CartScreenProps = {
   title: string;
   backTo: (shopId: string) => string;
+  /** For an order it takes a saved address. To see what a cart costs, a place is enough. */
+  needsAddress?: boolean;
   children: (view: CartView) => ReactNode;
 };
 
 /** What the cart and the checkout share: both show the cart as the database sees it now. */
-export function CartScreen({ title, backTo, children }: CartScreenProps) {
+export function CartScreen({
+  title,
+  backTo,
+  needsAddress = false,
+  children,
+}: CartScreenProps) {
   const { id } = useParams<{ id: string }>();
   const known = isId(id);
   const { length } = useCart(id).lines;
@@ -65,13 +78,22 @@ export function CartScreen({ title, backTo, children }: CartScreenProps) {
       />
       <main className="flex flex-1 flex-col bg-app-alt">
         {known ? (
-          <WithAddress>
-            {(address) => (
-              <Quoted key={id} shopId={id} address={address}>
-                {children}
-              </Quoted>
-            )}
-          </WithAddress>
+          <WithPlace>
+            {(place) =>
+              needsAddress && !place.id && length > 0 ? (
+                <ToAddress shopId={id} />
+              ) : (
+                // The answer for another place says nothing about this one.
+                <Quoted
+                  key={`${id} ${placeKey(place)}`}
+                  shopId={id}
+                  place={place}
+                >
+                  {children}
+                </Quoted>
+              )
+            }
+          </WithPlace>
         ) : (
           <EmptyState
             icon={Store}
@@ -89,17 +111,27 @@ export function CartScreen({ title, backTo, children }: CartScreenProps) {
   );
 }
 
-type QuotedProps = Pick<CartView, "shopId" | "address"> &
+/** Leads to what an order still needs. From there it goes on to the checkout. */
+function ToAddress({ shopId }: { shopId: string }) {
+  const router = useRouter();
+  const { isSignedIn } = useAuth();
+  const step = isSignedIn ? "/address/new" : "/login";
+  useEffect(() => {
+    router.replace(onTheWay(step, shopId));
+  }, [router, step, shopId]);
+  return <LoadingCards />;
+}
+
+type QuotedProps = Pick<CartView, "shopId" | "place"> &
   Pick<CartScreenProps, "children">;
 
-function Quoted({ shopId, address, children }: QuotedProps) {
+function Quoted({ shopId, place, children }: QuotedProps) {
   const router = useRouter();
   const { lines, setLine, clear } = useCart(shopId);
   const [isLeaving, startLeaving] = useTransition();
   const isEmpty = lines.length === 0;
-  const quote = useLoad(
-    isEmpty ? null : `${shopId} ${address.id} ${JSON.stringify(lines)}`,
-    () => loadQuote(shopId, address.id, lines),
+  const quote = useLoad(isEmpty ? null : JSON.stringify(lines), () =>
+    loadQuote(shopId, place, lines),
   );
   const [last, setLast] = useState<Quote>();
   if (quote.data && quote.data !== last) setLast(quote.data);
@@ -121,7 +153,7 @@ function Quoted({ shopId, address, children }: QuotedProps) {
   const showLostOrder = useEffectEvent(
     ({ id, sent }: NonNullable<Awaited<ReturnType<typeof findLostOrder>>>) => {
       forgetAttempt(shopId);
-      showOrder({ id, changesLost: !isSameCart(sent, address.id, lines) });
+      showOrder({ id, changesLost: !isSameCart(sent, place.id, lines) });
     },
   );
   useEffect(() => {
@@ -159,11 +191,25 @@ function Quoted({ shopId, address, children }: QuotedProps) {
       <LoadFailed title="We could not load your cart" retry={quote.reload} />
     );
   }
+  if (quote.status === "ready" && !quote.data) {
+    return (
+      <EmptyState
+        icon={Store}
+        title="This shop is not on Ezyo right now"
+        subtitle="Your cart stays here until it is back."
+        action={
+          <Button asChild>
+            <Link href="/">See shops near you</Link>
+          </Button>
+        }
+      />
+    );
+  }
   if (!shown) return <LoadingCards />;
 
   return children({
     shopId,
-    address,
+    place,
     lines,
     setLine,
     quote: withoutRemoved(shown, lines),
@@ -173,7 +219,7 @@ function Quoted({ shopId, address, children }: QuotedProps) {
   });
 }
 
-export function DeliverTo({ address }: { address: Address }) {
+export function DeliverTo({ place }: { place: DeliveryPlace }) {
   return (
     <section
       aria-label="Delivering to"
@@ -184,14 +230,16 @@ export function DeliverTo({ address }: { address: Address }) {
         <p className="text-overline text-fg-secondary uppercase">
           Delivering to
         </p>
-        <p className="text-heading-sm wrap-anywhere">{address.label}</p>
+        <p className="text-heading-sm wrap-anywhere first-letter:uppercase">
+          {place.label}
+        </p>
         <p className="line-clamp-2 text-body-sm text-fg-secondary">
-          {address.address}
+          {place.address}
         </p>
       </div>
       <Link
-        href="/address"
-        aria-label="Change address"
+        href={changePlace(place)}
+        aria-label={place.id ? "Change address" : "Change location"}
         className="-mt-2 flex min-h-11 items-center rounded-md text-label-lg text-fg-brand outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
       >
         Change

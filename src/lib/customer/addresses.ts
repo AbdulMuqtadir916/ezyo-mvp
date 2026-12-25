@@ -1,4 +1,7 @@
+import { useSyncExternalStore } from "react";
+import { readPhone, watchPhone, writePhone } from "@/lib/phone-storage";
 import { getSupabase } from "@/lib/supabase/client";
+import { forgetPlace } from "./place";
 
 export type Address = {
   id: string;
@@ -22,8 +25,16 @@ export async function loadAddresses() {
     .order("id")
     .throwOnError();
   const all = data as Address[];
-  return { all, chosen: pickChosen(all, readChosenId()) };
+  return { all, chosen: pickChosen(all, readPhone(STORAGE_KEY)) };
 }
+
+/** For pages that depend on the address: another id means that another one was chosen. */
+export const useChosenId = () =>
+  useSyncExternalStore(
+    watchPhone,
+    () => readPhone(STORAGE_KEY),
+    () => null,
+  );
 
 /** The address picked on this phone, or else the first one. */
 export function pickChosen(all: Address[], id: string | null): Address | null {
@@ -44,17 +55,6 @@ export async function addAddress(
 }
 
 export function chooseAddress(id: string) {
-  try {
-    localStorage.setItem(STORAGE_KEY, id);
-  } catch {
-    // Storage can be blocked. The first address is used then.
-  }
-}
-
-function readChosenId() {
-  try {
-    return localStorage.getItem(STORAGE_KEY);
-  } catch {
-    return null;
-  }
+  forgetPlace();
+  writePhone(STORAGE_KEY, id);
 }

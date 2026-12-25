@@ -27,13 +27,13 @@ function goTo(fits: (page: URL) => boolean): boolean {
 export const goBackTo = (address: string) =>
   goTo((page) => addressOf(page) === address);
 
-/** Goes back to the page the person came from. Pages below `leaving` don't count. */
-export function goBack(leaving?: string): boolean {
+/** Goes back to the page the person came from. Pages below one of `leaving` don't count. */
+export function goBack(...leaving: string[]): boolean {
   const here = addressOf(window.location);
   return goTo((page) => {
     // Saving a form can leave the same page behind twice.
     if (addressOf(page) === here) return false;
-    if (leaving && page.pathname.startsWith(leaving)) return false;
+    if (leaving.some((path) => page.pathname.startsWith(path))) return false;
     // After an order there is nothing left to see in the cart.
     const cart = /^\/shops\/([^/]+)\/(cart|checkout)$/.exec(page.pathname);
     return !cart || !isCartEmpty(cart[1]);

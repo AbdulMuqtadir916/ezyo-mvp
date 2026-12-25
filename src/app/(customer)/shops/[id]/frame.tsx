@@ -11,8 +11,8 @@ import {
 } from "@/components/signed-in";
 import { TopBar } from "@/components/top-bar";
 import { Button } from "@/components/ui/button";
-import type { Address } from "@/lib/customer/addresses";
 import type { NearbyShop } from "@/lib/customer/nearby-shops";
+import { changePlace, type DeliveryPlace } from "@/lib/customer/place";
 import type { Loaded } from "@/lib/use-load";
 import { cn } from "@/lib/utils";
 
@@ -74,12 +74,13 @@ export function NoPage() {
 
 type NoShopProps = {
   shop: Loaded<NearbyShop | null>;
-  address: Address;
+  place: DeliveryPlace;
   frame: FrameComponent;
 };
 
 /** Stands in for the page while there is no shop to show, or when it does not deliver here. */
-export function NoShop({ shop, address, frame: Frame }: NoShopProps) {
+export function NoShop({ shop, place, frame: Frame }: NoShopProps) {
+  const kind = place.id ? "address" : "location";
   return (
     <Frame>
       {shop.status === "loading" ? (
@@ -89,12 +90,12 @@ export function NoShop({ shop, address, frame: Frame }: NoShopProps) {
       ) : (
         <EmptyState
           icon={MapPin}
-          title={`This shop does not deliver to ${address.label}`}
-          subtitle="Choose another address, or see the shops that do."
+          title={`This shop does not deliver to ${place.label}`}
+          subtitle={`Choose another ${kind}, or see the shops that do.`}
           action={
             <div className="flex flex-col gap-3">
               <Button asChild>
-                <Link href="/address">Change address</Link>
+                <Link href={changePlace(place)}>Change {kind}</Link>
               </Button>
               <SeeShops />
             </div>

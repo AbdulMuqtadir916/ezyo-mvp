@@ -17,8 +17,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { landingPage } from "@/lib/auth/landing-page";
 import { describeLoginError } from "@/lib/auth/login-errors";
+import { checkoutOf, orderFrom } from "@/lib/customer/on-the-way";
 import { saveName } from "@/lib/customer/profile";
 import { getFirebaseAuth, isFirebaseConfigured } from "@/lib/firebase/client";
+import { goBack } from "@/lib/go-back";
 import { toInternationalPhone } from "@/lib/phone";
 import { useChange } from "@/lib/use-change";
 
@@ -39,7 +41,12 @@ export function LoginForm() {
 
   useEffect(() => {
     // Someone new says their name first.
-    if (profile?.name) router.replace(landingPage(profile));
+    if (!profile?.name) return;
+    const orderAt = orderFrom(window.location.search);
+    const start = landingPage(profile);
+    if (orderAt) router.replace(checkoutOf(orderAt));
+    // A customer looked around before signing in, and goes on right there.
+    else if (start !== "/" || !goBack("/login")) router.replace(start);
   }, [profile, router]);
 
   useEffect(() => {

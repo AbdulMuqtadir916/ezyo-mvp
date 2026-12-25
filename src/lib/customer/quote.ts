@@ -1,6 +1,7 @@
 import { formatPaise } from "@/lib/money";
 import { getSupabase } from "@/lib/supabase/client";
 import type { CartLine } from "./cart";
+import type { DeliveryPlace } from "./place";
 
 export type PaymentMethod = "cash" | "upi";
 
@@ -36,20 +37,41 @@ export type Quote = {
   blocked_by: "address" | "closed" | "items" | "minimum" | null;
 };
 
-/** What the cart costs now, and whether it can be ordered. The database works it out. */
+/** How the shop gets paid comes with an address, which an order needs too. */
+const NOT_PAYABLE_YET = {
+  accepted_payment_methods: [],
+  upi_id: null,
+  upi_qr_url: null,
+};
+
+/**
+ * What the cart costs now, and whether it can be ordered. The database works it out. Null for
+ * a shop that is not on Ezyo at the moment.
+ */
 export async function loadQuote(
   shopId: string,
-  addressId: string,
+  { id, lat, lng }: DeliveryPlace,
   lines: CartLine[],
-): Promise<Quote> {
-  const { data } = await getSupabase()
-    .rpc("quote_order", {
-      shop_id: shopId,
-      address_id: addressId,
-      cart: toCart(lines),
-    })
-    .throwOnError();
-  return data as Quote;
+): Promise<Quote | null> {
+  const cart = toCart(lines);
+  if (id) {
+    const { data } = await getSupabase()
+      .rpc("quote_order", { shop_id: shopId, address_id: id, cart })
+      .throwOnError();
+    return data as Quote;
+  }
+  const { data, error } = await getSupabase().rpc("quote_cart", {
+    shop_id: shopId,
+    lat,
+    lng,
+    cart,
+  });
+  if (error?.code === "PT404") return null;
+  if (error) throw error;
+  return {
+    ...NOT_PAYABLE_YET,
+    ...(data as Omit<Quote, keyof typeof NOT_PAYABLE_YET>),
+  };
 }
 
 export const isPriceOf = (quoted: QuoteLine, line: CartLine) =>
@@ -79,10 +101,10 @@ export function toCart(lines: CartLine[]) {
   }));
 }
 
-export function whyBlocked(quote: Quote, addressLabel: string): string | null {
+export function whyBlocked(quote: Quote, placeLabel: string): string | null {
   switch (quote.blocked_by) {
     case "address":
-      return `${quote.shop_name} can't deliver to ${addressLabel} right now.`;
+      return `${quote.shop_name} can't deliver to ${placeLabel} right now.`;
     case "closed":
       return `${quote.shop_name} is closed now. Your cart stays here until it opens.`;
     case "items":

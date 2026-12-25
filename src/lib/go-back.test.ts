@@ -83,3 +83,9 @@ test("leaves the address pages at once after choosing one", () => {
   goBack("/address");
   expect(go).toHaveBeenCalledWith(-2);
 });
+
+test("leaves the page for a place too, on the way to a saved address", () => {
+  visit(["/shops/1", "/location", "/address", "/address/new"]);
+  goBack("/address", "/location");
+  expect(go).toHaveBeenCalledWith(-3);
+});

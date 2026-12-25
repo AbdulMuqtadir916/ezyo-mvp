@@ -31,7 +31,11 @@ import {
 
 export function CheckoutPage() {
   return (
-    <CartScreen title="Checkout" backTo={(shopId) => `/shops/${shopId}/cart`}>
+    <CartScreen
+      title="Checkout"
+      backTo={(shopId) => `/shops/${shopId}/cart`}
+      needsAddress
+    >
       {(view) => <Checkout {...view} />}
     </CartScreen>
   );
@@ -40,7 +44,7 @@ export function CheckoutPage() {
 function Checkout(view: CartView) {
   const {
     shopId,
-    address,
+    place,
     lines,
     setLine,
     quote,
@@ -54,16 +58,19 @@ function Checkout(view: CartView) {
   const [nameError, setNameError] = useState<string>();
   const nameField = useRef<HTMLInputElement>(null);
   const { running, failure, run } = useChange();
-  const cart = JSON.stringify([address.id, lines]);
+  const cart = JSON.stringify(lines);
   const [failedCart, setFailedCart] = useState<string>();
   // What went wrong was about another cart.
   if (failedCart && failedCart !== cart) setFailedCart(undefined);
-  const blocked = whyBlocked(quote, address.label);
+  const blocked = whyBlocked(quote, place.label);
   const accepted = quote.accepted_payment_methods;
   // The shop can stop taking a method while this is open.
   const method = wanted && accepted.includes(wanted) ? wanted : accepted[0];
 
   async function order(total: number) {
+    const addressId = place.id;
+    // CartScreen asks for an address first.
+    if (!addressId) return;
     const newName = name.trim();
     if (!profile?.name && !newName) {
       setNameError("Enter your name, so the shop knows who ordered.");
@@ -78,7 +85,7 @@ function Checkout(view: CartView) {
       showOrder(
         await placeOrder({
           shopId,
-          addressId: address.id,
+          addressId,
           lines,
           method,
           total,
@@ -116,7 +123,7 @@ function Checkout(view: CartView) {
         </Button>
       }
     >
-      <DeliverTo address={address} />
+      <DeliverTo place={place} />
       {/* What is being ordered must not change on the way. */}
       <fieldset
         disabled={running !== undefined}

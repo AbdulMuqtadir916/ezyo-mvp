@@ -2,8 +2,10 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/supabase/client", () => ({ getSupabase: vi.fn() }));
 
+import { getSupabase } from "@/lib/supabase/client";
 import type { CartLine } from "./cart";
 import {
+  loadQuote,
   whyBlocked,
   withoutRemoved,
   type Quote,
@@ -81,6 +83,55 @@ describe("withoutRemoved", () => {
     const closed: Quote = { ...mixed, blocked_by: "closed" };
     expect(withoutRemoved(closed, [inCart("shirt", "M")]).blocked_by).toBe(
       "closed",
+    );
+  });
+});
+
+describe("loadQuote", () => {
+  const place = { label: "Road No 12", address: "", lat: 17.4, lng: 78.4 };
+  const rpc = vi.fn();
+  function answer(result: { data?: unknown; error?: unknown }) {
+    const reply = Promise.resolve({ data: null, error: null, ...result });
+    rpc
+      .mockReset()
+      .mockReturnValue(Object.assign(reply, { throwOnError: () => reply }));
+    vi.mocked(getSupabase).mockReturnValue({ rpc } as never);
+  }
+
+  it("asks with the saved address", async () => {
+    answer({ data: quote });
+    expect(await loadQuote("shop", { ...place, id: "home" }, [])).toBe(quote);
+    expect(rpc).toHaveBeenCalledWith("quote_order", {
+      shop_id: "shop",
+      address_id: "home",
+      cart: [],
+    });
+  });
+
+  it("asks with the place when there is no address, and can't be paid yet", async () => {
+    answer({ data: { shop_name: "Fresh Basket", grand_total: 9050 } });
+    expect(await loadQuote("shop", { ...place, id: null }, [])).toEqual({
+      shop_name: "Fresh Basket",
+      grand_total: 9050,
+      accepted_payment_methods: [],
+      upi_id: null,
+      upi_qr_url: null,
+    });
+    expect(rpc).toHaveBeenCalledWith("quote_cart", {
+      shop_id: "shop",
+      lat: 17.4,
+      lng: 78.4,
+      cart: [],
+    });
+  });
+
+  it("has no answer for a shop that is not on Ezyo right now", async () => {
+    answer({ error: { code: "PT404" } });
+    expect(await loadQuote("shop", { ...place, id: null }, [])).toBeNull();
+    const broken = { code: "57014" };
+    answer({ error: broken });
+    await expect(loadQuote("shop", { ...place, id: null }, [])).rejects.toBe(
+      broken,
     );
   });
 });

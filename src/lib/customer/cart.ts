@@ -1,5 +1,5 @@
 import { useMemo, useSyncExternalStore } from "react";
-import { readPhone, writePhone } from "@/lib/phone-storage";
+import { readPhone, watchPhone, writePhone } from "@/lib/phone-storage";
 import type { Item, ProductDetails } from "@/lib/shop/catalogue";
 
 /**
@@ -19,12 +19,11 @@ export type CartLine = {
 export const MOST_OF_ONE = 99;
 
 const storageKey = (shopId: string) => `ezyo.cart.${shopId}`;
-const listeners = new Set<() => void>();
 
 /** The cart of one shop. It stays on this phone until the order is placed. */
 export function useCart(shopId: string) {
   const saved = useSyncExternalStore(
-    subscribe,
+    watchPhone,
     () => read(shopId),
     () => "",
   );
@@ -41,7 +40,7 @@ export function useCart(shopId: string) {
 /** How many lines there are in the carts of these shops. Empty carts are left out. */
 export function useCartCounts(shopIds: string[]) {
   const counts = useSyncExternalStore(
-    subscribe,
+    watchPhone,
     () => shopIds.map((id) => parseCart(read(id)).length).join(),
     () => "",
   ).split(",");
@@ -98,15 +97,4 @@ export const isCartEmpty = (shopId: string) =>
 
 function write(shopId: string, lines: CartLine[]) {
   writePhone(storageKey(shopId), JSON.stringify(lines));
-  listeners.forEach((listener) => listener());
-}
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  // The same shop can be open in another tab.
-  window.addEventListener("storage", listener);
-  return () => {
-    listeners.delete(listener);
-    window.removeEventListener("storage", listener);
-  };
 }
