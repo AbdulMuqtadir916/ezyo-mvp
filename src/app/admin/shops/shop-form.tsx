@@ -8,6 +8,7 @@ import { PinMap } from "@/components/pin-map";
 import { Button } from "@/components/ui/button";
 import { Chip, ChipGroup } from "@/components/ui/chip";
 import { Input } from "@/components/ui/input";
+import { PhoneInput } from "@/components/ui/phone-input";
 import type { ShopCategory } from "@/lib/admin/categories";
 import {
   checkShop,
@@ -142,14 +143,12 @@ export function ShopForm({
           </div>
           <div className={cn(CARD, "flex flex-col gap-6")}>
             <div className="flex flex-col gap-2">
-              <Input
+              <PhoneInput
                 label="Mobile number of the owner"
                 name="owner-phone"
-                type="tel"
                 autoComplete="off"
-                placeholder="98765 43210"
                 value={form.ownerPhone}
-                onChange={(event) => change({ ownerPhone: event.target.value })}
+                onChange={(ownerPhone) => change({ ownerPhone })}
                 error={errors.ownerPhone}
               />
               <p className="text-body-sm text-fg-secondary">
@@ -194,6 +193,13 @@ export function ShopForm({
                 pin={form.pin}
                 error={errors.pin}
                 onPin={(pin) => change({ pin })}
+                onAddress={(found) =>
+                  setForm((old) => ({
+                    ...old,
+                    // Not over what was typed.
+                    address: old.address.trim() ? old.address : found,
+                  }))
+                }
               />
             ) : (
               <Button variant="secondary" onClick={() => setMapOpen(true)}>

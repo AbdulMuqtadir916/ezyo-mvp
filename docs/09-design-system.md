@@ -52,7 +52,7 @@ From the customer mock-ups of 24 Dec 2026 (Home, Shop, Cart, Checkout), which ab
 
 - Pages are white, or `bg.app.alt` grey behind white cards. The top of Home and My shop, the tabs and the bottom bar with the next step are navy.
 - The values are in `src/app/light-theme.css`: `.theme-light`, on the body, changes the tokens above for everything inside it, and `.theme-navy` changes them back for a navy part. A test checks that all text can be read (4.5:1). The greys are the navy-tinted ones of ezyo-variables.json.
-- All screens use the whole width. From 768px a navy bar at the top takes the place of the tabs. The cards of shops and items go from two to three (640px) and four (1024px) in a row, the orders and products of a shop from one to two (640px) and three (1024px). From 1024px the cart, the checkout and an order of the shop show the summary beside the items. Pages are at most 1152px wide, and lists and forms 672px.
+- All screens use the whole width. From 768px a navy bar at the top takes the place of the tabs. It is the only bar: on Home it also has the address, the search and the cart, and on other pages the title is a heading of the page. Only a title with chips or a search under it stays in sight. The cards of shops and items go from two to three (640px) and four (1024px) in a row, the orders and products of a shop from one to two (640px) and three (1024px). From 1024px the cart, the checkout and an order of the shop show the summary beside the items. Pages are at most 1152px wide, and lists and forms 672px.
 - **New screens follow this design.** A page of lists, text or a form uses `ListPage` with `CARD` and `IconCircle` (`src/components/list-page.tsx`, `card.tsx`), and `WidePage` when its cards are beside each other on a wide screen. A page with a next step ends in `BottomBar`, or in `Columns` when it has a total too. Check every screen at 390, 768 and 1280px.
 - Green text is `fg.brand`: color.primary.800 on light, because color.primary.500 is too pale there, and color.primary.500 on navy.
 - Shops have no picture of their own yet, so a shop card shows the picture of its category, found by words in the category name (`src/lib/customer/category-image.ts`).
@@ -81,13 +81,14 @@ From the customer mock-ups of 24 Dec 2026 (Home, Shop, Cart, Checkout), which ab
 | --- | --- | --- |
 | Button | Heights 56, 52, 44, 36, 28; radius 16; icon gap 8 | Primary green, gradient glass (hero only), navy, secondary, tertiary, destructive. Default, pressed, focused, disabled, loading |
 | Input field | Height 52, radius 12, surface.2, label above | Default, focused (green border), error (red border and message) |
+| Phone field | An input field with the country code in front, +91 first | As the input field |
 | Search bar | Height 48, full radius, 20px leading icon | "Search shops or items…" |
 | Shop card, list | Height 80, thumbnail 56, radius 16 | Open or Closed badge |
 | Shop card, grid | 2 columns, about 172 x 160, image on top | Open or Closed badge over image |
 | Item card | Height 88, image 72, round 32px add button | Add button becomes minus, count, plus once quantity is above 0 |
 | Chip | Heights 38, 32, 26; radius 8; horizontal scroll row | Filter (default, active), tag, removable |
 | Badge | Height 22, full radius | Open, Closed, New, Free delivery, Out of stock |
-| Bottom navigation | Height 64 plus safe area | Home, Orders, Profile; active tab green with a small pill |
+| Bottom navigation | Height 64 plus safe area | Customer: Home, Orders, Profile. Shop: Orders, Products, More. Admin: Dashboard, Shops, Activity, More. Active tab green with a small pill |
 | Top app bar | Height 56, title, back arrow, cart icon | Cart badge with count |
 | Bottom sheet | Top radius 28, drag handle, 24px padding | Opens over a navy scrim |
 | Cart row | Height 44: name, quantity, price |  |
@@ -102,8 +103,8 @@ From the customer mock-ups of 24 Dec 2026 (Home, Shop, Cart, Checkout), which ab
 | For | Screen | Purpose | Key components | Design |
 | --- | --- | --- | --- | --- |
 | Customer | Splash / onboarding | Brand intro, location permission | Logo, primary button | Specified |
-| Customer | OTP login | Mobile number and code | Input field, primary button | Light theme |
-| Customer | Address and map pin | Set where to deliver | Map, input field, primary button | Build from components |
+| Customer | OTP login | Mobile number and code, and the name of someone new | Phone field, input field, primary button | Light theme |
+| Customer | Address and map pin | Set where to deliver | Search, map, input fields that the map fills in, primary button | Build from components |
 | Customer | Home | Find nearby shops, search shops and items | Navy header with address, cart and search; category pictures; shop cards | Mock-up |
 | Customer | Shop detail | Browse the catalogue, search | Top bar, category chips, item cards in two columns, cart bar | Mock-up |
 | Customer | Size and weight pickers | Choose a size or weight step | Bottom sheet, chips, stepper | Build from components |

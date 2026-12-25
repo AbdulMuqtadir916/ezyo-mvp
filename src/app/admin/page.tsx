@@ -1,58 +1,13 @@
-import { History, Ruler, Settings, Shapes, Store } from "lucide-react";
 import type { Metadata } from "next";
-import { LinkCard, type ScreenLink } from "@/components/link-list";
 import { WidePage } from "@/components/list-page";
 import { Overview } from "./overview";
 
 export const metadata: Metadata = { title: "Admin" };
 
-const SCREENS: ScreenLink[] = [
-  {
-    href: "/admin/shops",
-    title: "Shops",
-    subtitle: "Add a shop, or change its owner, place and amount",
-    icon: Store,
-  },
-  {
-    href: "/admin/categories",
-    title: "Shop categories",
-    subtitle: "What kinds of shops there are",
-    icon: Shapes,
-  },
-  {
-    href: "/admin/size-lists",
-    title: "Size lists",
-    subtitle: "The sizes that every shop can choose from",
-    icon: Ruler,
-  },
-  {
-    href: "/admin/settings",
-    title: "Settings",
-    subtitle: "Waiting times, and where shops pay Ezyo",
-    icon: Settings,
-  },
-  {
-    href: "/admin/activity",
-    title: "Activity log",
-    subtitle: "Who changed what in every shop, and when",
-    icon: History,
-  },
-];
-
 export default function AdminPage() {
   return (
-    <WidePage title="Admin">
+    <WidePage title="Dashboard">
       <Overview />
-      <section className="flex flex-col gap-3 p-4">
-        <h2 className="text-heading-md">Manage</h2>
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {SCREENS.map((screen) => (
-            <li key={screen.href}>
-              <LinkCard {...screen} />
-            </li>
-          ))}
-        </ul>
-      </section>
     </WidePage>
   );
 }

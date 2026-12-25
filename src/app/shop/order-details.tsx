@@ -2,6 +2,7 @@
 
 import { Navigation, Phone, Timer } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
+import { formatPhone } from "@/lib/phone";
 import { CARD } from "@/components/card";
 import { Columns } from "@/components/columns";
 import { WidePage } from "@/components/list-page";
@@ -176,10 +177,10 @@ export function OrderDetails({
           >
             <div className="wrap-anywhere">
               <h3 className="text-heading-md">
-                {customer.name || customer.phone}
+                {customer.name || formatPhone(customer.phone)}
               </h3>
               {customer.name ? (
-                <p className="text-body-md">{customer.phone}</p>
+                <p className="text-body-md">{formatPhone(customer.phone)}</p>
               ) : null}
               <p className="text-body-md text-fg-secondary">
                 {[address.address, address.landmark].filter(Boolean).join(", ")}

@@ -1,15 +1,16 @@
 "use client";
 
-import { ChevronDown, ShoppingCart, User } from "lucide-react";
+import { ChevronDown, ShoppingCart } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
+import { customerTabs } from "@/components/bottom-nav";
 import { Logo } from "@/components/logo";
+import { HeaderTabs } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
 import type { Address } from "@/lib/customer/addresses";
 import { useCartCounts } from "@/lib/customer/cart";
 import type { NearbyShop } from "@/lib/customer/nearby-shops";
-import { cn } from "@/lib/utils";
 
 type HomeHeaderProps = {
   address?: Address;
@@ -19,17 +20,17 @@ type HomeHeaderProps = {
 };
 
 const ICON =
-  "relative flex size-11 md:order-last shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40";
+  "relative flex size-11 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40";
 
 export function HomeHeader({ address, shops = [], children }: HomeHeaderProps) {
   return (
-    <header className="theme-navy sticky top-0 z-10 bg-app md:top-siteheader pt-[max(0.75rem,env(safe-area-inset-top))] pb-3">
-      {/* On a phone the search is a row of its own. A wide screen has the SiteHeader. */}
+    <header className="theme-navy sticky top-0 z-10 bg-app pt-[max(0.75rem,env(safe-area-inset-top))] pb-3">
+      {/* The only bar at the top. On a phone the search is a row of its own. */}
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 px-4">
-        <span className="flex h-topbar items-center md:hidden">
+        <span className="flex h-topbar items-center">
           <Logo />
         </span>
-        <div className="min-w-0 flex-1 md:max-w-60 md:flex-none">
+        <div className="min-w-0 flex-1 md:max-w-44 md:flex-none">
           {address ? (
             <Link
               href="/address"
@@ -41,15 +42,13 @@ export function HomeHeader({ address, shops = [], children }: HomeHeaderProps) {
             </Link>
           ) : null}
         </div>
+        <div className="basis-full max-md:order-last md:flex-1 md:basis-0">
+          {children}
+        </div>
         <CartButton shops={shops} />
-        <Link
-          href="/profile"
-          aria-label="Profile"
-          className={cn(ICON, "md:hidden")}
-        >
-          <User aria-hidden className="size-6" />
-        </Link>
-        <div className="basis-full md:flex-1 md:basis-0">{children}</div>
+        <div className="max-md:hidden">
+          <HeaderTabs tabs={customerTabs} current="/" isCompact />
+        </div>
       </div>
     </header>
   );

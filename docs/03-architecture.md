@@ -25,6 +25,7 @@ flowchart LR
   A([Super Admin]) -->|shops, settings, subscriptions| E
   E -->|phone OTP, web push| FB[Firebase]
   E -->|map tiles, pins| OSM[OpenStreetMap]
+  E -->|address search| PH[Photon]
   E -->|errors| SN[Sentry]
   E -->|product analytics| PH[PostHog]
   S -. cash / UPI at the door .- C

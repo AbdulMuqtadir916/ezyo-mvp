@@ -5,20 +5,26 @@ import {
   CircleAlert,
   LogOut,
   MapPin,
+  Pencil,
   ReceiptText,
   ShieldCheck,
   Store,
   User,
 } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
+import { QuestionSheet } from "@/app/shop/question-sheet";
 import { AlertsCard } from "@/components/alerts-card";
 import { useAuth } from "@/components/auth-provider";
 import { CARD, CARD_LINK, IconCircle } from "@/components/card";
 import { EmptyState } from "@/components/empty-state";
 import { InstallCard } from "@/components/install-card";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Profile } from "@/lib/auth/complete-login";
+import { saveName } from "@/lib/customer/profile";
+import { formatPhone } from "@/lib/phone";
 import { cn } from "@/lib/utils";
 
 export function Account() {
@@ -82,24 +88,82 @@ export function Account() {
 }
 
 function Person({ profile }: { profile: Profile }) {
-  const { name, phone } = profile;
+  const { id, name, phone } = profile;
+  const [isEditing, setEditing] = useState(false);
   return (
-    <div className="theme-navy flex items-center gap-4 rounded-xl bg-app p-5">
-      <span
-        aria-hidden
-        className="flex size-14 shrink-0 items-center justify-center rounded-full bg-primary-500 text-heading-xl text-on-primary"
-      >
-        {name ? (
-          [...name.trim()][0]?.toUpperCase()
-        ) : (
-          <User className="size-6" />
-        )}
-      </span>
-      <div className="min-w-0">
-        {name ? <p className="text-heading-lg wrap-anywhere">{name}</p> : null}
-        <p className="text-body-md text-fg-secondary">{phone}</p>
+    <>
+      <div className="theme-navy flex items-center gap-4 rounded-xl bg-app p-5">
+        <span
+          aria-hidden
+          className="flex size-14 shrink-0 items-center justify-center rounded-full bg-primary-500 text-heading-xl text-on-primary"
+        >
+          {name ? (
+            [...name.trim()][0]?.toUpperCase()
+          ) : (
+            <User className="size-6" />
+          )}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-heading-lg wrap-anywhere">
+            {name ?? "Add your name"}
+          </p>
+          <p className="text-body-md text-fg-secondary">{formatPhone(phone)}</p>
+        </div>
+        <Button
+          variant="secondary"
+          size="icon"
+          aria-label="Change your name"
+          onClick={() => setEditing(true)}
+        >
+          <Pencil aria-hidden />
+        </Button>
       </div>
-    </div>
+      {isEditing ? (
+        <NameSheet
+          profileId={id}
+          start={name ?? ""}
+          onClose={() => setEditing(false)}
+        />
+      ) : null}
+    </>
+  );
+}
+
+type NameSheetProps = {
+  profileId: string;
+  start: string;
+  onClose: () => void;
+};
+
+function NameSheet({ profileId, start, onClose }: NameSheetProps) {
+  const { setName } = useAuth();
+  const [text, setText] = useState(start);
+  const name = text.trim();
+  return (
+    <QuestionSheet
+      title="Your name"
+      button="Save"
+      save={
+        name
+          ? async () => {
+              await saveName(profileId, name);
+              setName(name);
+            }
+          : undefined
+      }
+      onClose={onClose}
+    >
+      {(isChecked) => (
+        <Input
+          label="Name, as shops see it"
+          autoComplete="name"
+          maxLength={60}
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          error={isChecked && !name ? "Enter your name." : undefined}
+        />
+      )}
+    </QuestionSheet>
   );
 }
 

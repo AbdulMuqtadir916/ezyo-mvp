@@ -2,7 +2,7 @@
 
 import { Ellipsis, Package, ReceiptText } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { NavBar, type Tab } from "@/components/bottom-nav";
+import { PhoneNav, type Tab } from "@/components/bottom-nav";
 import { HeaderBar } from "@/components/site-header";
 import type { MyShop } from "@/lib/shop/my-shop";
 import { useMyShop } from "./shop-gate";
@@ -45,21 +45,10 @@ export function ShopHeader() {
 
 type ShopNavProps = { shop: MyShop; current: MainScreen };
 
-/**
- * For phones, last on the main seller screens. It keeps the room it covers free. Wider
- * screens have the ShopHeader.
- */
+/** For phones, last on the main seller screens. Wider screens have the ShopHeader. */
 export function ShopNav({ shop, current }: ShopNavProps) {
   const tabs = tabsOf(shop);
   if (tabs.length === 0) return null;
 
-  return (
-    <div className="md:hidden">
-      <div
-        aria-hidden
-        className="h-[calc(var(--spacing-bottomnav)+env(safe-area-inset-bottom))] shrink-0"
-      />
-      <NavBar tabs={tabs} current={current} />
-    </div>
-  );
+  return <PhoneNav tabs={tabs} current={current} />;
 }

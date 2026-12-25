@@ -13,9 +13,16 @@ export function pinProblem(pin: Pin | null): string | undefined {
     return "Zoom in until you can see your building.";
 }
 
-export type AddressForm = { label: string; address: string; landmark: string };
+export type AddressForm = {
+  label: string;
+  /** Only the person knows this part. */
+  flat: string;
+  /** The street and area, which the map can fill in. */
+  area: string;
+  landmark: string;
+};
 export type AddressErrors = Partial<
-  Record<"label" | "address" | "pin", string>
+  Record<"label" | "flat" | "area" | "pin", string>
 >;
 
 /** The address to save, or what the person still has to fix. */
@@ -26,18 +33,20 @@ export function checkAddress(
   | { address: Omit<Address, "id">; errors?: undefined }
   | { address?: undefined; errors: AddressErrors } {
   const label = form.label.trim();
-  const address = form.address.trim();
+  const flat = form.flat.trim();
+  const area = form.area.trim();
   const errors: AddressErrors = {};
   const problem = pinProblem(pin);
   if (problem) errors.pin = problem;
-  if (!address) errors.address = "Enter your flat, building and street.";
+  if (!flat) errors.flat = "Enter your flat or house, and the building.";
+  if (!area) errors.area = "Enter your street and area.";
   if (!label) errors.label = "Give it a name, such as Home.";
   if (!pin || Object.keys(errors).length > 0) return { errors };
 
   return {
     address: {
       label,
-      address,
+      address: `${flat}, ${area}`,
       landmark: form.landmark.trim() || null,
       lat: pin.lat,
       lng: pin.lng,
