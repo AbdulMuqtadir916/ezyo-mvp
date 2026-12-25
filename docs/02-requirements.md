@@ -5,7 +5,7 @@ Source: studio step 1, the two specs in `docs/source/`.
 
 ## Core journeys (happy paths)
 1. Customer: open shop link (?shop=code) → OTP login → add address with map pin → see open shops in radius → browse tree or search → add count/size/weight items → checkout (min order, fee, payment method) → order New → push on every status → Delivered.
-2. Seller: push + sound on new order → open order → accept (adjust weight ±10%) or reject with reason, or remove unavailable items → Preparing → Out for delivery → Delivered with Cash/UPI recorded.
+2. Seller: push on new order, or a pop-up with a sound while Ezyo is open → open order → accept (adjust weight ±10%) or reject with reason, or remove unavailable items → Preparing → Out for delivery → Delivered with Cash/UPI recorded.
 3. Changed order: seller removes items → customer sees diff, new total and 10-minute countdown → Confirm (Accepted) or Cancel.
 4. Catalogue: owner adds item → "Mark as category?" → category or product with variant mode → manage tree.
 5. Onboarding: Super Admin creates shop, category, map pin and owner phone → owner logs in with OTP → sets hours, radius, fees, payment, staff → builds catalogue → shop live once catalogue in and subscription active.
@@ -29,7 +29,7 @@ Super Admin screens for shops and owners, shop categories, admin size templates,
 | FR11 | As a seller, I move the order to Delivered and record payment | Must | Delivered requires Cash or UPI recorded |
 | FR12 | As staff, I cancel an accepted order with a reason; as a customer, I cancel only while New | Must | Reason required; customer cancel refused after New |
 | FR13 | As an owner, I add staff with presets and tick boxes | Must | Staff without a permission get 403; alerts go only to owner and staff with alerts on |
-| FR14 | As sellers and customers, we get push notifications | Must | Firebase web push for new order, confirm/decline, auto-cancel and every status change; sound while orders screen open |
+| FR14 | As sellers and customers, we get push notifications | Must | Firebase web push for new order, confirm/decline, auto-cancel and every status change; a pop-up and a sound on every page while Ezyo is open |
 | FR15 | As an owner and Super Admin, I view the activity log | Should | Every change logged with who, what, before, after, shop, time; staff cannot view |
 | FR16 | As Super Admin, I manage offline subscriptions | Could | Owner taps "Paid, notify Ezyo"; confirm adds a month; reminders 5 days before and on lapse; hidden after 3-day grace |
 | FR17 | As owner and Super Admin, I see dashboards | Should | Metrics listed under admin needs |

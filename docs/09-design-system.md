@@ -87,14 +87,15 @@ From the customer mock-ups of 24 Dec 2026 (Home, Shop, Cart, Checkout), which ab
 | Shop card, grid | 2 columns, about 172 x 160, image on top | Open or Closed badge over image |
 | Item card | Height 88, image 72, round 32px add button | Add button becomes minus, count, plus once quantity is above 0 |
 | Chip | Heights 38, 32, 26; radius 8; horizontal scroll row | Filter (default, active), tag, removable |
-| Badge | Height 22, full radius | Open, Closed, New, Free delivery, Out of stock |
-| Bottom navigation | Height 64 plus safe area | Customer: Home, Orders, Profile. Shop: Orders, Products, More, Profile. Admin: Dashboard, Shops, Activity, More. Active tab green with a small pill |
-| Top app bar | Height 56, title, back arrow, cart icon | Cart badge with count |
+| Badge | Height 22, full radius | Open, Closed, New (solid green), Free delivery, Out of stock |
+| Bottom navigation | Height 64 plus safe area | Customer: Home, My orders, Profile, and My shop for the people of a shop. Shop: Shop orders, Products, Manage, Shopping, Profile. Admin: Dashboard, Shops, Activity, Manage. Active tab green with a small pill. My shop and Shop orders carry the number of new orders in amber. Not signed in: no tabs, and "Sign in" at the top |
+| Top app bar | Height 56, title, back arrow, cart icon | Cart badge with count. Back goes to the page before, or to the page above it when Ezyo was opened with a link |
 | Bottom sheet | Top radius 28, drag handle, 24px padding | Opens over a navy scrim. From 768px a box in the middle with a close button, and a menu opens beside its button. A question always has a Cancel |
 | Cart row | Height 44: name, quantity, price |  |
 | Empty state | 80px icon, title, subtitle, primary button |  |
-| Alerts card | 24px bell, title, reason; Turn on | Hidden once alerts are on. Blocked: says where to allow them. iPhone in the browser: the three steps to put Ezyo on the home screen, because it has no alerts without that |
-| Install card | 24px phone, title, reason; Add and Not now | A button on Android, three steps on iPhone. Hidden once installed, or after Not now; Profile keeps it. Not beside an alerts card that shows the same steps |
+| Notifications card | 24px bell, title, reason; Turn on | Hidden once they are on. Blocked: says where to allow them. iPhone in the browser: the three steps to put Ezyo on the home screen, because it has no notifications without that |
+| New order pop-up | Navy box above the tabs or the bottom bar, bottom right on a wide screen: amount, items, minutes left, View order, close | On every page while Ezyo is open, with a short sound, for the owner and staff who get order notifications. Not on the page that shows the order |
+| Install card | 24px phone, title, reason; Add and Not now | A button on Android, three steps on iPhone. Hidden once installed, or after Not now; Profile keeps it. Not beside a notifications card that shows the same steps |
 | Toast | Above bottom nav, radius 12 | Closes after 2.5 seconds |
 | Skeleton loader | Matches the shape it replaces | Shimmer left to right |
 
@@ -112,14 +113,15 @@ From the customer mock-ups of 24 Dec 2026 (Home, Shop, Cart, Checkout), which ab
 | Customer | Cart | Check and change the items | Cart rows, price summary, bottom bar | Mock-up |
 | Customer | Checkout | Choose how to pay, and order | Address, payment cards, items, price summary, bottom bar | Mock-up |
 | Customer | Order confirmation | Order placed | Illustration, order ID, status | Specified |
-| Customer | Orders | Active and past orders | Order cards with status badge | Light theme |
+| Customer | My orders | Active and past orders | Order cards with status badge | Light theme |
 | Customer | Order tracking | Live status | Status stepper, items, price summary and shop details in cards | Light theme |
 | Customer | Changed order | Confirm or cancel after items are removed | Removed-item list, new total, countdown, two buttons | Build from components |
-| Customer | Profile | Name, role and number; the way to orders, addresses, My shop and Admin. Admin opens it from More | White name card with a pencil to change the name, list rows | Light theme |
-| Owner / staff | Orders | Accept, reject, remove items, update status | Navy top with the shop name, order cards, countdown, bottom bar | Light theme |
-| Owner / staff | Profile | Name, role and number; alerts and log out, without leaving My shop | White name card with a pencil to change the name, alerts card, install card | Light theme |
+| Customer | Profile | Name and number, the last orders, addresses, notifications, sign out; the way to My shop or Admin | White name card with "Change name", sections with cards, two columns on a wide screen | Light theme |
+| Owner / staff | Orders | Accept, reject, remove items, update status | Navy top with "My shop" and the shop name, order cards (new ones light green with a green frame), countdown, bottom bar | Light theme |
+| Owner / staff | Profile | The same page as for customers, with the tabs of My shop | As for customers | Light theme |
 | Owner / staff | Manage Products | Browse and edit the tree | Breadcrumb, item rows, action sheet | Light theme |
 | Owner / staff | Add item | Category or product, three variant modes | Inputs, toggle, price grid | Light theme |
+| Owner | Manage | The way to the dashboard, activity log, delivery settings, staff and subscription, and how each one stands | List rows in two groups | Light theme |
 | Owner | Staff | Presets and tick boxes | List rows, checkboxes | Light theme |
 | Owner | Delivery settings | Hours, radius, fees, payment methods | Switches, inputs, map | Light theme |
 | Owner | Dashboard, activity log, subscription | Numbers, history, payment status | Stat cards, list rows | Light theme |
