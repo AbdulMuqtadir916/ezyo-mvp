@@ -3,13 +3,13 @@
 A mobile web app where neighbourhood shops list their catalogue and customers order in the app instead of phoning.
 Shops deliver themselves and customers pay cash or UPI at the door. Pilot: 10 shops and 100 customers.
 
-**Status:** M4 Order loop, due Fri 25 Dec 2026, 3 of 6 done · M2 Catalogue core is past its date with 4 of 5 done · 13 issues open, 24 closed · launch Wed 30 Dec 2026
+**Status:** M4 Order loop, due Fri 25 Dec 2026, 5 of 6 done · M2 Catalogue core is past its date with 4 of 5 done · 6 issues open, 31 closed · launch Wed 30 Dec 2026
 
 ## Documents (17)
 
 | File | What it answers | Owner | Last updated |
 |---|---|---|---|
-| [README.md](README.md) | What Ezyo is, who builds it, where everything is | abdul | 2026-12-24 |
+| [README.md](README.md) | What Ezyo is, who builds it, where everything is | abdul | 2026-12-25 |
 | [docs/01-problem-and-scope.md](docs/01-problem-and-scope.md) | Why we build it, for whom, success metrics, scope, constraints and risks | abdul | 2026-12-22 |
 | [docs/02-requirements.md](docs/02-requirements.md) | Journeys, functional requirements, quality targets, acceptance criteria | abdul | 2026-12-22 |
 | [docs/03-architecture.md](docs/03-architecture.md) | How the system fits together, capacity, containers, failure points | abdul | 2026-12-22 |
@@ -43,9 +43,9 @@ Shops deliver themselves and customers pay cash or UPI at the door. Pilot: 10 sh
 | M1 Foundation | 2026-12-22 | Accounts, schema, RLS, app shell, OTP login | 8 of 8 |
 | M2 Catalogue core | 2026-12-23 | Tree API with R1-R9, Add item, radius shop list, shop page | 4 of 5 |
 | M3 Catalogue tools and checkout | 2026-12-24 | Manage Products, size templates, product pickers, cart, checkout | 5 of 5 |
-| M4 Order loop | 2026-12-25 | Seller and customer order screens, timeouts, web push | 3 of 6 |
-| M5 Staff, admin and logs | 2026-12-26 | Staff, activity log, dashboards, Super Admin screens | 3 of 6 |
-| M6 Finish and real data | 2026-12-28 | Subscriptions, Recently ordered, delivery settings, PWA, 10 shops loaded | 1 of 5 |
+| M4 Order loop | 2026-12-25 | Seller and customer order screens, timeouts, web push | 5 of 6 |
+| M5 Staff, admin and logs | 2026-12-26 | Staff, activity log, dashboards, Super Admin screens | 5 of 6 |
+| M6 Finish and real data | 2026-12-28 | Subscriptions, Recently ordered, delivery settings, PWA, 10 shops loaded | 4 of 5 |
 | M7 Test day | 2026-12-29 | Real test orders in every shop | 0 of 1 |
 | M8 Launch | 2026-12-30 | Pilot launch with 10 shops and 100 customers | 0 of 1 |
 
@@ -64,16 +64,11 @@ Open issues only.
 
 **Arbaz** (@arbaztrunkq)
 
-- [#33](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/33) Recently ordered on the shop page (M6)
+No open issues.
 
 **Abdus Samad** (@samad-012)
 
-- [#23](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/23) Customer order status, changed-order confirmation and cancel while New (M4)
-- [#24](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/24) Firebase web push for sellers and customers (M4)
-- [#29](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/29) Super Admin screens for shops, owners, categories, size templates and settings (M5)
-- [#30](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/30) Subscription confirmation and Super Admin dashboard (M5)
-- [#34](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/34) Delivery settings screen (M6)
-- [#35](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/35) Empty and error states and PWA install prompt (M6)
+No open issues.
 
 ## Decisions
 
