@@ -114,10 +114,3 @@ export async function confirmPayment(
     .throwOnError();
   return data as string;
 }
-
-/** For reading: 12 min, 5 h or 2 days. */
-export function waitText(minutes: number) {
-  if (minutes < 120) return `${minutes} min`;
-  const hours = Math.floor(minutes / 60);
-  return hours < 48 ? `${hours} h` : `${Math.floor(hours / 24)} days`;
-}

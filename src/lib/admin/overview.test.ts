@@ -5,7 +5,6 @@ import {
   minutesWaiting,
   paymentsToConfirm,
   paymentState,
-  waitText,
   type WaitingOrder,
 } from "./overview";
 import type { AdminShop } from "./shops";
@@ -81,14 +80,4 @@ test("lists only payments that wait, the oldest first", () => {
       { id: "none", subscription: null } as AdminShop,
     ]).map(({ id }) => id),
   ).toEqual(["old", "new"]);
-});
-
-test("says a long wait in hours or days", () => {
-  expect([5, 119, 120, 2303, 2880].map(waitText)).toEqual([
-    "5 min",
-    "119 min",
-    "2 h",
-    "38 h",
-    "2 days",
-  ]);
 });

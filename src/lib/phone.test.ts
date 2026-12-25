@@ -1,10 +1,5 @@
 import { expect, it } from "vitest";
-import {
-  formatPhone,
-  joinPhone,
-  splitPhone,
-  toInternationalPhone,
-} from "./phone";
+import { joinPhone, splitPhone, toInternationalPhone } from "./phone";
 
 it.each([
   ["9876543210", "+919876543210"],
@@ -54,9 +49,4 @@ it("splits a saved number for the field, and starts with India", () => {
     number: "501234567",
   });
   expect(splitPhone("")).toEqual({ code: "+91", number: "" });
-});
-
-it("groups an Indian number for reading", () => {
-  expect(formatPhone("+919876543210")).toBe("+91 98765 43210");
-  expect(formatPhone("+16505550100")).toBe("+16505550100");
 });

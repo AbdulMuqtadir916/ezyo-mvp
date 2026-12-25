@@ -19,7 +19,7 @@ import { landingPage } from "@/lib/auth/landing-page";
 import { describeLoginError } from "@/lib/auth/login-errors";
 import { saveName } from "@/lib/customer/profile";
 import { getFirebaseAuth, isFirebaseConfigured } from "@/lib/firebase/client";
-import { formatPhone, toInternationalPhone } from "@/lib/phone";
+import { toInternationalPhone } from "@/lib/phone";
 import { useChange } from "@/lib/use-change";
 
 const RESEND_AFTER_SECONDS = 30;
@@ -154,7 +154,7 @@ export function LoginForm() {
           <div className="flex flex-col gap-2">
             <h2 className="text-heading-xl">Enter the code</h2>
             <p className="text-body-md text-fg-secondary">
-              We sent a 6-digit code to {formatPhone(sent.phone)}.
+              We sent a 6-digit code to {sent.phone}.
             </p>
           </div>
           <Input

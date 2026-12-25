@@ -24,7 +24,6 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Profile } from "@/lib/auth/complete-login";
 import { saveName } from "@/lib/customer/profile";
-import { formatPhone } from "@/lib/phone";
 import { cn } from "@/lib/utils";
 
 export function Account() {
@@ -107,7 +106,7 @@ function Person({ profile }: { profile: Profile }) {
           <p className="text-heading-lg wrap-anywhere">
             {name ?? "Add your name"}
           </p>
-          <p className="text-body-md text-fg-secondary">{formatPhone(phone)}</p>
+          <p className="text-body-md text-fg-secondary">{phone}</p>
         </div>
         <Button
           variant="secondary"

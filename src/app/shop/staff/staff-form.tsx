@@ -8,7 +8,7 @@ import { Chip, ChipGroup } from "@/components/ui/chip";
 import { Input } from "@/components/ui/input";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { Switch } from "@/components/ui/switch";
-import { formatPhone, toInternationalPhone } from "@/lib/phone";
+import { toInternationalPhone } from "@/lib/phone";
 import type { MyShop } from "@/lib/shop/my-shop";
 import {
   addStaff,
@@ -87,7 +87,7 @@ export function StaffForm({ shop, member, backHref, onDone }: StaffFormProps) {
                 {member.name ? (
                   <p className="text-heading-md">{member.name}</p>
                 ) : null}
-                <p className="text-body-lg">{formatPhone(member.phone)}</p>
+                <p className="text-body-lg">{member.phone}</p>
               </div>
             ) : (
               <div className={cn(CARD, "flex flex-col gap-6")}>

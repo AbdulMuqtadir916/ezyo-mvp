@@ -18,7 +18,6 @@ import {
   minutesWaiting,
   paymentsToConfirm,
   paymentState,
-  waitText,
   type WaitingOrder,
 } from "@/lib/admin/overview";
 import type { AdminShop } from "@/lib/admin/shops";
@@ -248,7 +247,7 @@ function LateOrder({ order, shop, now }: LateOrderProps) {
         <span className="text-heading-sm">{shop?.name ?? "A new shop"}</span>
         <span className="text-body-md">
           <strong className="font-semibold text-warning">
-            {waitText(minutesWaiting(order, now))}
+            {minutesWaiting(order, now)} min
           </strong>{" "}
           · {formatPaise(order.grand_total)}
         </span>

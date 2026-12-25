@@ -12,7 +12,6 @@ import { useToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
 import type { MyShop } from "@/lib/shop/my-shop";
 import { BOXES, loadStaff, ROLES, type StaffMember } from "@/lib/shop/staff";
-import { formatPhone } from "@/lib/phone";
 import { useLoad } from "@/lib/use-load";
 import { cn } from "@/lib/utils";
 import { LoadFailed, LoadingRows, ShopGate } from "../shop-gate";
@@ -150,8 +149,7 @@ type PersonProps = {
   can: string;
 };
 
-function Person({ name, phone: saved, role, can }: PersonProps) {
-  const phone = saved && formatPhone(saved);
+function Person({ name, phone, role, can }: PersonProps) {
   return (
     <>
       <IconCircle icon={UserRound} />

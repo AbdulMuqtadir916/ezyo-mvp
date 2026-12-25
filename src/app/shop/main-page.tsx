@@ -10,12 +10,14 @@ export function MainPage({ title, backHref, children }: MainPageProps) {
     <>
       {/* "contents" lets the bar stay at the top while the whole page scrolls. */}
       <div className="theme-navy contents">
-        <TopBar
-          title={title}
-          backHref={backHref}
-          trailing={<ShoppingSwitch current="/shop" />}
-        />
-        <div className="-mt-px h-7 bg-app" />
+        <TopBar title={title} backHref={backHref} />
+        <div className="-mt-px bg-app pt-1 pb-7">
+          <div className="mx-auto max-w-6xl">
+            <div className="md:max-w-md">
+              <ShoppingSwitch current="/shop" />
+            </div>
+          </div>
+        </div>
       </div>
       <main className="relative -mt-7 flex flex-1 flex-col rounded-t-2xl bg-app-alt pt-3">
         <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col">

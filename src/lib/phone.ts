@@ -44,8 +44,3 @@ export function joinPhone(code: string, typed: string): string {
   const mobile = compact.match(/^(?:0|91)([6-9]\d{9})$/)?.[1];
   return code + (mobile ?? compact);
 }
-
-/** For reading: +91 98765 43210. */
-export function formatPhone(phone: string): string {
-  return phone.replace(/^\+91(\d{5})(\d{5})$/, "+91 $1 $2");
-}

@@ -9,7 +9,6 @@ import { ListPage } from "@/components/list-page";
 import { Button } from "@/components/ui/button";
 import { loadShopCategories } from "@/lib/admin/categories";
 import { loadAdminShops } from "@/lib/admin/shops";
-import { formatPhone } from "@/lib/phone";
 import { useLoad } from "@/lib/use-load";
 import { useVisit } from "@/lib/use-visit";
 import { AdminList } from "../admin-list";
@@ -96,7 +95,7 @@ export function Shops() {
       onOpen={({ id }) => router.push(`${LIST}?id=${id}`)}
       row={({ name, category, owner }) => ({
         title: name,
-        text: [category.name, owner.name, formatPhone(owner.phone)]
+        text: [category.name, owner.name, owner.phone]
           .filter(Boolean)
           .join(" · "),
       })}
