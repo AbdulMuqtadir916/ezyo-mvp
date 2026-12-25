@@ -42,9 +42,12 @@ export function PhoneInput({
           aria-label="Country code"
           value={code}
           disabled={props.disabled}
-          onChange={(event) => onChange(event.target.value + number)}
+          onChange={(event) =>
+            onChange(event.target.value + number.replace("+", ""))
+          }
           className="shrink-0 cursor-pointer border-r border-line bg-transparent pr-1 pl-3 text-body-lg text-fg outline-none"
         >
+          {code ? null : <option value="">Other</option>}
           {COUNTRY_CODES.map((one) => (
             <option key={one.code} value={one.code}>
               {one.country} {one.code}

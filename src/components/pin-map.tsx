@@ -125,6 +125,8 @@ export function PinMap({ box, pin, onPin, onAddress, error }: PinMapProps) {
     // The place that was chosen says more than the nearest street.
     clearTimeout(lookup.current);
     onAddress?.(place.address);
+    // The result that had the focus is gone now.
+    box.current?.focus();
   }
 
   const message = problem ?? error;
@@ -213,7 +215,7 @@ function PlaceSearch({ near, onChoose }: PlaceSearchProps) {
                       setText("");
                       onChoose(place);
                     }}
-                    className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left outline-none focus-visible:bg-surface-2 active:bg-surface-2"
+                    className="flex min-h-14 w-full items-center gap-3 px-4 py-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-line-primary focus-visible:ring-inset active:bg-surface-2"
                   >
                     <MapPin
                       aria-hidden

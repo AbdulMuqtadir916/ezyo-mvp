@@ -25,12 +25,13 @@ export const COUNTRY_CODES = [
   { country: "SA", code: "+966" },
 ];
 
-/** The two parts of the phone field. An unknown code counts as India. */
+/** The two parts of the phone field. An unlisted code stays in the number, as "+81…". */
 export function splitPhone(phone: string): { code: string; number: string } {
   const known = COUNTRY_CODES.find(({ code }) => phone.startsWith(code));
-  return known
-    ? { code: known.code, number: phone.slice(known.code.length) }
-    : { code: "+91", number: phone.replace(/\D/g, "") };
+  if (known) {
+    return { code: known.code, number: phone.slice(known.code.length) };
+  }
+  return { code: phone.startsWith("+") ? "" : "+91", number: phone };
 }
 
 /** What was typed, pasted or filled in after the code, which may have a code of its own. */
@@ -40,7 +41,7 @@ export function joinPhone(code: string, typed: string): string {
     const { code: own, number } = splitPhone(compact);
     return own + number;
   }
-  if (code !== "+91") return code + compact;
+  if (code && code !== "+91") return code + compact;
   const mobile = compact.match(/^(?:0|91)([6-9]\d{9})$/)?.[1];
-  return code + (mobile ?? compact);
+  return "+91" + (mobile ?? compact);
 }
