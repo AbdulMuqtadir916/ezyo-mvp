@@ -90,7 +90,7 @@ function SoundSheet({ side, title, start, onClose }: SoundSheetProps) {
             {SOUNDS_FOR[side].map((id) => (
               <label
                 key={id}
-                className="group flex items-center gap-3 rounded-lg border border-line bg-surface-1 p-3 has-checked:border-primary-500 has-checked:bg-primary-50 has-focus-visible:ring-2"
+                className="group flex items-center gap-3 rounded-lg border border-line bg-surface-1 p-3 has-checked:border-line-primary has-checked:bg-primary-50 has-focus-visible:ring-2"
               >
                 <input
                   type="radio"
@@ -98,7 +98,7 @@ function SoundSheet({ side, title, start, onClose }: SoundSheetProps) {
                   checked={picked === id}
                   onChange={() => setPicked(id)}
                   // Also when it is picked already, to hear it again.
-                  onClick={() => void tryOut(side, id)}
+                  onClick={() => void tryOut(id)}
                   className="sr-only"
                 />
                 <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary-100">

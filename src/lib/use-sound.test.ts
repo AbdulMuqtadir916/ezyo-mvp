@@ -50,35 +50,60 @@ it("still knows the choice when Ezyo opens again", async () => {
   const { chosenSound, tryOut, ring } = await open();
   expect(chosenSound("shop")).toBe("door");
   expect(chosenSound("customer")).toBe("ezyo");
-  await tryOut("shop", "bell");
+  await tryOut("bell");
   ring("shop");
   expect(started).toEqual(["bell", "bell ends", "door"]);
 });
 
 it("does not cut off the alarm of a shop for a customer's sound", async () => {
   const { ring, tryOut } = await open();
-  await tryOut("shop", "alarm");
+  await tryOut("wood");
+  ring("shop");
   ring("customer");
-  expect(started).toEqual(["alarm", "ezyo"]);
+  expect(started).toEqual(["wood", "wood ends", "alarm", "ezyo"]);
 });
 
 it("ends a sound that was tried, but not the one for a real order", async () => {
   const { ring, stopTrying, tryOut } = await open();
-  await tryOut("shop", "bell");
+  await tryOut("bell");
   stopTrying();
   expect(started).toEqual(["bell", "bell ends"]);
 
-  await tryOut("shop", "bell");
+  await tryOut("bell");
   ring("shop");
   stopTrying();
   expect(started).toContain("alarm");
   expect(started).not.toContain("alarm ends");
 });
 
+it("does not end the sound of a real order for one that someone tries", async () => {
+  const { ring, tryOut } = await open();
+  await tryOut("wood");
+  ring("shop");
+  await tryOut("bell");
+  expect(started).toEqual(["wood", "wood ends", "alarm", "bell"]);
+});
+
+it("does not start a sound after the sheet has closed", async () => {
+  const { ring, stopTrying, tryOut } = await open();
+  const isTrying = tryOut("bell");
+  stopTrying();
+  await isTrying;
+  expect(started).toEqual([]);
+
+  // Only the last one that was tapped, and none when an order came in.
+  await Promise.all([tryOut("bell"), tryOut("door")]);
+  expect(started).toEqual(["door"]);
+  const isLate = tryOut("wood");
+  ring("shop");
+  await isLate;
+  expect(started).toEqual(["door", "door ends", "alarm"]);
+});
+
 it("stays silent until the person has tapped the page", async () => {
   const { ring, tryOut } = await open();
   ring("customer");
   expect(started).toEqual([]);
-  await tryOut("customer", "wood");
+  await tryOut("wood");
   expect(started).toEqual(["wood"]);
 });
