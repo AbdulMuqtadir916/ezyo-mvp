@@ -7,6 +7,8 @@ export type PushEvent = {
   from_status: OrderStatus | null;
   to_status: OrderStatus;
   cancelled_by: Order["cancelled_by"];
+  /** The customer did it, and not the shop or the timer. */
+  by_customer: boolean;
   reason: string | null;
   grand_total: number;
   shop_name: string;
@@ -51,6 +53,18 @@ export function customerText(event: PushEvent): Text | null {
         title: "Delivered",
         body: `Your order from ${shop} was delivered.`,
       };
+    case "ready_for_pickup":
+      return {
+        title: "Ready for pickup",
+        body: `You can collect your order at ${shop}. Total ${total}.`,
+      };
+    case "picked_up":
+      return event.by_customer
+        ? null
+        : {
+            title: "Picked up",
+            body: `${shop} marked your order as picked up.`,
+          };
     case "rejected":
       return {
         title: `${shop} can't take your order`,
@@ -80,6 +94,13 @@ export function shopText(event: PushEvent): Text | null {
         ? {
             title: "The customer confirmed",
             body: `The new total is ${total}.`,
+          }
+        : null;
+    case "picked_up":
+      return event.by_customer
+        ? {
+            title: "Picked up",
+            body: `The customer collected the order of ${total}.`,
           }
         : null;
     case "cancelled":

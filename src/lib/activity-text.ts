@@ -58,6 +58,10 @@ const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 const FIELDS: Record<string, Record<string, Field>> = {
   order: {
     status: oneOf("Status", STATUS_TEXT),
+    fulfilment: oneOf("Kind", {
+      delivery: "Delivery",
+      pickup: "Self pickup",
+    }),
     items_total: money("Items"),
     delivery_fee: money("Delivery"),
     grand_total: money("Total"),
@@ -408,6 +412,9 @@ const VERBS = { insert: "added", update: "changed", delete: "deleted" };
 /** What someone did, and the values that go with it. */
 type Deed = [what: string, values?: string[]];
 
+const paidText = (order: ReturnType<typeof rowOf>) =>
+  order.payment_method_recorded === "upi" ? "paid with UPI" : "paid in cash";
+
 function aboutOrder({ order_id, changes }: Entry): Deed {
   const order = `order ${orderNumber(order_id ?? "")}`;
   const orders = changes.filter(({ entity }) => entity === "order");
@@ -442,14 +449,11 @@ function aboutOrder({ order_id, changes }: Entry): Deed {
     case "out_for_delivery":
       return [`sent ${order} out for delivery`];
     case "delivered":
-      return [
-        `delivered ${order}`,
-        [
-          now.payment_method_recorded === "upi"
-            ? "paid with UPI"
-            : "paid in cash",
-        ],
-      ];
+      return [`delivered ${order}`, [paidText(now)]];
+    case "ready_for_pickup":
+      return [`marked ${order} as ready for pickup`];
+    case "picked_up":
+      return [`marked ${order} as picked up`, [paidText(now)]];
     case "rejected":
       return [`rejected ${order}`, [String(now.reject_reason)]];
     case "cancelled":
@@ -457,6 +461,14 @@ function aboutOrder({ order_id, changes }: Entry): Deed {
         `cancelled ${order}`,
         isEmpty(now.cancel_reason) ? [] : [String(now.cancel_reason)],
       ];
+  }
+  // Only a pickup can be corrected afterwards.
+  const corrected = orders.find(
+    ({ before, after }) =>
+      before?.payment_method_recorded !== after?.payment_method_recorded,
+  );
+  if (corrected) {
+    return [`corrected the payment of ${order}`, [paidText(rowOf(corrected))]];
   }
   const weighed = items.filter((line) =>
     factsOf(line).some(({ key }) => key === "actual_weight"),

@@ -33,12 +33,16 @@ import {
 } from "@/lib/customer/place-order";
 import { loadQuote, withoutRemoved, type Quote } from "@/lib/customer/quote";
 import { formatPaise } from "@/lib/money";
+import type { Fulfilment } from "@/lib/shop/orders";
 import { useLoad } from "@/lib/use-load";
 import { cn } from "@/lib/utils";
 
 export type CartView = {
   shopId: string;
   place: DeliveryPlace;
+  /** Chosen at the checkout. Until then it is a delivery. */
+  fulfilment: Fulfilment;
+  setFulfilment: (fulfilment: Fulfilment) => void;
   lines: CartLine[];
   setLine: (line: CartLine) => void;
   /** What it costs. While a changed cart is worked out, this is the last answer. */
@@ -129,9 +133,11 @@ function Quoted({ shopId, place, children }: QuotedProps) {
   const router = useRouter();
   const { lines, setLine, clear } = useCart(shopId);
   const [isLeaving, startLeaving] = useTransition();
+  const [fulfilment, setFulfilment] = useState<Fulfilment>("delivery");
   const isEmpty = lines.length === 0;
-  const quote = useLoad(isEmpty ? null : JSON.stringify(lines), () =>
-    loadQuote(shopId, place, lines),
+  const quote = useLoad(
+    isEmpty ? null : `${fulfilment} ${JSON.stringify(lines)}`,
+    () => loadQuote(shopId, place, lines, fulfilment),
   );
   const [last, setLast] = useState<Quote>();
   if (quote.data && quote.data !== last) setLast(quote.data);
@@ -210,6 +216,8 @@ function Quoted({ shopId, place, children }: QuotedProps) {
   return children({
     shopId,
     place,
+    fulfilment,
+    setFulfilment,
     lines,
     setLine,
     quote: withoutRemoved(shown, lines),
@@ -248,13 +256,9 @@ export function DeliverTo({ place }: { place: DeliveryPlace }) {
   );
 }
 
-export function Totals({
-  quote,
-  isUpdating,
-}: {
-  quote: Quote;
-  isUpdating: boolean;
-}) {
+type TotalsProps = Pick<CartView, "quote" | "isUpdating" | "fulfilment">;
+
+export function Totals({ quote, isUpdating, fulfilment }: TotalsProps) {
   const { free_delivery_above, delivery_fee } = quote;
   const isWeighed = quote.lines.some((line) => line.step !== null);
 
@@ -269,6 +273,7 @@ export function Totals({
         items={quote.items_total}
         delivery={delivery_fee}
         total={quote.grand_total}
+        fulfilment={fulfilment}
         isEstimate={isWeighed}
       />
       {delivery_fee > 0 && free_delivery_above !== null ? (

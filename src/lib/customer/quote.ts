@@ -1,4 +1,5 @@
 import { formatPaise } from "@/lib/money";
+import type { Fulfilment } from "@/lib/shop/orders";
 import { getSupabase } from "@/lib/supabase/client";
 import type { CartLine } from "./cart";
 import type { DeliveryPlace } from "./place";
@@ -34,14 +35,21 @@ export type Quote = {
   upi_id: string | null;
   /** A path in the storage, like the photos. */
   upi_qr_url: string | null;
+  /** Where a pickup is collected. Null while there is no saved address. */
+  shop_address: string | null;
+  shop_lat: number | null;
+  shop_lng: number | null;
   blocked_by: "address" | "closed" | "items" | "minimum" | null;
 };
 
-/** How the shop gets paid comes with an address, which an order needs too. */
-const NOT_PAYABLE_YET = {
+/** How the shop gets paid and where it is come with an address, which an order needs too. */
+const ONLY_WITH_ADDRESS = {
   accepted_payment_methods: [],
   upi_id: null,
   upi_qr_url: null,
+  shop_address: null,
+  shop_lat: null,
+  shop_lng: null,
 };
 
 /**
@@ -52,11 +60,17 @@ export async function loadQuote(
   shopId: string,
   { id, lat, lng }: DeliveryPlace,
   lines: CartLine[],
+  fulfilment: Fulfilment = "delivery",
 ): Promise<Quote | null> {
   const cart = toCart(lines);
   if (id) {
     const { data } = await getSupabase()
-      .rpc("quote_order", { shop_id: shopId, address_id: id, cart })
+      .rpc("quote_order", {
+        shop_id: shopId,
+        address_id: id,
+        cart,
+        fulfilment,
+      })
       .throwOnError();
     return data as Quote;
   }
@@ -69,8 +83,8 @@ export async function loadQuote(
   if (error?.code === "PT404") return null;
   if (error) throw error;
   return {
-    ...NOT_PAYABLE_YET,
-    ...(data as Omit<Quote, keyof typeof NOT_PAYABLE_YET>),
+    ...ONLY_WITH_ADDRESS,
+    ...(data as Omit<Quote, keyof typeof ONLY_WITH_ADDRESS>),
   };
 }
 
@@ -101,10 +115,16 @@ export function toCart(lines: CartLine[]) {
   }));
 }
 
-export function whyBlocked(quote: Quote, placeLabel: string): string | null {
+export function whyBlocked(
+  quote: Quote,
+  placeLabel: string,
+  fulfilment: Fulfilment = "delivery",
+): string | null {
   switch (quote.blocked_by) {
     case "address":
-      return `${quote.shop_name} can't deliver to ${placeLabel} right now.`;
+      return fulfilment === "pickup"
+        ? `${quote.shop_name} does not take orders from ${placeLabel} right now.`
+        : `${quote.shop_name} can't deliver to ${placeLabel} right now.`;
     case "closed":
       return `${quote.shop_name} is closed now. Your cart stays here until it opens.`;
     case "items":

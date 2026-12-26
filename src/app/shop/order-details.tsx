@@ -1,6 +1,6 @@
 "use client";
 
-import { Navigation, Phone, Timer } from "lucide-react";
+import { Navigation, Phone, Store, Timer } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { CARD } from "@/components/card";
 import { Columns } from "@/components/columns";
@@ -13,11 +13,11 @@ import type { MyShop } from "@/lib/shop/my-shop";
 import {
   amountOf,
   cancelOrder,
+  complete,
   directionsHref,
   FINISHED,
   formatDay,
   isEstimate,
-  markDelivered,
   orderNumber,
   rejectOrder,
   removeItems,
@@ -79,6 +79,9 @@ export function OrderDetails({
 
   const isNew = status === "new";
   const isPacking = status === "accepted" || status === "preparing";
+  const isPickup = saved.fulfilment === "pickup";
+  const isReady = status === "ready_for_pickup";
+  const isPickedUp = status === "picked_up";
   const order = isNew ? withWeights(saved, weights) : saved;
   const { customer, delivery_address_snapshot: address } = order;
   const left = timeLeft(order, now);
@@ -117,17 +120,30 @@ export function OrderDetails({
                   items={order.items_total}
                   delivery={order.delivery_fee}
                   total={order.grand_total}
+                  fulfilment={order.fulfilment}
                   isEstimate={isEstimate(order)}
                 />
                 {paidWith ? (
                   <p className="text-body-md">Paid {PAYS[paidWith]}.</p>
                 ) : FINISHED.includes(status) ? null : (
                   <p className="text-body-md">
-                    The customer pays {PAYS[order.payment_method]} at the door.
+                    The customer pays {PAYS[order.payment_method]}{" "}
+                    {isPickup ? "when collecting it" : "at the door"}.
                   </p>
                 )}
+                {/* When the customer marked it, nobody asked how they paid. */}
+                {isPickedUp && shop.can("orders.update") ? (
+                  <Button
+                    variant="tertiary"
+                    size="md"
+                    className="-mb-2 -ml-4 self-start px-4"
+                    onClick={() => setQuestion("payment")}
+                  >
+                    Correct the payment
+                  </Button>
+                ) : null}
               </section>
-              {isPacking && shop.can("orders.update") ? (
+              {(isPacking || isReady) && shop.can("orders.update") ? (
                 <Button
                   variant="destructive"
                   onClick={() => setQuestion("cancel")}
@@ -159,6 +175,12 @@ export function OrderDetails({
             >
               {STATUS_TEXT[status]}
             </h2>
+            {isPickup ? (
+              <p className="flex items-center gap-1 text-heading-sm">
+                <Store aria-hidden className="size-5 text-fg-brand" />
+                Self pickup
+              </p>
+            ) : null}
             {left ? (
               <p className="flex items-center gap-1 text-heading-sm text-warning">
                 <Timer aria-hidden className="size-5" />
@@ -183,7 +205,11 @@ export function OrderDetails({
                 <p className="text-body-md">{customer.phone}</p>
               ) : null}
               <p className="text-body-md text-fg-secondary">
-                {[address.address, address.landmark].filter(Boolean).join(", ")}
+                {address
+                  ? [address.address, address.landmark]
+                      .filter(Boolean)
+                      .join(", ")
+                  : "Collects the order from your shop."}
               </p>
             </div>
             <div className="flex gap-3">
@@ -198,22 +224,24 @@ export function OrderDetails({
                   Call
                 </a>
               </Button>
-              <Button
-                asChild
-                variant="secondary"
-                size="md"
-                className="flex-1 px-3"
-              >
-                <a
-                  href={directionsHref(address)}
-                  target="_blank"
-                  rel="noreferrer"
+              {address ? (
+                <Button
+                  asChild
+                  variant="secondary"
+                  size="md"
+                  className="flex-1 px-3"
                 >
-                  <Navigation aria-hidden />
-                  Directions{" "}
-                  <span className="sr-only">(opens in a new tab)</span>
-                </a>
-              </Button>
+                  <a
+                    href={directionsHref(address)}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <Navigation aria-hidden />
+                    Directions{" "}
+                    <span className="sr-only">(opens in a new tab)</span>
+                  </a>
+                </Button>
+              ) : null}
             </div>
           </section>
 
@@ -246,6 +274,7 @@ export function OrderDetails({
         <ReasonSheet
           title={`Reject order ${orderNumber(order.id)}?`}
           button="Reject order"
+          order={order}
           onSave={(reason) =>
             save(() => rejectOrder(order.id, reason), "Order rejected")
           }
@@ -267,9 +296,30 @@ export function OrderDetails({
       ) : null}
       {question === "payment" ? (
         <PaymentSheet
-          chosen={order.payment_method}
+          chosen={paidWith ?? order.payment_method}
+          title={
+            isPickedUp
+              ? "Correct the payment"
+              : isPickup
+                ? "Order picked up"
+                : "Order delivered"
+          }
+          button={
+            isPickedUp
+              ? "Save"
+              : isPickup
+                ? "Mark as picked up"
+                : "Mark as delivered"
+          }
           onSave={(method) =>
-            save(() => markDelivered(order.id, method), "Marked as delivered")
+            save(
+              () => complete(order, method),
+              isPickedUp
+                ? "Payment saved"
+                : isPickup
+                  ? "Marked as picked up"
+                  : "Marked as delivered",
+            )
           }
           onClose={() => setQuestion(undefined)}
         />
@@ -278,6 +328,7 @@ export function OrderDetails({
         <ReasonSheet
           title={`Cancel order ${orderNumber(order.id)}?`}
           button="Cancel order"
+          order={order}
           onSave={(reason) =>
             save(() => cancelOrder(order.id, reason), "Order cancelled")
           }

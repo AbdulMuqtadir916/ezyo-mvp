@@ -1,7 +1,7 @@
 import { getSupabase } from "@/lib/supabase/client";
 import type { Order } from "@/lib/shop/orders";
 
-/** Why some orders ended without being delivered. */
+/** Why some orders ended without being completed. */
 export type Ended = {
   status: "rejected" | "cancelled";
   cancelled_by: Order["cancelled_by"];
@@ -11,6 +11,7 @@ export type Ended = {
 
 export type Numbers = {
   orders: number;
+  /** The ones that were picked up count too, here and in the value. */
   delivered: number;
   /** In paise, with the delivery fee. */
   delivered_value: number;

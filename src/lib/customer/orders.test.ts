@@ -2,7 +2,7 @@ import { expect, it, vi } from "vitest";
 
 vi.mock("@/lib/supabase/client", () => ({ getSupabase: vi.fn() }));
 
-import { whyEnded } from "./orders";
+import { paymentText, whyEnded } from "./orders";
 
 it("says why an order ended", () => {
   const order = {
@@ -27,4 +27,21 @@ it("says why an order ended", () => {
     whyEnded({ ...order, status: "rejected", reject_reason: "Out of stock" }),
   ).toBe("Fresh Basket could not take it: Out of stock");
   expect(whyEnded({ ...order, status: "delivered" })).toBeNull();
+});
+
+it("says when a pickup is paid", () => {
+  const pickup = {
+    status: "ready_for_pickup" as const,
+    fulfilment: "pickup" as const,
+    payment_method: "cash" as const,
+    payment_method_recorded: null,
+  };
+  expect(paymentText(pickup)).toBe("Pay with Cash when you collect it");
+  expect(
+    paymentText({
+      ...pickup,
+      status: "picked_up",
+      payment_method_recorded: "upi",
+    }),
+  ).toBe("Paid with UPI");
 });
