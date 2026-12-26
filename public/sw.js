@@ -28,7 +28,8 @@ async function show({
   const page = windows.find((one) => one.visibilityState === "visible");
   // Apple's browsers want a notification every time.
   const mayStayQuiet = /Chrome|Firefox/.test(self.navigator.userAgent);
-  if (!page || !mayStayQuiet || !(await isOnThePage(page, popUp))) {
+  const hasPopUp = page && mayStayQuiet && (await isOnThePage(page, popUp));
+  if (!hasPopUp) {
     await self.registration.showNotification(title, {
       body,
       icon: "/icons/icon-192.png",
@@ -37,9 +38,13 @@ async function show({
       ...(tag ? { tag, renotify: true } : {}),
     });
   }
-  // Or a customer hears it again on coming back to a window in the background.
   if (popUp === "yes") return;
-  for (const one of windows) if (one !== page) one.postMessage({ told: popUp });
+  // Or a customer hears it again: on coming back to a window in the background, or from the
+  // page they look at when it answers too late. In Apple's browsers it keeps its pop-up.
+  for (const one of windows) {
+    if (one !== page || (mayStayQuiet && !hasPopUp))
+      one.postMessage({ told: popUp });
+  }
 }
 
 /**

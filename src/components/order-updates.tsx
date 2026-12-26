@@ -59,7 +59,7 @@ function Updates({ customerId }: { customerId: string }) {
   );
 
   // public/sw.js asks before it shows a notification over the open page, and says which
-  // changes it has told while Ezyo was in the background.
+  // changes it has told: while Ezyo was in the background, or when this page was too slow.
   useWorkerMessages(({ data, ports }) => {
     const message = Object(data) as { ask?: string; told?: string };
     const { ask, told: id } = message;

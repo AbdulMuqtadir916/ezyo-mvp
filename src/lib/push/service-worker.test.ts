@@ -126,6 +126,13 @@ test("a customer hears about a change once, from the page or from the notificati
   expect(behind.postMessage).toHaveBeenLastCalledWith({ told: "e1" });
 });
 
+test("a page that answers too late does not say it after the notification", async () => {
+  const late = windowThat("visible", false);
+  await pushNewOrder([late], { popUp: "e1" });
+  expect(showNotification).toHaveBeenCalledTimes(1);
+  expect(late.postMessage).toHaveBeenLastCalledWith({ told: "e1" });
+});
+
 test("an iPhone shows the notification, and leaves the open page its pop-up", async () => {
   self.navigator.userAgent = "Mozilla/5.0 (iPhone) CriOS/140 Mobile Safari";
   const open = windowThat("visible", true);
