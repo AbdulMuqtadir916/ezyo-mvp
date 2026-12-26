@@ -10,7 +10,7 @@ export default function ShopsPage() {
   return (
     <Suspense
       fallback={
-        <WidePage title="Shops" backHref="/admin">
+        <WidePage title="Shops">
           <LoadingRows />
         </WidePage>
       }

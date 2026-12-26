@@ -261,6 +261,11 @@ function Payment({ quote, method, onMethod }: PaymentProps) {
             </label>
           );
         })}
+        {quote.accepted_payment_methods.length === 1 ? (
+          <p className="text-body-md text-fg-secondary">
+            {quote.shop_name} only takes {method === "cash" ? "cash" : "UPI"}.
+          </p>
+        ) : null}
         {method === "upi" ? (
           <UpiDetails
             shopName={quote.shop_name}

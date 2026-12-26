@@ -16,9 +16,15 @@ import {
   type Pin,
 } from "@/lib/customer/new-address";
 import { describeError } from "@/lib/supabase/describe-error";
+import { useMapAddress } from "@/lib/use-map-address";
 import { cn } from "@/lib/utils";
 
-const empty: AddressForm = { label: "Home", address: "", landmark: "" };
+const empty: AddressForm = {
+  label: "Home",
+  flat: "",
+  area: "",
+  landmark: "",
+};
 
 export function NewAddress() {
   return (
@@ -36,6 +42,9 @@ function Form({ profileId }: { profileId: string }) {
   const [failed, setFailed] = useState<string>();
   const [saving, setSaving] = useState(false);
   const map = useRef<HTMLDivElement>(null);
+  const fillIn = useMapAddress((update) =>
+    setForm((old) => ({ ...old, area: update(old.area) })),
+  );
 
   function change(field: keyof AddressForm, value: string) {
     setForm((old) => ({ ...old, [field]: value }));
@@ -77,13 +86,17 @@ function Form({ profileId }: { profileId: string }) {
     <form noValidate onSubmit={save} className="flex flex-col gap-4 p-4">
       <div className={cn(CARD, "flex flex-col gap-4")}>
         <p className="text-body-md text-fg-secondary">
-          Move the map until the pin is on your building. Shops use it to see if
-          they can deliver to you.
+          Search, or move the map until the pin is on your building. Shops use
+          it to see if they can deliver to you.
         </p>
         <PinMap
           box={map}
           pin={pin}
           error={errors.pin}
+          onAddress={(found) => {
+            fillIn(found);
+            if (found) setErrors((old) => ({ ...old, area: undefined }));
+          }}
           onPin={(to) => {
             setPin(to);
             setErrors((old) => ({ ...old, pin: undefined }));
@@ -92,12 +105,20 @@ function Form({ profileId }: { profileId: string }) {
       </div>
       <div className={cn(CARD, "flex flex-col gap-6")}>
         <Input
-          label="Flat, building and street"
-          name="address"
-          autoComplete="street-address"
-          value={form.address}
-          onChange={(event) => change("address", event.target.value)}
-          error={errors.address}
+          label="Flat or house, and building"
+          name="flat"
+          autoComplete="address-line1"
+          value={form.flat}
+          onChange={(event) => change("flat", event.target.value)}
+          error={errors.flat}
+        />
+        <Input
+          label="Street and area"
+          name="area"
+          autoComplete="address-line2"
+          value={form.area}
+          onChange={(event) => change("area", event.target.value)}
+          error={errors.area}
         />
         <Input
           label="Landmark (optional)"

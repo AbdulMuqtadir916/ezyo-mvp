@@ -81,13 +81,14 @@ From the customer mock-ups of 24 Dec 2026 (Home, Shop, Cart, Checkout), which ab
 | --- | --- | --- |
 | Button | Heights 56, 52, 44, 36, 28; radius 16; icon gap 8 | Primary green, gradient glass (hero only), navy, secondary, tertiary, destructive. Default, pressed, focused, disabled, loading |
 | Input field | Height 52, radius 12, surface.2, label above | Default, focused (green border), error (red border and message) |
+| Phone field | An input field with the country code in front, +91 first | As the input field |
 | Search bar | Height 48, full radius, 20px leading icon | "Search shops or items…" |
 | Shop card, list | Height 80, thumbnail 56, radius 16 | Open or Closed badge |
 | Shop card, grid | 2 columns, about 172 x 160, image on top | Open or Closed badge over image |
 | Item card | Height 88, image 72, round 32px add button | Add button becomes minus, count, plus once quantity is above 0 |
 | Chip | Heights 38, 32, 26; radius 8; horizontal scroll row | Filter (default, active), tag, removable |
 | Badge | Height 22, full radius | Open, Closed, New, Free delivery, Out of stock |
-| Bottom navigation | Height 64 plus safe area | Home, Orders, Profile; active tab green with a small pill |
+| Bottom navigation | Height 64 plus safe area | Customer: Home, Orders, Profile. Shop: Orders, Products, More, Profile. Admin: Dashboard, Shops, Activity, More. Active tab green with a small pill |
 | Top app bar | Height 56, title, back arrow, cart icon | Cart badge with count |
 | Bottom sheet | Top radius 28, drag handle, 24px padding | Opens over a navy scrim. From 768px a box in the middle with a close button, and a menu opens beside its button. A question always has a Cancel |
 | Cart row | Height 44: name, quantity, price |  |
@@ -102,8 +103,8 @@ From the customer mock-ups of 24 Dec 2026 (Home, Shop, Cart, Checkout), which ab
 | For | Screen | Purpose | Key components | Design |
 | --- | --- | --- | --- | --- |
 | Customer | Splash / onboarding | Brand intro, location permission | Logo, primary button | Specified |
-| Customer | OTP login | Mobile number and code | Input field, primary button | Light theme |
-| Customer | Address and map pin | Set where to deliver | Map, input field, primary button | Build from components |
+| Customer | OTP login | Mobile number and code, and the name of someone new | Phone field, input field, primary button | Light theme |
+| Customer | Address and map pin | Set where to deliver | Search, map, input fields that the map fills in, primary button | Build from components |
 | Customer | Home | Find nearby shops, search shops and items | Navy header with address, cart and search; category pictures; shop cards | Mock-up |
 | Customer | Shop detail | Browse the catalogue, search | Top bar, category chips, item cards in two columns, cart bar | Mock-up |
 | Customer | Product | All photos, brand, price, sizes or weight; more from the same category | Photo row (small photos beside it on a wide screen), chips, stepper, bottom bar, item cards | Light theme |
@@ -114,9 +115,9 @@ From the customer mock-ups of 24 Dec 2026 (Home, Shop, Cart, Checkout), which ab
 | Customer | Orders | Active and past orders | Order cards with status badge | Light theme |
 | Customer | Order tracking | Live status | Status stepper, items, price summary and shop details in cards | Light theme |
 | Customer | Changed order | Confirm or cancel after items are removed | Removed-item list, new total, countdown, two buttons | Build from components |
-| Customer | Profile | Name, role and number; the way to orders, addresses, My shop and Admin. Admin opens it with the person icon at the top right | White name card, list rows | Light theme |
+| Customer | Profile | Name, role and number; the way to orders, addresses, My shop and Admin. Admin opens it from More | White name card with a pencil to change the name, list rows | Light theme |
 | Owner / staff | Orders | Accept, reject, remove items, update status | Navy top with the shop name, order cards, countdown, bottom bar | Light theme |
-| Owner / staff | Profile | Name, role and number; alerts and log out, without leaving My shop | White name card, alerts card, install card | Light theme |
+| Owner / staff | Profile | Name, role and number; alerts and log out, without leaving My shop | White name card with a pencil to change the name, alerts card, install card | Light theme |
 | Owner / staff | Manage Products | Browse and edit the tree | Breadcrumb, item rows, action sheet | Light theme |
 | Owner / staff | Add item | Category or product, three variant modes | Inputs, toggle, price grid | Light theme |
 | Owner | Staff | Presets and tick boxes | List rows, checkboxes | Light theme |

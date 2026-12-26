@@ -47,7 +47,7 @@ const TYPES: { type?: ActivityType; label: string }[] = [
 type ActivityLogProps = {
   /** Without it this is the log of every shop, for the Super Admin. */
   shopId?: string;
-  backHref: string;
+  backHref?: string;
 };
 
 /** Who changed what and when. Nothing here can be changed. */

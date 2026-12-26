@@ -161,5 +161,20 @@
 
   body {
     @apply bg-app text-body-lg text-fg antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* A long press or a fast second tap on something to tap must not select its text. Names,
+     addresses and order numbers in the page can still be copied. */
+  a,
+  button,
+  label,
+  summary,
+  nav,
+  header,
+  legend {
+    -webkit-user-select: none;
+    user-select: none;
+    touch-action: manipulation;
   }
 }

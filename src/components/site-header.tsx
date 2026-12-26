@@ -1,6 +1,5 @@
 "use client";
 
-import { User } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { customerTabs, openTab, type Tab } from "@/components/bottom-nav";
@@ -14,16 +13,6 @@ export function SiteHeader() {
       homeHref="/"
       tabs={customerTabs}
       current={openTab(usePathname())}
-    />
-  );
-}
-
-/** The HeaderBar of the Admin screens. Profile has "Log out", and leads to the shops too. */
-export function AdminHeader() {
-  return (
-    <HeaderBar
-      homeHref="/"
-      tabs={[{ href: "/profile", label: "Profile", icon: User }]}
     />
   );
 }

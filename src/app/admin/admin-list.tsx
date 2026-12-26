@@ -12,6 +12,8 @@ import { cn } from "@/lib/utils";
 
 type AdminListProps<T> = {
   title: string;
+  /** Not for a screen with a tab of its own. */
+  backHref?: string;
   /** What the list has, such as "shops". */
   things: string;
   icon: LucideIcon;
@@ -25,6 +27,7 @@ type AdminListProps<T> = {
 /** A list where every row can be opened, with a button to add one. */
 export function AdminList<T extends { id: string }>({
   title,
+  backHref,
   things,
   icon,
   loaded,
@@ -87,7 +90,7 @@ export function AdminList<T extends { id: string }>({
   return (
     <WidePage
       title={title}
-      backHref="/admin"
+      backHref={backHref}
       trailing={
         loaded.data ? (
           <Button size="md" onClick={onAdd}>

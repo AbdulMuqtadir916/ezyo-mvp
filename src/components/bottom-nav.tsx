@@ -25,15 +25,7 @@ export function BottomNav() {
   const pathname = usePathname();
   // Inside a shop, the bar with the cart takes this place.
   if (pathname.startsWith("/shops/")) return null;
-  return (
-    <div className="md:hidden">
-      <div
-        aria-hidden
-        className="h-[calc(var(--spacing-bottomnav)+env(safe-area-inset-bottom))] shrink-0"
-      />
-      <NavBar tabs={customerTabs} current={openTab(pathname)} />
-    </div>
-  );
+  return <PhoneNav tabs={customerTabs} current={openTab(pathname)} />;
 }
 
 type NavBarProps = {
@@ -42,7 +34,20 @@ type NavBarProps = {
   current?: string;
 };
 
-export function NavBar({ tabs, current }: NavBarProps) {
+/** The tabs at the bottom, for phones. It keeps the room it covers free. */
+export function PhoneNav(props: NavBarProps) {
+  return (
+    <div className="md:hidden">
+      <div
+        aria-hidden
+        className="h-[calc(var(--spacing-bottomnav)+env(safe-area-inset-bottom))] shrink-0"
+      />
+      <NavBar {...props} />
+    </div>
+  );
+}
+
+function NavBar({ tabs, current }: NavBarProps) {
   return (
     <nav
       aria-label="Main"
