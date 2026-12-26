@@ -158,7 +158,7 @@ export async function loadPhotos(productIds: string[]) {
 
 /**
  * Products at any depth that fit every word: with their name, their brand, or the name of a
- * category they are in.
+ * category they are in. What has every word in its own name comes first.
  */
 export async function searchProducts(
   shopId: string,
@@ -168,28 +168,33 @@ export async function searchProducts(
   const filters = toFilters(text, categories);
   // The brands come from the same table. Only with a name of its own can the details be
   // told from them, or the API can't sort the sizes.
-  let products = visibleNodes(
-    shopId,
-    withBrands(`${NODE}, details:product_details(${DETAILS})`, filters),
-  ).eq("node_type", "product");
-  for (const { brand, pattern, either } of filters) {
-    products = products.ilike(`${brand}.brand`, pattern).or(either);
-  }
-  const { data } = await products
-    .order("name")
-    .order("sort_order", { referencedTable: "details.size_variant" })
-    .limit(MOST_RESULTS)
-    .throwOnError();
-  const found = data as unknown as (Omit<ShopItem, "product_details"> & {
-    details: ShopItem["product_details"];
-  })[];
-  return nameFirst(
-    found.map(({ details, ...item }) => ({
-      ...item,
-      product_details: details,
-    })),
-    text,
+  const columns = `${NODE}, details:product_details(${DETAILS})`;
+  let named = visibleNodes(shopId, columns).eq("node_type", "product");
+  let all = visibleNodes(shopId, withBrands(columns, filters)).eq(
+    "node_type",
+    "product",
   );
+  for (const { brand, pattern, either } of filters) {
+    named = named.ilike("name", pattern);
+    all = all.ilike(`${brand}.brand`, pattern).or(either);
+  }
+  // Two lists, because each is cut off by name and not by how well it fits.
+  const lists = await Promise.all(
+    [named, all].map(async (products) => {
+      const { data } = await products
+        .order("name")
+        .order("sort_order", { referencedTable: "details.size_variant" })
+        .limit(MOST_RESULTS)
+        .throwOnError();
+      return data as unknown as (Omit<ShopItem, "product_details"> & {
+        details: ShopItem["product_details"];
+      })[];
+    }),
+  );
+  const found = new Map(lists.flat().map((item) => [item.id, item]));
+  return [...found.values()]
+    .slice(0, MOST_RESULTS)
+    .map(({ details, ...item }) => ({ ...item, product_details: details }));
 }
 
 /** One product or category that fits every word, for each of these shops that has one. */
@@ -287,12 +292,11 @@ export async function withRecent(
   };
 }
 
-const wordsOf = (text: string) => text.split(/\s+/).filter(Boolean);
+/** A star ends a word like a space: the API reads it as %, and it cannot be escaped. */
+const wordsOf = (text: string) => text.split(/[\s*]+/).filter(Boolean);
 
-/** "Contains this word". %, _ and \ are ordinary characters in a search, and so is *, which
- * the API reads as %. It cannot be escaped, so it matches any one character. */
-const toPattern = (word: string) =>
-  `%${word.replace(/[\\%_]/g, "\\$&").replaceAll("*", "_")}%`;
+/** "Contains this word". %, _ and \ are ordinary characters in a search. */
+const toPattern = (word: string) => `%${word.replace(/[\\%_]/g, "\\$&")}%`;
 
 type Filter = { brand: string; pattern: string; either: string };
 
@@ -330,17 +334,6 @@ function categoriesWith(categories: Category[], word: string): string[] {
     .filter(({ child_kind }) => child_kind === "products")
     .map(({ id }) => id)
     .filter((id) => pathTo(categories, id)?.some(has));
-}
-
-/** What has every word in its own name comes first. The rest keeps its order. */
-export function nameFirst<T extends { name: string }>(
-  found: T[],
-  text: string,
-): T[] {
-  const words = wordsOf(text.toLowerCase());
-  const fits = ({ name }: T) =>
-    words.every((word) => name.toLowerCase().includes(word));
-  return [...found].sort((a, b) => Number(fits(b)) - Number(fits(a)));
 }
 
 /** Ids come from the address bar, and the database refuses one that is not a UUID. */

@@ -3,13 +3,14 @@
 import { Check, MapPin } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Suspense, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/components/auth-provider";
 import { CARD, IconCircle } from "@/components/card";
 import { PinMap } from "@/components/pin-map";
 import { Button } from "@/components/ui/button";
 import { pinProblem, type Pin } from "@/lib/customer/new-address";
 import { pickPlace, toPin, toPlace, usePicked } from "@/lib/customer/place";
+import { setWantsSearch } from "@/lib/customer/wants-search";
 import { goBack } from "@/lib/go-back";
 import { usePageUrl } from "@/lib/use-page-url";
 import { cn } from "@/lib/utils";
@@ -76,7 +77,9 @@ export function ChooseLocation() {
 
 /** For someone who tapped the search bar of the start page. */
 function SearchHint() {
-  if (usePageUrl().search.get("for") !== "search") return null;
+  const wantsSearch = usePageUrl().search.get("for") === "search";
+  useEffect(() => setWantsSearch(wantsSearch), [wantsSearch]);
+  if (!wantsSearch) return null;
   return (
     <div className={CARD}>
       <p className="text-heading-sm">First choose where to deliver</p>
