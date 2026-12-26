@@ -95,6 +95,19 @@ export async function loadSettings(shopId: string): Promise<SettingsForm> {
   };
 }
 
+/** Of a day that is not in it, the shop is closed. */
+export async function loadOpeningHours(
+  shopId: string,
+): Promise<Partial<Hours>> {
+  const { data } = await getSupabase()
+    .from("shop")
+    .select("opening_hours")
+    .eq("id", shopId)
+    .single()
+    .throwOnError();
+  return data.opening_hours;
+}
+
 /** An amount that can be left out: null when it is, undefined when it is not an amount. */
 function toOptionalPaise(text: string): number | null | undefined {
   if (/^\s*(0+(\.0*)?)?\s*$/.test(text)) return null;

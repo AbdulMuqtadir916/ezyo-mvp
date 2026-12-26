@@ -1,12 +1,13 @@
 import { ChevronRight, type LucideIcon } from "lucide-react";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { CARD, CARD_LINK, IconCircle } from "@/components/card";
 import { cn } from "@/lib/utils";
 
 export type ScreenLink = {
   href: string;
   title: string;
-  subtitle: string;
+  subtitle: ReactNode;
   icon: LucideIcon;
 };
 

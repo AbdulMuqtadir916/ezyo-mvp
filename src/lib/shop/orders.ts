@@ -1,5 +1,7 @@
 import { isId } from "@/lib/customer/browse";
 import { weightPrice } from "@/lib/customer/weight";
+import { addDays, dayInIndia } from "@/lib/dates";
+import { formatPaise } from "@/lib/money";
 import { getSupabase } from "@/lib/supabase/client";
 
 export type OrderStatus =
@@ -106,6 +108,26 @@ export async function loadOrders(shopId: string, openedId: string | null) {
   return { ...lists, openedId };
 }
 
+/** An order that waits for an answer of the shop. */
+export type WaitingOrder = Pick<
+  Order,
+  "id" | "status" | "grand_total" | "accept_deadline" | "confirm_deadline"
+> & { order_item: { id: string }[] };
+
+/** The one with the least time left first. */
+export async function loadWaiting(shopId: string): Promise<WaitingOrder[]> {
+  const { data } = await getSupabase()
+    .from("order")
+    .select(
+      "id, status, grand_total, accept_deadline, confirm_deadline, order_item(id)",
+    )
+    .eq("shop_id", shopId)
+    .eq("status", "new")
+    .order("accept_deadline")
+    .throwOnError();
+  return data;
+}
+
 /** One database function call. It throws what the seller should read. */
 const call = (name: string, details: Record<string, unknown>) =>
   getSupabase().rpc(name, details).throwOnError();
@@ -186,7 +208,26 @@ const dayAndTime = new Intl.DateTimeFormat("en-IN", {
   timeZone: "Asia/Kolkata",
 });
 
-export const formatDay = (at: string) => dayAndTime.format(new Date(at));
+const time = new Intl.DateTimeFormat("en-IN", {
+  hour: "numeric",
+  minute: "2-digit",
+  timeZone: "Asia/Kolkata",
+});
+
+export const formatTime = (at: string) => time.format(new Date(at));
+
+/** "25 Dec, 5:10 pm". With the time it is now, also "Today, 5:10 pm" and "Yesterday, …". */
+export function formatDay(at: string, now?: number) {
+  if (now !== undefined) {
+    const day = dayInIndia(Date.parse(at));
+    const today = dayInIndia(now);
+    if (day === today) return `Today, ${formatTime(at)}`;
+    if (day === addDays(today, -1)) return `Yesterday, ${formatTime(at)}`;
+  }
+  return dayAndTime.format(new Date(at));
+}
+
+const TIME_IS_UP = "Time is up";
 
 /** Until the order is cancelled by itself. Null when no time is running. */
 export function timeLeft(
@@ -201,10 +242,33 @@ export function timeLeft(
         : null;
   if (!deadline) return null;
   const left = Date.parse(deadline) - now;
-  if (left <= 0) return "Time is up";
+  if (left <= 0) return TIME_IS_UP;
   // To the nearest minute. "now" can be some seconds behind, and rounded up, a new order
   // would start with 16 minutes.
   return `${Math.max(1, Math.round(left / 60_000))} min left`;
+}
+
+/** What the pop-up says about the orders that wait. There is at least one. */
+export function announce(waiting: WaitingOrder[], now: number) {
+  const [first, ...others] = waiting;
+  const left = timeLeft(first, now);
+  const isUp = left === TIME_IS_UP;
+  if (others.length > 0) {
+    return {
+      title: `${waiting.length} new orders`,
+      left: isUp ? left : `${left} to accept the first`,
+      button: "View orders",
+      href: "/shop",
+    };
+  }
+  const items = first.order_item.length;
+  return {
+    title: "New order",
+    text: `${formatPaise(first.grand_total)}, ${items} ${items === 1 ? "item" : "items"}`,
+    left: isUp ? left : `${left} to accept`,
+    button: "View order",
+    href: `/shop?order=${first.id}`,
+  };
 }
 
 /** Why an order ended without a delivery. */

@@ -1,6 +1,9 @@
 import { expect, it } from "vitest";
 import {
   amountOf,
+  announce,
+  formatDay,
+  formatTime,
   isEstimate,
   timeLeft,
   toWeight,
@@ -155,4 +158,34 @@ it("says how much of an item is in the order", () => {
 it("leaves the unit out when the product is gone", () => {
   expect(withUnit(tomatoes, 0.75)).toBe("0.75 kg");
   expect(withUnit({ ...tomatoes, catalog_node: null }, 0.75)).toBe("0.75");
+});
+
+it("shows times in India, wherever the phone thinks it is", () => {
+  const at = "2026-12-24T19:05:00Z";
+  expect(formatTime(at)).toBe("12:35 am");
+  expect(formatDay(at)).toBe("25 Dec, 12:35 am");
+  // The day changes at midnight in India, not in London.
+  const now = (time: string) => Date.parse(`2026-12-${time}:00+05:30`);
+  expect(formatDay(at, now("25T23:59"))).toBe("Today, 12:35 am");
+  expect(formatDay(at, now("26T00:00"))).toBe("Yesterday, 12:35 am");
+  expect(formatDay(at, now("27T00:00"))).toBe("25 Dec, 12:35 am");
+});
+
+it("tells the shop about new orders", () => {
+  const first = { ...order, order_item: [{ id: "eggs" }] };
+  expect(announce([first], noon)).toEqual({
+    title: "New order",
+    text: "₹450, 1 item",
+    left: "5 min left to accept",
+    button: "View order",
+    href: `/shop?order=${order.id}`,
+  });
+  // The first one has the least time left.
+  expect(announce([first, { ...first, id: "second" }], noon)).toEqual({
+    title: "2 new orders",
+    left: "5 min left to accept the first",
+    button: "View orders",
+    href: "/shop",
+  });
+  expect(announce([first], noon + 5 * 60_000).left).toBe("Time is up");
 });

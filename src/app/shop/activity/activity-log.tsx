@@ -27,9 +27,9 @@ import { LoadFailed, LoadingRows, ShopGate } from "../shop-gate";
 
 export function ShopActivity() {
   return (
-    <ShopGate title="Activity log" backHref="/shop/more" needs="owner">
+    <ShopGate title="Activity log" backHref="/shop/manage" needs="owner">
       {(shop) => (
-        <ActivityLog key={shop.id} shopId={shop.id} backHref="/shop/more" />
+        <ActivityLog key={shop.id} shopId={shop.id} backHref="/shop/manage" />
       )}
     </ShopGate>
   );
@@ -47,11 +47,12 @@ const TYPES: { type?: ActivityType; label: string }[] = [
 type ActivityLogProps = {
   /** Without it this is the log of every shop, for the Super Admin. */
   shopId?: string;
-  backHref?: string;
+  backHref: string;
+  backToLast?: boolean;
 };
 
 /** Who changed what and when. Nothing here can be changed. */
-export function ActivityLog({ shopId, backHref }: ActivityLogProps) {
+export function ActivityLog({ shopId, ...back }: ActivityLogProps) {
   const groupName = useId();
   const [type, setType] = useState<ActivityType>();
   const [person, setPerson] = useState<Choice>();
@@ -62,7 +63,7 @@ export function ActivityLog({ shopId, backHref }: ActivityLogProps) {
 
   return (
     <>
-      <ListPage title="Activity log" backHref={backHref}>
+      <ListPage title="Activity log" {...back}>
         <div className={cn(CARD, "mx-4 mt-4 flex flex-col gap-4")}>
           <ChipGroup label="Changes to">
             {TYPES.map((one) => (

@@ -2,7 +2,6 @@
 
 import { Package } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useRef, type ReactNode } from "react";
 import { BAR, BarText, BottomBar } from "@/components/bottom-bar";
 import { EmptyState } from "@/components/empty-state";
@@ -10,7 +9,6 @@ import { LoadFailed, LoadingCards } from "@/components/signed-in";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { WithAddress } from "@/components/with-address";
-import { canGoBack } from "@/lib/can-go-back";
 import type { Address } from "@/lib/customer/addresses";
 import {
   isId,
@@ -61,14 +59,8 @@ type ProductFrameProps = { title?: string; children: ReactNode };
 /** Goes back to the list at the same place, or to the shop for someone who opened a link. */
 function ProductFrame({ title, children }: ProductFrameProps) {
   const { id } = usePageUrl<{ id: string }>().params;
-  const router = useRouter();
-  const shop = `/shops/${id}`;
   return (
-    <Frame
-      title={title}
-      backHref={shop}
-      onBack={() => (canGoBack() ? router.back() : router.push(shop))}
-    >
+    <Frame title={title} backHref={`/shops/${id}`} backToLast>
       {children}
     </Frame>
   );

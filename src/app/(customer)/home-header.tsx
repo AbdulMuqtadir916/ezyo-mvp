@@ -1,8 +1,9 @@
 "use client";
 
-import { ChevronDown, ShoppingCart, User } from "lucide-react";
+import { ChevronDown, MapPin, ShoppingCart, User } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
+import { useAuth } from "@/components/auth-provider";
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
@@ -11,47 +12,114 @@ import { useCartCounts } from "@/lib/customer/cart";
 import type { NearbyShop } from "@/lib/customer/nearby-shops";
 import { cn } from "@/lib/utils";
 
-type HomeHeaderProps = {
-  address?: Address;
-  shops?: NearbyShop[];
-  /** The search bar. It stays at the top too. */
-  children?: ReactNode;
-};
+const FOCUS =
+  "outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40";
+const ICON = cn(
+  FOCUS,
+  "relative flex size-11 shrink-0 items-center justify-center rounded-full",
+);
+const TOP =
+  "theme-navy bg-app pt-[max(0.75rem,env(safe-area-inset-top))] md:top-siteheader";
 
-const ICON =
-  "relative flex size-11 md:order-last shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40";
+/** Before there is a place to show shops for. A wide screen has the SiteHeader. */
+export function WelcomeHeader() {
+  return (
+    <header className={cn(TOP, "md:hidden")}>
+      <div className="flex h-topbar items-center justify-between px-4">
+        <Logo />
+        <Me />
+      </div>
+    </header>
+  );
+}
+
+/** The way to Profile, or to sign in. For phones, and empty until it is known which. */
+function Me() {
+  const { isSignedIn } = useAuth();
+  if (isSignedIn === null) return null;
+  return isSignedIn ? (
+    <Link
+      href="/profile"
+      aria-label="Profile"
+      className={cn(ICON, "md:hidden")}
+    >
+      <User aria-hidden className="size-6" />
+    </Link>
+  ) : (
+    <Button asChild size="md" className="px-4 md:hidden">
+      <Link href="/login">Sign in</Link>
+    </Button>
+  );
+}
+
+type HomeHeaderProps = {
+  address: Address;
+  shops?: NearbyShop[];
+  /** The search bar. */
+  children: ReactNode;
+};
 
 export function HomeHeader({ address, shops = [], children }: HomeHeaderProps) {
   return (
-    <header className="theme-navy sticky top-0 z-10 bg-app md:top-siteheader pt-[max(0.75rem,env(safe-area-inset-top))] pb-3">
-      {/* On a phone the search is a row of its own. A wide screen has the SiteHeader. */}
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 px-4">
+    <header className={cn(TOP, "sticky top-0 z-10 pb-3")}>
+      {/* On a phone the search and the cart are a row of their own. */}
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-1.5 px-4 md:gap-x-4">
         <span className="flex h-topbar items-center md:hidden">
           <Logo />
         </span>
-        <div className="min-w-0 flex-1 md:max-w-60 md:flex-none">
-          {address ? (
-            <Link
-              href="/address"
-              className="flex min-h-11 max-w-full items-center gap-1 rounded-md px-2 text-body-md outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
-            >
-              <span className="sr-only">Deliver to</span>
-              <span className="truncate">{address.label}</span>
-              <ChevronDown aria-hidden className="size-5 shrink-0" />
-            </Link>
-          ) : null}
+        <div className="flex min-w-0 flex-1 md:flex-none">
+          <DeliverTo place={address.label} />
+        </div>
+        <Me />
+        <div className="min-w-0 flex-1 basis-[calc(100%-3.5rem)] md:basis-0">
+          {children}
         </div>
         <CartButton shops={shops} />
-        <Link
-          href="/profile"
-          aria-label="Profile"
-          className={cn(ICON, "md:hidden")}
-        >
-          <User aria-hidden className="size-6" />
-        </Link>
-        <div className="basis-full md:flex-1 md:basis-0">{children}</div>
       </div>
     </header>
+  );
+}
+
+/** Where the order goes: a field beside the search, or on a phone two lines beside the logo. */
+function DeliverTo({ place }: { place: string }) {
+  return (
+    <>
+      <Link
+        href="/address"
+        className={cn(
+          FOCUS,
+          "flex h-12 max-w-72 items-center gap-2 rounded-full border border-line bg-surface-2 px-4 text-body-md max-md:hidden lg:max-w-96",
+        )}
+      >
+        <MapPin aria-hidden className="size-5 shrink-0 text-fg-brand" />
+        <span className="shrink-0 text-fg-secondary">Deliver to</span>
+        <span className="min-w-0 truncate font-semibold">{place}</span>
+        <ChevronDown
+          aria-hidden
+          className="size-5 shrink-0 text-fg-secondary"
+        />
+      </Link>
+      <Link
+        href="/address"
+        className={cn(
+          FOCUS,
+          "ml-1 flex min-h-11 min-w-0 items-center gap-4 rounded-md md:hidden",
+        )}
+      >
+        <span aria-hidden className="h-7 w-px shrink-0 bg-line-strong" />
+        <span className="min-w-0">
+          <span className="block text-label-sm text-fg-secondary">
+            Deliver to
+          </span>
+          <span className="flex items-center gap-1">
+            <span className="truncate text-label-lg font-semibold">
+              {place}
+            </span>
+            <ChevronDown aria-hidden className="size-4 shrink-0" />
+          </span>
+        </span>
+      </Link>
+    </>
   );
 }
 

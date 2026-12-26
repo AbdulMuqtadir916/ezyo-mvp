@@ -1,9 +1,15 @@
-import { Ruler, Settings, Shapes, ShoppingBag, User } from "lucide-react";
+import {
+  Ruler,
+  Shapes,
+  ShoppingBag,
+  SlidersHorizontal,
+  User,
+} from "lucide-react";
 import type { Metadata } from "next";
 import { LinkList, type ScreenLink } from "@/components/link-list";
 import { ListPage } from "@/components/list-page";
 
-export const metadata: Metadata = { title: "More" };
+export const metadata: Metadata = { title: "Manage" };
 
 const SCREENS: ScreenLink[] = [
   {
@@ -22,7 +28,7 @@ const SCREENS: ScreenLink[] = [
     href: "/admin/settings",
     title: "Settings",
     subtitle: "Waiting times, and where shops pay Ezyo",
-    icon: Settings,
+    icon: SlidersHorizontal,
   },
   {
     href: "/",
@@ -33,14 +39,14 @@ const SCREENS: ScreenLink[] = [
   {
     href: "/profile",
     title: "Profile",
-    subtitle: "Your name, alerts and log out",
+    subtitle: "Your name, notifications and sign out",
     icon: User,
   },
 ];
 
-export default function AdminMorePage() {
+export default function AdminManagePage() {
   return (
-    <ListPage title="More">
+    <ListPage title="Manage Ezyo" backHref="/admin" backToLast>
       <LinkList links={SCREENS} />
     </ListPage>
   );

@@ -10,15 +10,20 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import { forgetDevice, keepAlerts } from "@/lib/alerts";
 import { completeLogin, type Profile } from "@/lib/auth/complete-login";
 import { getFirebaseAuth, isFirebaseConfigured } from "@/lib/firebase/client";
 
-type AuthState =
+type AuthState = {
+  /** Also while the profile is still loading. Null until this is known. */
+  isSignedIn: boolean | null;
+} & (
   | { status: "loading" | "signed-out" | "error"; profile: null }
-  | { status: "signed-in"; profile: Profile };
+  | { status: "signed-in"; profile: Profile }
+);
 
 type AuthContextValue = AuthState & {
   /** After "error": finish the login again without a new code. */
@@ -30,12 +35,21 @@ type AuthContextValue = AuthState & {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-const signedOut: AuthState = { status: "signed-out", profile: null };
+const signedOut: AuthState = {
+  isSignedIn: false,
+  status: "signed-out",
+  profile: null,
+};
+const starting: AuthState = {
+  isSignedIn: null,
+  status: "loading",
+  profile: null,
+};
+/** What the server sends, which does not know who is asking. */
+const onServer = isFirebaseConfigured ? starting : signedOut;
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<AuthState>(
-    isFirebaseConfigured ? { status: "loading", profile: null } : signedOut,
-  );
+  const [state, setState] = useState<AuthState>(onServer);
   // Only the newest attempt may change the state, for example after a log out.
   const attempt = useRef(0);
 
@@ -46,15 +60,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setState(signedOut);
       return;
     }
-    setState({ status: "loading", profile: null });
+    setState({ isSignedIn: true, status: "loading", profile: null });
     try {
       const profile = await completeLogin(user);
       if (current === attempt.current)
-        setState({ status: "signed-in", profile });
+        setState({ isSignedIn: true, status: "signed-in", profile });
     } catch (error) {
       Sentry.captureException(error);
       if (current === attempt.current)
-        setState({ status: "error", profile: null });
+        setState({ isSignedIn: true, status: "error", profile: null });
     }
   }, []);
 
@@ -92,8 +106,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return <AuthContext value={value}>{children}</AuthContext>;
 }
 
-export function useAuth() {
+const never = () => () => {};
+
+export function useAuth(): AuthContextValue {
   const value = use(AuthContext);
   if (!value) throw new Error("useAuth needs AuthProvider above it");
-  return value;
+  // A part of the page can start in the browser after this is known. It still has to begin
+  // with what the server sent, or React throws that part away and reports an error.
+  const hasStarted = useSyncExternalStore(
+    never,
+    () => true,
+    () => false,
+  );
+  return hasStarted ? value : { ...value, ...onServer };
 }

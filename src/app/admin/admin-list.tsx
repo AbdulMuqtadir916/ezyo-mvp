@@ -12,8 +12,8 @@ import { cn } from "@/lib/utils";
 
 type AdminListProps<T> = {
   title: string;
-  /** Not for a screen with a tab of its own. */
-  backHref?: string;
+  backHref: string;
+  backToLast?: boolean;
   /** What the list has, such as "shops". */
   things: string;
   icon: LucideIcon;
@@ -28,6 +28,7 @@ type AdminListProps<T> = {
 export function AdminList<T extends { id: string }>({
   title,
   backHref,
+  backToLast,
   things,
   icon,
   loaded,
@@ -91,6 +92,7 @@ export function AdminList<T extends { id: string }>({
     <WidePage
       title={title}
       backHref={backHref}
+      backToLast={backToLast}
       trailing={
         loaded.data ? (
           <Button size="md" onClick={onAdd}>

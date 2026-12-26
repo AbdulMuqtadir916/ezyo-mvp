@@ -57,7 +57,7 @@ export function LoginForm() {
   async function sendCode(to: string) {
     if (!recaptchaBox.current) return;
     if (!isFirebaseConfigured) {
-      setError("Login is not set up on this computer.");
+      setError("Sign-in is not set up on this computer.");
       return;
     }
     setBusy("sending");
@@ -133,7 +133,7 @@ export function LoginForm() {
     return (
       <EmptyState
         icon={CircleAlert}
-        title="We could not finish logging you in"
+        title="We could not finish signing you in"
         subtitle="Your number is confirmed. Check your internet connection and try again."
         action={
           <div className="flex flex-col gap-3">
@@ -170,7 +170,7 @@ export function LoginForm() {
             error={error}
           />
           <Button type="submit" size="xl" loading={busy === "checking"}>
-            Log in
+            Sign in
           </Button>
           <div className="flex flex-col gap-2">
             <Button

@@ -1,7 +1,6 @@
 import type { User } from "firebase/auth";
 import { forgetShopCode, getShopCode } from "@/lib/shop-code";
-import { loadMyShop } from "@/lib/shop/my-shop";
-import { describeJob } from "@/lib/shop/staff";
+import { loadMyShop, type MyShop } from "@/lib/shop/my-shop";
 import { getSupabase } from "@/lib/supabase/client";
 
 export type Profile = {
@@ -9,10 +8,8 @@ export type Profile = {
   phone: string;
   name: string | null;
   is_super_admin: boolean;
-  /** Owns a shop or works in one. */
-  has_shop: boolean;
-  /** What they are there, such as "Owner of Fresh Basket". Null without a shop. */
-  job: string | null;
+  /** The shop this person owns or works in, as it was when the app opened. */
+  shop: MyShop | null;
 };
 
 /**
@@ -41,17 +38,6 @@ export async function completeLogin(user: User): Promise<Profile> {
   }
   forgetShopCode();
 
-  const { id, phone, name, is_super_admin } = data as Omit<
-    Profile,
-    "has_shop" | "job"
-  >;
-  const shop = await loadMyShop(id);
-  return {
-    id,
-    phone,
-    name,
-    is_super_admin,
-    has_shop: shop !== null,
-    job: shop && describeJob(shop),
-  };
+  const { id, phone, name, is_super_admin } = data as Omit<Profile, "shop">;
+  return { id, phone, name, is_super_admin, shop: await loadMyShop(id) };
 }

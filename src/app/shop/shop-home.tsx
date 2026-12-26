@@ -25,7 +25,7 @@ export function ShopHome() {
           <Orders key={shop.id} shop={shop} />
         ) : (
           <>
-            <MainPage title={shop.name}>
+            <MainPage title="My shop" subtitle={shop.name}>
               <EmptyState
                 icon={Lock}
                 title="You can't see orders"

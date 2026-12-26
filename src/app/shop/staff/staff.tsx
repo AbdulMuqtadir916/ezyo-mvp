@@ -21,7 +21,7 @@ const LIST = "/shop/staff";
 
 export function Staff() {
   return (
-    <ShopGate title="Staff" backHref="/shop/more" needs="owner">
+    <ShopGate title="Staff" backHref="/shop/manage" needs="owner">
       {(shop) => <StaffOfShop key={shop.id} shop={shop} />}
     </ShopGate>
   );
@@ -78,7 +78,7 @@ function StaffOfShop({ shop }: { shop: MyShop }) {
   return (
     <ListPage
       title="Staff"
-      backHref={openedId ? LIST : "/shop/more"}
+      backHref={openedId ? LIST : "/shop/manage"}
       trailing={
         staff.data && !openedId ? (
           <Button asChild size="md">
@@ -106,7 +106,7 @@ function List({ staff }: { staff: StaffMember[] }) {
             name={profile?.name}
             phone={profile?.phone}
             role="Owner"
-            can="Can do everything, and always gets order alerts"
+            can="Can do everything, and always gets order notifications"
           />
         </li>
         {staff.map((member) => (

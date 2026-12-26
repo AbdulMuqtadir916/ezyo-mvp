@@ -27,7 +27,7 @@ import { LoadFailed, LoadingRows, ShopGate } from "../shop-gate";
 /** What the shop pays Ezyo, and until when it is paid. */
 export function ShopSubscription() {
   return (
-    <ShopGate title="Subscription" backHref="/shop/more" needs="owner">
+    <ShopGate title="Subscription" backHref="/shop/manage" needs="owner">
       {(shop) => <SubscriptionOf key={shop.id} shopId={shop.id} />}
     </ShopGate>
   );
@@ -80,7 +80,7 @@ function SubscriptionOf({ shopId }: { shopId: string }) {
   }
 
   return (
-    <ListPage title="Subscription" backHref="/shop/more">
+    <ListPage title="Subscription" backHref="/shop/manage">
       {content}
     </ListPage>
   );

@@ -27,13 +27,13 @@ export function AlertsCard({ why }: { why: string }) {
       return (
         <OfferCard
           icon={BellOff}
-          title="Alerts are blocked"
+          title="Notifications are blocked"
           text="Allow notifications for Ezyo in the settings of your phone or browser, then come back."
         />
       );
     case "ask":
       return (
-        <OfferCard icon={Bell} title="Turn on alerts" text={why}>
+        <OfferCard icon={Bell} title="Turn on notifications" text={why}>
           {failure ? (
             <p role="alert" className="text-body-md text-error">
               {failure}

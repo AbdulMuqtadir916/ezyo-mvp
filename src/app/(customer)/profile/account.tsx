@@ -1,107 +1,225 @@
 "use client";
 
-import {
-  ChevronRight,
-  CircleAlert,
-  MapPin,
-  ReceiptText,
-  ShieldCheck,
-  Store,
-  User,
-} from "lucide-react";
+import { Plus, ShieldCheck, Store } from "lucide-react";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { AlertsCard } from "@/components/alerts-card";
-import { useAuth } from "@/components/auth-provider";
-import { CARD, CARD_LINK, IconCircle } from "@/components/card";
-import { EmptyState } from "@/components/empty-state";
+import { CARD, CARD_LINK } from "@/components/card";
 import { InstallCard } from "@/components/install-card";
-import { LogOutButton, Person } from "@/components/person";
+import { LinkCard } from "@/components/link-list";
+import { NotUpToDate } from "@/components/not-up-to-date";
+import { Person, SignOutButton } from "@/components/person";
+import { Section } from "@/components/section";
+import { SignedIn } from "@/components/signed-in";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Profile } from "@/lib/auth/complete-login";
+import { loadAddresses } from "@/lib/customer/addresses";
+import { loadOrders } from "@/lib/customer/orders";
+import { useLiveOrders } from "@/lib/customer/use-live-orders";
+import { loadOpeningHours } from "@/lib/shop/delivery-settings";
+import type { MyShop } from "@/lib/shop/my-shop";
+import { openingNow } from "@/lib/shop/opening-hours";
+import { useLoad } from "@/lib/use-load";
+import { useNow } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
+import { AddressLines } from "../address/addresses";
+import { OrderCard } from "../orders/orders";
 
-export function Account() {
-  const { status, profile, retry } = useAuth();
-
-  switch (status) {
-    case "loading":
-      return (
-        <div className="flex flex-col gap-4 p-4">
-          <p role="status" className="sr-only">
-            Loading
-          </p>
-          <Skeleton className="h-26" />
-          <Skeleton className="h-13" />
-        </div>
-      );
-    case "error":
-      return (
-        <EmptyState
-          icon={CircleAlert}
-          title="We could not load your profile"
-          subtitle="Check your internet connection and try again."
-          action={<Button onClick={retry}>Try again</Button>}
-        />
-      );
-    case "signed-out":
-      return (
-        <EmptyState
-          icon={User}
-          title="You are not logged in"
-          subtitle="Log in with your mobile number to order."
-          action={
-            <Button asChild>
-              <Link href="/login">Log in</Link>
-            </Button>
-          }
-        />
-      );
-    case "signed-in":
-      return (
-        <div className="flex flex-col gap-4 p-4">
-          <Person />
-          <Links profile={profile} />
-          <AlertsCard why="We tell you when something happens with your orders." />
-          <InstallCard
-            isPermanent
-            hasAlertsCard
-            why="Open Ezyo with one tap."
-          />
-          <LogOutButton />
-        </div>
-      );
-  }
+export function CustomerAccount() {
+  return (
+    <SignedIn why="Sign in to order, and to see your orders and addresses.">
+      {(profile) => <Account profile={profile} />}
+    </SignedIn>
+  );
 }
 
-function Links({ profile }: { profile: Profile }) {
-  const links = [
-    { href: "/orders", label: "Your orders", icon: ReceiptText },
-    { href: "/address", label: "Your addresses", icon: MapPin },
-    ...(profile.has_shop
-      ? [{ href: "/shop", label: "My shop", icon: Store }]
-      : []),
-    ...(profile.is_super_admin
-      ? [{ href: "/admin", label: "Admin", icon: ShieldCheck }]
-      : []),
-  ];
+/** Everything on Profile. It is the same page while shopping and in My shop. */
+export function Account({ profile }: { profile: Profile }) {
+  const { id, shop, is_super_admin } = profile;
+  // Someone who also works with Ezyo has more on this page, so less of each.
+  const hasWork = shop !== null || is_super_admin;
+  const most = hasWork ? 1 : 2;
+  const alerts = (
+    <AlertsCard
+      why={
+        shop?.hasAlerts
+          ? "We tell you when your shop gets an order, and about the orders you placed."
+          : "We tell you when something happens with your orders."
+      }
+    />
+  );
+
   return (
-    <ul className={cn(CARD, "flex flex-col py-1")}>
-      {links.map(({ href, label, icon }) => (
-        <li key={href} className="border-b border-line last:border-0">
-          <Link
-            href={href}
-            className={cn(
-              CARD_LINK,
-              "flex min-h-17 items-center gap-3 rounded-md",
-            )}
-          >
-            <IconCircle icon={icon} />
-            <span className="flex-1 text-heading-sm">{label}</span>
-            <ChevronRight aria-hidden className="size-5 text-fg-secondary" />
-          </Link>
-        </li>
-      ))}
-    </ul>
+    <div className="flex flex-col gap-5 p-4">
+      <Person />
+      <div className="grid items-start gap-5 md:grid-cols-2 md:gap-x-6">
+        {shop ? (
+          <Section title="Your shop">
+            <ShopCard shop={shop} />
+          </Section>
+        ) : null}
+        {is_super_admin ? (
+          <Section title="Ezyo team">
+            <LinkCard
+              href="/admin"
+              title="Admin"
+              subtitle="Shops, activity and settings"
+              icon={ShieldCheck}
+            />
+          </Section>
+        ) : null}
+        <LastOrders
+          title={shop ? "Orders you placed" : "Your orders"}
+          customerId={id}
+          most={most}
+        />
+        <LastAddresses profileId={id} most={most} />
+        {/* As far down as the cards beside it, which have a title. */}
+        {hasWork ? <div className="empty:hidden md:pt-13">{alerts}</div> : null}
+      </div>
+      {hasWork ? null : alerts}
+      <InstallCard isPermanent hasAlertsCard why="Open Ezyo with one tap." />
+      <SignOutButton className="bg-app md:hidden" />
+    </div>
+  );
+}
+
+function ShopCard({ shop }: { shop: MyShop }) {
+  const hours = useLoad(shop.id, () => loadOpeningHours(shop.id));
+  const now = useNow();
+  const { isOpen, text } = openingNow(hours.data ?? {}, now);
+  return (
+    <LinkCard
+      href="/shop"
+      title={shop.name}
+      icon={Store}
+      subtitle={
+        hours.status === "loading" ? (
+          <Skeleton className="block h-5.5 w-32 rounded-sm" />
+        ) : hours.status === "error" ? (
+          "Orders, products and settings"
+        ) : (
+          <span className="flex flex-wrap items-center gap-2 text-body-sm">
+            <Badge variant={isOpen ? "open" : "closed"}>
+              {isOpen ? "Open" : "Closed"}
+            </Badge>
+            {text}
+          </span>
+        )
+      }
+    />
+  );
+}
+
+type LastOrdersProps = { title: string; customerId: string; most: number };
+
+function LastOrders({ title, customerId, most }: LastOrdersProps) {
+  const { latest, status, reload } = useLiveOrders(
+    customerId,
+    `${customerId} ${most}`,
+    () => loadOrders(customerId, most),
+  );
+  const now = useNow();
+
+  let content: ReactNode;
+  if (!latest) {
+    content =
+      status === "error" ? (
+        <NotUpToDate problem="We could not load your orders." retry={reload} />
+      ) : (
+        <Skeleton className="h-28 rounded-xl" />
+      );
+  } else if (latest.data.total === 0) {
+    content = (
+      <Nothing
+        text="You have not ordered anything yet."
+        href="/"
+        button="See shops near you"
+      />
+    );
+  } else {
+    content = latest.data.orders.map((order) => (
+      <OrderCard key={order.id} order={order} now={now} />
+    ));
+  }
+
+  const total = latest?.data.total ?? 0;
+  return (
+    <Section
+      title={title}
+      more={
+        total > most
+          ? { href: "/orders", label: `View all ${total}` }
+          : undefined
+      }
+    >
+      {content}
+    </Section>
+  );
+}
+
+type LastAddressesProps = { profileId: string; most: number };
+
+/** The one to deliver to comes first. */
+function LastAddresses({ profileId, most }: LastAddressesProps) {
+  const { data, status, reload } = useLoad(profileId, loadAddresses);
+
+  let content: ReactNode;
+  if (status === "loading") {
+    content = <Skeleton className="h-21 rounded-xl" />;
+  } else if (status === "error") {
+    content = (
+      <NotUpToDate problem="We could not load your addresses." retry={reload} />
+    );
+  } else if (!data.chosen) {
+    content = (
+      <Nothing
+        text="Add one to see the shops that deliver to you."
+        href="/address/new"
+        button={
+          <>
+            <Plus aria-hidden />
+            Add address
+          </>
+        }
+      />
+    );
+  } else {
+    const { all, chosen } = data;
+    content = [chosen, ...all.filter((one) => one !== chosen)]
+      .slice(0, most)
+      .map((one) => (
+        <Link
+          key={one.id}
+          href="/address"
+          className={cn(CARD, CARD_LINK, "flex items-center gap-3")}
+        >
+          <AddressLines address={one} isChosen={one === chosen} />
+        </Link>
+      ));
+  }
+
+  return (
+    <Section
+      title="Your addresses"
+      more={data?.chosen ? { href: "/address", label: "View all" } : undefined}
+    >
+      {content}
+    </Section>
+  );
+}
+
+type NothingProps = { text: string; href: string; button: ReactNode };
+
+function Nothing({ text, href, button }: NothingProps) {
+  return (
+    <div className={cn(CARD, "flex flex-col items-start gap-3")}>
+      <p className="text-body-md text-fg-secondary">{text}</p>
+      <Button asChild size="md" variant="secondary">
+        <Link href={href}>{button}</Link>
+      </Button>
+    </div>
   );
 }

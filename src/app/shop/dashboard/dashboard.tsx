@@ -20,7 +20,7 @@ export function Dashboard() {
     <ShopGate
       frame={WidePage}
       title="Dashboard"
-      backHref="/shop/more"
+      backHref="/shop/manage"
       needs="owner"
     >
       {(shop) => <NumbersOfShop key={shop.id} shopId={shop.id} />}
@@ -63,7 +63,7 @@ function NumbersOfShop({ shopId }: { shopId: string }) {
   }
 
   return (
-    <WidePage title="Dashboard" backHref="/shop/more">
+    <WidePage title="Dashboard" backHref="/shop/manage">
       {content}
     </WidePage>
   );

@@ -93,6 +93,9 @@ function isLine(value: unknown): value is CartLine {
 
 const read = (shopId: string) => readPhone(storageKey(shopId)) ?? "";
 
+export const isCartEmpty = (shopId: string) =>
+  parseCart(read(shopId)).length === 0;
+
 function write(shopId: string, lines: CartLine[]) {
   writePhone(storageKey(shopId), JSON.stringify(lines));
   listeners.forEach((listener) => listener());

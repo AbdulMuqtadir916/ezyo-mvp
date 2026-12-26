@@ -1,5 +1,5 @@
-// Shows push alerts, also when Ezyo is closed. It keeps no pages, so there is no old version
-// of the app to get stuck on. The messages come from src/lib/push/send.ts.
+// Shows push notifications, also when Ezyo is closed. It keeps no pages, so there is no old
+// version of the app to get stuck on. The messages come from src/lib/push/send.ts.
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) =>
@@ -11,24 +11,50 @@ self.addEventListener("push", (event) => {
   try {
     message = event.data.json().data ?? {};
   } catch {
-    // Show something all the same: an iPhone stops the alerts of an app that shows nothing.
+    // Show something all the same: an iPhone stops the notifications of an app that shows
+    // nothing.
   }
-  const {
-    title = "Ezyo",
-    body = "Open Ezyo to see what is new.",
-    url = "/",
-    tag,
-  } = message;
-  event.waitUntil(
-    self.registration.showNotification(title, {
-      body,
-      icon: "/icons/icon-192.png",
-      data: { url },
-      // The newest alert of an order replaces the one before, and still makes a sound.
-      ...(tag ? { tag, renotify: true } : {}),
-    }),
-  );
+  event.waitUntil(show(message));
 });
+
+async function show({
+  title = "Ezyo",
+  body = "Open Ezyo to see what is new.",
+  url = "/",
+  tag,
+  popUp,
+}) {
+  // Apple's browsers want a notification every time.
+  const mayStayQuiet = /Chrome|Firefox/.test(self.navigator.userAgent);
+  if (popUp && mayStayQuiet && (await isOnThePage())) return;
+  await self.registration.showNotification(title, {
+    body,
+    icon: "/icons/icon-192.png",
+    data: { url },
+    // The newest one of an order replaces the one before, and still makes a sound.
+    ...(tag ? { tag, renotify: true } : {}),
+  });
+}
+
+/**
+ * Whether the page that the person is looking at says it with a pop-up: see
+ * src/components/new-orders.tsx. A page that does not answer within a second does not.
+ */
+async function isOnThePage() {
+  const windows = await self.clients.matchAll({ type: "window" });
+  const page = windows.find((one) => one.visibilityState === "visible");
+  if (!page) return false;
+  return new Promise((resolve) => {
+    const { port1, port2 } = new MessageChannel();
+    const timer = setTimeout(() => resolve(false), 1_000);
+    port1.onmessage = () => {
+      clearTimeout(timer);
+      port1.close();
+      resolve(true);
+    };
+    page.postMessage("new-order", [port2]);
+  });
+}
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();

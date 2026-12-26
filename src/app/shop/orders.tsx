@@ -15,13 +15,13 @@ import { InstallCard } from "@/components/install-card";
 import { CARD, CARD_LINK } from "@/components/card";
 import { LinkCard } from "@/components/link-list";
 import { WidePage } from "@/components/list-page";
+import { useNewOrders } from "@/components/new-orders";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { dayInIndia } from "@/lib/dates";
 import { formatPaise } from "@/lib/money";
 import type { MyShop } from "@/lib/shop/my-shop";
 import { useOrderChanges } from "@/lib/shop/order-changes";
-import { useOrderSound } from "@/lib/shop/order-sound";
 import {
   badgeOf,
   formatDay,
@@ -57,7 +57,7 @@ export function Orders({ shop }: { shop: MyShop }) {
     orders.reload();
     subscription.reload();
   });
-  const hasSound = useOrderSound(orders.data?.open, shop.hasAlerts);
+  const { hasSound } = useNewOrders();
 
   // Loading again can fail, for example without internet. Then keep the last list.
   const [latest, setLatest] = useState(orders.data);
@@ -151,12 +151,14 @@ export function Orders({ shop }: { shop: MyShop }) {
   }
 
   return openedId ? (
-    <WidePage isCentered title="Order" backHref="/shop">
+    <WidePage isCentered title="Order" backHref="/shop" backToLast>
       {content}
     </WidePage>
   ) : (
     <>
-      <MainPage title={shop.name}>{content}</MainPage>
+      <MainPage title="My shop" subtitle={shop.name}>
+        {content}
+      </MainPage>
       <ShopNav shop={shop} current="/shop" />
     </>
   );
@@ -227,8 +229,13 @@ function List({ open, finished, children }: ListProps) {
   );
 }
 
+/** Green all over while it waits for an answer, so nobody overlooks it. */
+const WAITS =
+  "border border-primary-500 bg-primary-50 motion-safe:animate-call";
+
 function Row({ order, now }: { order: Order; now: number }) {
   const { status } = order;
+  const isNew = status === "new";
   const count = order.order_item.filter(
     (line) => !line.removed_by_seller,
   ).length;
@@ -238,21 +245,28 @@ function Row({ order, now }: { order: Order; now: number }) {
   return (
     <Link
       href={`/shop?order=${order.id}`}
-      className={cn(CARD, CARD_LINK, "flex h-full items-center gap-3")}
+      className={cn(
+        CARD,
+        CARD_LINK,
+        "flex h-full items-center gap-3",
+        isNew && WAITS,
+      )}
     >
       <span className="flex min-w-0 flex-1 flex-col items-start gap-1">
         <span className="line-clamp-2 text-heading-sm">
           {order.customer.name || order.customer.phone}
         </span>
         <span className="text-body-sm text-fg-secondary">
-          {orderNumber(order.id)} · {formatDay(order.created_at)}
+          {orderNumber(order.id)} · {formatDay(order.created_at, now)}
         </span>
         <span className="text-body-sm text-fg-secondary">
           {count} {count === 1 ? "item" : "items"} ·{" "}
           {PAYMENT_TEXT[order.payment_method_recorded ?? order.payment_method]}
         </span>
         <span className="mt-1 flex flex-wrap items-center gap-2 text-label-md">
-          <Badge variant={badgeOf(status)}>{STATUS_TEXT[status]}</Badge>
+          <Badge variant={isNew ? "newOrder" : badgeOf(status)}>
+            {STATUS_TEXT[status]}
+          </Badge>
           {left ? (
             <span className="flex items-center gap-1 text-warning">
               <Timer aria-hidden className="size-4" />

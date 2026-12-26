@@ -61,6 +61,7 @@ export function CartScreen({ title, backTo, children }: CartScreenProps) {
         subtitle={known && length > 0 ? itemsText(length) : undefined}
         isCentered
         backHref={known ? backTo(id) : "/"}
+        backToLast
       />
       <main className="flex flex-1 flex-col bg-app-alt">
         {known ? (
