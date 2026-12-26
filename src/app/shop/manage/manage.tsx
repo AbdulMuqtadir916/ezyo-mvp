@@ -45,7 +45,7 @@ const GROUPS: { title: string; screens: Screen[] }[] = [
           if (orders === 0) return "No orders yet today";
           const value =
             delivered_value > 0
-              ? `, ${formatPaise(delivered_value)} delivered`
+              ? `, ${formatPaise(delivered_value)} completed`
               : "";
           return `Today: ${orders} ${orders === 1 ? "order" : "orders"}${value}`;
         },

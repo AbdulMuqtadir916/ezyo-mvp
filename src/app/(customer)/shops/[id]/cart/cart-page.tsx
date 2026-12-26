@@ -41,7 +41,7 @@ export function CartPage() {
 }
 
 function Cart(view: CartView) {
-  const { shopId, place, lines, setLine, quote, isUpdating, fulfilment } = view;
+  const { shopId, place, lines, setLine, quote, quotedFor, isUpdating } = view;
   const { isSignedIn } = useAuth();
   const ids = [...new Set(lines.map((line) => line.productId))].sort();
   // Only for the look: without them there is an icon.
@@ -63,7 +63,7 @@ function Cart(view: CartView) {
   return (
     <Columns
       summary={
-        <Totals quote={quote} isUpdating={isUpdating} fulfilment={fulfilment} />
+        <Totals quote={quote} quotedFor={quotedFor} isUpdating={isUpdating} />
       }
       message={blocked ? <Notice>{blocked}</Notice> : null}
       button={

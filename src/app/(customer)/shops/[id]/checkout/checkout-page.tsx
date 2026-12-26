@@ -60,6 +60,7 @@ function Checkout(view: CartView) {
     lines,
     setLine,
     quote,
+    quotedFor,
     isUpdating,
     reload,
     showOrder,
@@ -74,7 +75,7 @@ function Checkout(view: CartView) {
   const [failedCart, setFailedCart] = useState<string>();
   // What went wrong was about another cart.
   if (failedCart && failedCart !== cart) setFailedCart(undefined);
-  const blocked = whyBlocked(quote, place.label, fulfilment);
+  const blocked = whyBlocked(quote, place.label, quotedFor);
   const accepted = quote.accepted_payment_methods;
   // The shop can stop taking a method while this is open.
   const method = wanted && accepted.includes(wanted) ? wanted : accepted[0];
@@ -114,7 +115,7 @@ function Checkout(view: CartView) {
   return (
     <Columns
       summary={
-        <Totals quote={quote} isUpdating={isUpdating} fulfilment={fulfilment} />
+        <Totals quote={quote} quotedFor={quotedFor} isUpdating={isUpdating} />
       }
       message={
         blocked ? (
@@ -131,7 +132,7 @@ function Checkout(view: CartView) {
           disabled={blocked !== null || isUpdating}
           onClick={() => void order(quote.grand_total)}
         >
-          <BarText title="Place order" note={payTitle(method, fulfilment)} />
+          <BarText title="Place order" note={payTitle(method, quotedFor)} />
           <span className="text-heading-lg text-fg-brand">
             {formatPaise(quote.grand_total)}
           </span>
@@ -145,7 +146,13 @@ function Checkout(view: CartView) {
       >
         <HowToGetIt fulfilment={fulfilment} onChoose={setFulfilment} />
         {fulfilment === "pickup" ? (
-          <CollectAt quote={quote} />
+          <>
+            <CollectAt quote={quote} />
+            {/* The address counts for a pickup too, so it can be changed here. */}
+            {quote.blocked_by === "address" ? (
+              <DeliverTo place={place} title="Your address" />
+            ) : null}
+          </>
         ) : (
           <DeliverTo place={place} />
         )}
