@@ -77,15 +77,18 @@ export const toPin = ({ lat, lng }: Picked): Pin => ({ lat, lng, zoom: 18 });
 
 type Saved = { all: Address[]; chosen: Address | null };
 
-/** The saved address in use: the chosen one, or one at the place that was picked since. */
+/** The saved address in use: the chosen one, or the nearest one at the place that was picked since. */
 export function addressInUse(
   { all, chosen }: Saved,
   picked: Picked | null,
 ): Address | null {
   if (!picked) return chosen;
-  return (
-    [chosen, ...all].find((one) => one && isSamePlace(one, picked)) ?? null
-  );
+  const near = (chosen ? [chosen, ...all] : all)
+    .map((address) => ({ address, km: kmBetween(address, picked) }))
+    .filter(({ km }) => km <= SAME_PLACE_KM)
+    // The chosen one comes first, so it stays when another one is just as near.
+    .sort((a, b) => a.km - b.km);
+  return near[0]?.address ?? null;
 }
 
 export function whereTo(
@@ -95,11 +98,11 @@ export function whereTo(
   return addressInUse(saved, picked) ?? (picked && toPlace(picked));
 }
 
-function isSamePlace(address: Address, picked: Picked) {
+function kmBetween(address: Address, picked: Picked) {
   const north = address.lat - picked.lat;
   const east =
     (address.lng - picked.lng) * Math.cos((picked.lat * Math.PI) / 180);
-  return Math.hypot(north, east) * KM_PER_DEGREE <= SAME_PLACE_KM;
+  return Math.hypot(north, east) * KM_PER_DEGREE;
 }
 
 export const placeKey = ({ id, lat, lng }: DeliveryPlace) =>

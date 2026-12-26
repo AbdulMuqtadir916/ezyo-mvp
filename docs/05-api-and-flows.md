@@ -89,7 +89,7 @@ The browser keeps what the customer picked, never a price. `quote_order` works o
 
 - Before the login nothing is saved on the server. The chosen place and the carts stay on the phone, and are still there after the login.
 - Checkout needs a login and a saved address. The app asks for what is missing and then goes on to the checkout of that shop: `/login?order=<shop id>`, then `/address/new?order=<shop id>`, which starts at the chosen place with the street filled in.
-- A saved address within 100 m of the chosen place is used instead, so that nobody types it twice. Choosing or saving an address replaces the place.
+- The nearest saved address within 100 m of the chosen place is used instead, so that nobody types it twice. Choosing or saving an address replaces the place.
 
 ### Placing an order
 

@@ -61,6 +61,18 @@ describe("where to deliver", () => {
     expect(whereTo(both, nearWork(80))).toBe(work);
   });
 
+  it("is the nearest of two saved addresses close to each other", () => {
+    const { lat, lng } = nearWork(-78);
+    const aunt = { id: "c", label: "Aunt", lat, lng } as Address;
+    const all = [aunt, work];
+    for (const chosen of all) {
+      expect(whereTo({ all, chosen }, nearWork(0))).toBe(work);
+      expect(whereTo({ all, chosen }, nearWork(-30))).toBe(work);
+      expect(whereTo({ all, chosen }, nearWork(-50))).toBe(aunt);
+      expect(whereTo({ all, chosen }, nearWork(-78))).toBe(aunt);
+    }
+  });
+
   it("is the chosen one of two addresses in the same building", () => {
     const office = { ...work, id: "c", label: "Office" };
     const all = [home, work, office];
