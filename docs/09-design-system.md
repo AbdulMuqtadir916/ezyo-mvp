@@ -95,7 +95,7 @@ From the customer mock-ups of 24 Dec 2026 (Home, Shop, Cart, Checkout), which ab
 | Empty state | 80px icon, title, subtitle, primary button |  |
 | Notifications card | 24px bell, title, reason; Turn on | Hidden once they are on. Blocked: says where to allow them. iPhone in the browser: the three steps to put Ezyo on the home screen, because it has no notifications without that |
 | New order pop-up | White box with a green border above the tabs or the bottom bar, bottom right on a wide screen: amount, items, minutes left, View order, close | On every page while Ezyo is open, with the sound picked in Profile, for the owner and staff who get order notifications. Not on the page that shows the order |
-| Notification sound | Card in Profile with the name of the sound; a sheet with the four sounds as rows with a play icon, Save and Cancel | A tap plays a sound, Save keeps it on this phone. The sheet says that the phone plays its own sound while Ezyo is closed. For the people who get the new order pop-up |
+| Notification sound | Card in Profile with the name of the sound; a sheet with the sounds as rows with a play icon, Save and Cancel. A shop starts with the order alarm | A tap plays a sound, Save keeps it on this phone. The sheet says that the phone plays its own sound while Ezyo is closed. For the people who get the new order pop-up |
 | Install card | 24px phone, title, reason; Add and Not now | A button on Android, three steps on iPhone. Hidden once installed, or after Not now; Profile keeps it. Not beside a notifications card that shows the same steps |
 | Toast | Above bottom nav, radius 12 | Closes after 2.5 seconds |
 | Skeleton loader | Matches the shape it replaces | Shimmer left to right |

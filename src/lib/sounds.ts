@@ -8,12 +8,34 @@ type Tone = [times: number, volume: number, share: number];
 
 type Sound = { name: string; volume: number; notes: Note[]; tones: Tone[] };
 
+/** Two notes in quick turns, like the bell of a telephone. */
+const ringsAt = (...starts: number[]) =>
+  starts.flatMap((start) =>
+    Array.from({ length: 10 }, (_, index): Note => [
+      start + index * 0.04,
+      // The same note starts again after a whole number of waves, so they add up.
+      index % 2 === 0 ? 1050 : 1312.5,
+      0.3,
+    ]),
+  );
+
 /**
  * Made for Ezyo, as notes and not as files: nobody else has a right to them, and there is
- * nothing to load. The volumes make them about equally loud, as loud as they can be without
- * distortion.
+ * nothing to load. Each is as loud as it can be without distortion, and the alarm is the
+ * loudest.
  */
 export const SOUNDS = {
+  // For a busy shop: rings like a telephone, twice. Small speakers play its high tones best.
+  alarm: {
+    name: "Order alarm",
+    volume: 0.53,
+    notes: ringsAt(0, 0.6, 1.5, 2.1),
+    tones: [
+      [1, 1, 1],
+      [3, 0.4, 1],
+      [5, 0.2, 1],
+    ],
+  },
   // Three notes for the three syllables of the name, the last one longest.
   ezyo: {
     name: "Ezyo",

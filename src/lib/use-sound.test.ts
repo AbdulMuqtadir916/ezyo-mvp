@@ -34,12 +34,12 @@ beforeEach(() => {
   );
 });
 
-it("plays the sound of Ezyo until another one is picked", async () => {
+it("plays the order alarm until another one is picked", async () => {
   const { chosenSound } = await open();
-  expect(chosenSound()).toBe("ezyo");
+  expect(chosenSound()).toBe("alarm");
   // From an older or newer version of the app.
-  phone.set("ezyo.sound", "trumpet");
-  expect(chosenSound()).toBe("ezyo");
+  phone.set("ezyo.sound.shop", "trumpet");
+  expect(chosenSound()).toBe("alarm");
 });
 
 it("still knows the choice when Ezyo opens again", async () => {

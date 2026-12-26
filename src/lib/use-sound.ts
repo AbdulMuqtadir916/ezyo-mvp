@@ -4,8 +4,8 @@ import { useSyncExternalStore } from "react";
 import { readPhone, watchPhone, writePhone } from "@/lib/phone-storage";
 import { SOUNDS, startSound, type SoundId } from "@/lib/sounds";
 
-const STORAGE_KEY = "ezyo.sound";
-const DEFAULT: SoundId = "ezyo";
+const STORAGE_KEY = "ezyo.sound.shop";
+const DEFAULT: SoundId = "alarm";
 
 /** One for the whole app: phones only allow a few. */
 let audio: AudioContext | undefined;
