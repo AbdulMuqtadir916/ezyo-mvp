@@ -36,6 +36,7 @@ import {
   placeKey,
   type DeliveryPlace,
 } from "@/lib/customer/place";
+import { takeWantsSearch } from "@/lib/customer/wants-search";
 import { locate } from "@/lib/locate";
 import { useLoad } from "@/lib/use-load";
 import { useSettled } from "@/lib/use-settled";
@@ -43,23 +44,16 @@ import { cn } from "@/lib/utils";
 import { HomeHeader, WelcomeHeader } from "./home-header";
 
 export function Home() {
-  // They outlive the way to the location page: a category tapped before stays chosen, and
-  // someone who wanted to search can go on with that.
+  // It outlives the way to the location page: a category tapped before stays chosen.
   const [wanted, setWanted] = useState<string | null>(null);
-  const [wantsSearch, setWantsSearch] = useState(false);
   return (
-    <WithPlace
-      frame={Welcome}
-      start={<Start onWant={setWanted} onSearch={setWantsSearch} />}
-    >
+    <WithPlace frame={Welcome} start={<Start onWant={setWanted} />}>
       {(place) => (
         <Shops
           key={placeKey(place)}
           place={place}
           wanted={wanted}
           onWant={setWanted}
-          wantsSearch={wantsSearch}
-          onSearch={setWantsSearch}
         />
       )}
     </WithPlace>
@@ -76,27 +70,21 @@ function Welcome({ children }: { children: ReactNode }) {
   );
 }
 
-type StartProps = {
-  onWant: (category: string) => void;
-  onSearch: (wantsSearch: boolean) => void;
-};
+type StartProps = { onWant: (category: string) => void };
 
 /** For someone who did not say yet where to deliver. Everything here leads to that. */
-function Start({ onWant, onSearch }: StartProps) {
+function Start({ onWant }: StartProps) {
   return (
     <>
       <WelcomeHeader />
-      <Page fields={<StartFields onSearch={onSearch} />}>
+      <Page fields={<StartFields />}>
         <div className="flex flex-col gap-5 py-4">
           <Categories>
             {STARTERS.map((name) => (
               <li key={name}>
                 <Link
                   href="/location"
-                  onClick={() => {
-                    onWant(name);
-                    onSearch(false);
-                  }}
+                  onClick={() => onWant(name)}
                   className={TILE}
                 >
                   <TileContent name={name} />
@@ -116,14 +104,10 @@ function Start({ onWant, onSearch }: StartProps) {
 const FIELD =
   "flex h-12 min-w-0 items-center gap-2 rounded-full bg-app px-4 text-body-md outline-none focus-visible:ring-2 focus-visible:ring-primary-500 md:h-13";
 
-function StartFields({ onSearch }: Pick<StartProps, "onSearch">) {
+function StartFields() {
   return (
     <div className="theme-light mt-3 flex flex-col gap-3 max-md:col-span-2 md:mt-6 md:max-w-2xl md:flex-row md:self-start">
-      <Link
-        href="/location"
-        onClick={() => onSearch(false)}
-        className={cn(FIELD, "md:w-72")}
-      >
+      <Link href="/location" className={cn(FIELD, "md:w-72")}>
         <MapPin aria-hidden className="size-5 shrink-0 text-fg-brand" />
         <span className="min-w-0 flex-1 truncate">
           Enter your delivery location
@@ -133,11 +117,7 @@ function StartFields({ onSearch }: Pick<StartProps, "onSearch">) {
           className="size-5 shrink-0 text-fg-secondary"
         />
       </Link>
-      <Link
-        href="/location?for=search"
-        onClick={() => onSearch(true)}
-        className={cn(FIELD, "md:flex-1")}
-      >
+      <Link href="/location?for=search" className={cn(FIELD, "md:flex-1")}>
         <Search aria-hidden className="size-5 shrink-0 text-fg-secondary" />
         <span className="min-w-0 flex-1 truncate text-fg-secondary">
           Search for shops or items
@@ -246,22 +226,17 @@ type ShopsProps = {
   place: DeliveryPlace;
   wanted: string | null;
   onWant: (category: string | null) => void;
-  /** Whether the search bar is what the person came for. */
-  wantsSearch: boolean;
-  onSearch: (wantsSearch: boolean) => void;
 };
 
-function Shops({ place, wanted, onWant, wantsSearch, onSearch }: ShopsProps) {
+function Shops({ place, wanted, onWant }: ShopsProps) {
   const shops = useLoad(placeKey(place), () => loadNearbyShops(place));
   const [text, setText] = useState("");
   const isSearching = text.trim() !== "";
 
   const search = useRef<HTMLInputElement>(null);
   useEffect(() => {
-    if (!wantsSearch) return;
-    search.current?.focus();
-    onSearch(false);
-  }, [wantsSearch, onSearch]);
+    if (takeWantsSearch()) search.current?.focus();
+  }, []);
 
   function content() {
     if (shops.status === "loading") return <LoadingCards />;
