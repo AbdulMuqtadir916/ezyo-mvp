@@ -51,6 +51,19 @@ it("still knows the choice when Ezyo opens again", async () => {
   expect(started).toEqual(["bell", "bell ends", "door"]);
 });
 
+it("ends a sound that was tried, but not the one for a real order", async () => {
+  const { ring, stopTrying, tryOut } = await open();
+  await tryOut("bell");
+  stopTrying();
+  expect(started).toEqual(["bell", "bell ends"]);
+
+  await tryOut("bell");
+  ring();
+  stopTrying();
+  expect(started).toContain("alarm");
+  expect(started).not.toContain("alarm ends");
+});
+
 it("stays silent until the person has tapped the page", async () => {
   const { ring, tryOut } = await open();
   ring();

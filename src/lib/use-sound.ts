@@ -12,6 +12,8 @@ let audio: AudioContext | undefined;
 /** How many parts of the app want to be heard now. */
 let users = 0;
 let playing: GainNode | undefined;
+/** The last sound that someone tapped to hear it. */
+let tried: GainNode | undefined;
 
 /** The sound that was picked on this phone. */
 export function chosenSound(): SoundId {
@@ -30,7 +32,7 @@ function play(id: SoundId) {
   if (audio?.state !== "running") return;
   // Two at once would only be noise.
   playing?.disconnect();
-  playing = startSound(audio, id);
+  return (playing = startSound(audio, id));
 }
 
 /** Plays the chosen sound, if the browser lets the page. */
@@ -40,8 +42,11 @@ export const ring = () => play(chosenSound());
 export async function tryOut(id: SoundId) {
   audio ??= new AudioContext();
   await audio.resume();
-  play(id);
+  tried = play(id);
 }
+
+/** Ends the sound that was tried. One for a real order goes on. */
+export const stopTrying = () => tried?.disconnect();
 
 /** Browsers keep a page silent until the person has tapped it. */
 function turnOn(changed: () => void) {
