@@ -25,7 +25,7 @@ export async function POST(request: Request) {
   if (!data) return new Response(null, { status: 204 });
 
   const results = await Promise.all(
-    alertsFor(data as PushEvent).map(sendAlert),
+    alertsFor(eventId, data as PushEvent).map(sendAlert),
   );
   const gone = results.flatMap((result) => result.gone);
   if (gone.length > 0) {

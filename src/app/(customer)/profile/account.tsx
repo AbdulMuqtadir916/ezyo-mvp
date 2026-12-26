@@ -11,6 +11,7 @@ import { NotUpToDate } from "@/components/not-up-to-date";
 import { Person, SignOutButton } from "@/components/person";
 import { Section } from "@/components/section";
 import { SignedIn } from "@/components/signed-in";
+import { SoundSetting } from "@/components/sound-setting";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -77,10 +78,21 @@ export function Account({ profile }: { profile: Profile }) {
           most={most}
         />
         <LastAddresses profileId={id} most={most} />
-        {/* As far down as the cards beside it, which have a title. */}
-        {hasWork ? <div className="empty:hidden md:pt-13">{alerts}</div> : null}
+        <Section title="Notifications">
+          {alerts}
+          {shop?.hasAlerts ? (
+            <SoundSetting side="shop" title="Sound for shop orders" />
+          ) : null}
+          <SoundSetting
+            side="customer"
+            title={
+              shop?.hasAlerts
+                ? "Sound for your own orders"
+                : "Notification sound"
+            }
+          />
+        </Section>
       </div>
-      {hasWork ? null : alerts}
       <InstallCard isPermanent hasAlertsCard why="Open Ezyo with one tap." />
       <SignOutButton className="bg-app md:hidden" />
     </div>

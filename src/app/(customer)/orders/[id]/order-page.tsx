@@ -98,6 +98,9 @@ function Details({ order, onChanged }: DetailsProps) {
   const removed = order.order_item.filter((line) => line.removed_by_seller);
   const kept = order.order_item.filter((line) => !line.removed_by_seller);
   const payment = paymentText(order);
+  const offer = (
+    <AlertsCard why="We tell you when something happens with your order." />
+  );
 
   return (
     <>
@@ -105,6 +108,8 @@ function Details({ order, onChanged }: DetailsProps) {
       <div role="status" className={CARD}>
         {isChanged ? <Changed order={order} /> : <Headline order={order} />}
       </div>
+      {/* Right after ordering, on the first screen of a small phone too. */}
+      {status === "new" ? offer : null}
       {isChanged || whyEnded(order) ? null : (
         <div className={CARD}>
           <OrderSteps status={status} />
@@ -127,9 +132,7 @@ function Details({ order, onChanged }: DetailsProps) {
         />
       </section>
       <OrderActions order={order} onChanged={onChanged} />
-      {FINISHED.includes(status) ? null : (
-        <AlertsCard why="We tell you when something happens with your order." />
-      )}
+      {status === "new" || FINISHED.includes(status) ? null : offer}
       <section
         aria-label="Shop, delivery and payment"
         className={cn(CARD, "flex flex-col gap-4 text-body-md")}

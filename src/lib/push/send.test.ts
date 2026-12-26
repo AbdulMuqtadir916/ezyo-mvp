@@ -18,8 +18,8 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
-async function run(tokens: string[], hasPopUp = false) {
-  const result = sendAlert({ ...text, hasPopUp, tokens });
+async function run(tokens: string[], popUp?: string) {
+  const result = sendAlert({ ...text, popUp, tokens });
   await vi.runAllTimersAsync();
   return result;
 }
@@ -32,7 +32,7 @@ test("sends only data, which public/sw.js shows", async () => {
   expect(send.mock.calls[0][0].data).toEqual(text);
   expect(send.mock.calls[0][0].notification).toBeUndefined();
 
-  await run(["a"], true);
+  await run(["a"], "yes");
   expect(send.mock.lastCall?.[0].data).toEqual({ ...text, popUp: "yes" });
 });
 
