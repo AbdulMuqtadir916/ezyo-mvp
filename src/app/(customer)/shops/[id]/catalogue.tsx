@@ -283,7 +283,10 @@ type ResultsProps = {
 };
 
 function Results({ shopId, isOpen, text, categories }: ResultsProps) {
-  const found = useLoad(text ? `${shopId} ${text}` : null, () =>
+  // The search looks at the names of the categories too. They can change while someone is on
+  // another page.
+  const key = JSON.stringify([shopId, text, categories]);
+  const found = useLoad(text ? key : null, () =>
     searchProducts(shopId, text, categories),
   );
 

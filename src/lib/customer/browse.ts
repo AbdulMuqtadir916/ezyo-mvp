@@ -305,10 +305,14 @@ type Filter = { brand: string; pattern: string; either: string };
  * every word under a name of its own; "either" then asks whether that found anything.
  */
 export function toFilters(text: string, categories: Category[] = []): Filter[] {
-  return wordsOf(text).map((word, index) => {
+  const words = wordsOf(text);
+  // Nearly every category has a single letter in its name. Beside a longer word it counts,
+  // like the "&" in "Fruits & Vegetables".
+  const hasLongWord = words.some((word) => word.length > 1);
+  return words.map((word, index) => {
     const brand = `brand${index}`;
     const pattern = toPattern(word);
-    const inside = categoriesWith(categories, word);
+    const inside = hasLongWord ? categoriesWith(categories, word) : [];
     return {
       brand,
       pattern,
@@ -326,8 +330,6 @@ const withBrands = (columns: string, filters: Filter[]) =>
 
 /** The categories with products that have this word in their name, or are inside one that has. */
 function categoriesWith(categories: Category[], word: string): string[] {
-  // Nearly every category has a single letter in its name.
-  if (word.length < 2) return [];
   const has = ({ name }: Category) =>
     name.toLowerCase().includes(word.toLowerCase());
   return categories
