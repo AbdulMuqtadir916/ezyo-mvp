@@ -27,4 +27,4 @@ Photon or Geoapify, which are free but use the data of OpenStreetMap; Ola Maps, 
 - **Google learns** the words typed and the place of the pin, but no name, number or account.
 - **Landmarks near an address** would help shops, but Google has them only in the test version of its map, which is not meant for real customers.
 - **The key is public**, because the browser needs it. In the Google Cloud console it is limited to our websites and to the Maps JavaScript, Places (New) and Geocoding APIs. The preview of a pull request needs its own address in that list, or its map stays empty.
-- **Ezyo needs public terms and a privacy policy** that name Google Maps and link to Google's own.
+- **Ezyo needs public terms and a privacy policy** that name Google Maps and link to Google's own. That is the page `/privacy`.

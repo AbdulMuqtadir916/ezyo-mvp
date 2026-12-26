@@ -90,6 +90,7 @@ From the customer mock-ups of 24 Dec 2026 (Home, Shop, Cart, Checkout), which ab
 | Chip | Heights 38, 32, 26; radius 8; horizontal scroll row | Filter (default, active), tag, removable |
 | Badge | Height 22, full radius | Open, Closed, New (solid green), Free delivery, Out of stock |
 | Bottom navigation | Height 64 plus safe area | Customer: Home, My orders, Profile, and My shop for the people of a shop. Shop: Shop orders, Products, Manage, Shopping, Profile. Admin: Dashboard, Shops, Activity, Manage. Active tab green with a small pill. My shop and Shop orders carry the number of new orders in amber. Not signed in: no tabs, and "Sign in" at the top |
+| Footer | Height 56, line on top: "© 2026 Ezyo" and the link "Privacy and terms" | Only at the end of Home. On a phone only without a login: the tabs take this place, and Profile has the link in the card with the name |
 | Top app bar | Height 56, title, back arrow, cart icon | Cart badge with count. Back goes to the page before, or to the page above it when Ezyo was opened with a link |
 | Bottom sheet | Top radius 28, drag handle, 24px padding | Opens over a navy scrim. From 768px a box in the middle with a close button, and a menu opens beside its button. A question always has a Cancel |
 | Cart row | Height 44: name, quantity, price |  |
@@ -108,7 +109,7 @@ From the customer mock-ups of 24 Dec 2026 (Home, Shop, Cart, Checkout), which ab
 | Customer | OTP login | Mobile number and code, and the name of someone new. Then on to where the person came from, or to the checkout | Phone field, input field, primary button | Light theme |
 | Customer | Delivery location | Choose where shops should deliver, without signing in | Search, button for the current location, map, card with the place, primary button | Build from components |
 | Customer | Address and map pin | Save an address. During an order it starts at the chosen place, so only the flat is missing | Search, button for the current location, map, input fields that the map fills in, primary button | Build from components |
-| Customer | Home | Find nearby shops, search shops and items. Without a place yet: enter one, or use the current location | Navy header with address, cart and search; category pictures; shop cards. Without a place: two fields on the navy part, category pictures, a card with a button | Mock-up |
+| Customer | Home | Find nearby shops, search shops and items. Without a place yet: enter one, or use the current location | Navy header with address, cart and search; category pictures; shop cards; footer. Without a place: two fields on the navy part, category pictures, a card with a button | Mock-up |
 | Customer | Shop detail | Browse the catalogue, search | Top bar, category chips, item cards in two columns, cart bar | Mock-up |
 | Customer | Product | All photos, brand, price, sizes or weight; more from the same category | Photo row (small photos beside it on a wide screen), chips, stepper, bottom bar, item cards | Light theme |
 | Customer | Size and weight pickers | Choose a size or weight step | Bottom sheet, chips, stepper | Build from components |
@@ -119,6 +120,7 @@ From the customer mock-ups of 24 Dec 2026 (Home, Shop, Cart, Checkout), which ab
 | Customer | Order tracking | Live status | Status stepper, items, price summary and shop details in cards | Light theme |
 | Customer | Changed order | Confirm or cancel after items are removed | Removed-item list, new total, countdown, two buttons | Build from components |
 | Customer | Profile | Name and number, the last orders, addresses, notifications, sign out; the way to My shop or Admin | White name card with "Change name", sections with cards, two columns on a wide screen | Light theme |
+| Everyone | Privacy and terms | What Ezyo saves and why, who sees it, what Google gets, and whom to write to. Also without a login | Text and rows in one white card, one narrow column | Light theme |
 | Owner / staff | Orders | Accept, reject, remove items, update status | Navy top with "My shop" and the shop name, order cards (new ones light green with a green frame), countdown, bottom bar | Light theme |
 | Owner / staff | Profile | The same page as for customers, with the tabs of My shop | As for customers | Light theme |
 | Owner / staff | Manage Products | Browse and edit the tree | Breadcrumb, item rows, action sheet | Light theme |

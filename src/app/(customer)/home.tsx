@@ -40,6 +40,7 @@ import { locate } from "@/lib/locate";
 import { useLoad } from "@/lib/use-load";
 import { useSettled } from "@/lib/use-settled";
 import { cn } from "@/lib/utils";
+import { HomeFooter } from "./home-footer";
 import { HomeHeader, WelcomeHeader } from "./home-header";
 
 export function Home() {
@@ -236,6 +237,7 @@ function Page({ fields, children }: PageProps) {
       <div className="relative -mt-7 flex flex-1 flex-col rounded-t-2xl bg-app pt-3">
         <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col">
           {children}
+          <HomeFooter />
         </div>
       </div>
     </main>
