@@ -21,7 +21,7 @@ Photon or Geoapify, which are free but use the data of OpenStreetMap; Ola Maps, 
 
 ## Consequences
 
-- **It costs money.** Every map that is opened, every search while typing and every address is one request; moving the map is free. 100 customers cost about $8 a month at Google's prices for India and $25 elsewhere, and nothing while the free amount lasts. A daily limit for each service in the Google Cloud console caps the bill.
+- **It costs money.** Every map that is opened, every search while typing and every address is one request. Moving the map is free, but where it stops, the app looks up the address, except in the delivery settings of a shop. 100 customers cost about $8 a month at Google's prices for India and $25 elsewhere, and nothing while the free amount lasts. A daily limit for each service in the Google Cloud console caps the bill.
 - **Google can fail**, or the daily limit can be reached. Then "Use my current location" and typing the address still work.
 - **What may be saved:** the position and the address of the second question. Names from the search are only shown, with "Google Maps" under them.
 - **Google learns** the words typed and the place of the pin, but no name, number or account.

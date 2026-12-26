@@ -68,6 +68,7 @@ export default function PrivacyPage() {
             <p>
               Your phone shares it only when you tap “Use my current location”
               and allow it. Ezyo saves it only when you add it as an address.
+              Until then, only your phone remembers it.
             </p>
           </Part>
           <Part title="Google">

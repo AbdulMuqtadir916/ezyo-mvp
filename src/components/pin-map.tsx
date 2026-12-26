@@ -47,6 +47,8 @@ export function PinMap({ box, pin, onPin, onAddress, error }: PinMapProps) {
   const lookup = useRef<ReturnType<typeof setTimeout>>(undefined);
   /** Only the newest place counts: an answer can come late. */
   const newest = useRef<Pin | null>(null);
+  /** Ends the wait for a place: a result that was tapped, or where the phone is. */
+  const stopWaiting = useRef(() => {});
   const messageId = useId();
   const [locating, setLocating] = useState(false);
   const [problem, setProblem] = useState<string>();
@@ -60,11 +62,13 @@ export function PinMap({ box, pin, onPin, onAddress, error }: PinMapProps) {
     () => () => {
       clearTimeout(lookup.current);
       newest.current = null;
+      stopWaiting.current();
     },
     [],
   );
 
   function moved(to: Pin) {
+    stopWaiting.current();
     setProblem(undefined);
     onPin(to);
     clearTimeout(lookup.current);
@@ -89,11 +93,22 @@ export function PinMap({ box, pin, onPin, onAddress, error }: PinMapProps) {
     moved(to);
   }
 
+  /** The place, or undefined when the person goes on to another one before it comes. */
+  function ifStillWanted<T>(place: Promise<T>) {
+    stopWaiting.current();
+    return new Promise<T | undefined>((resolve, reject) => {
+      // Only the first of these two counts.
+      stopWaiting.current = () => resolve(undefined);
+      place.then(resolve, reject);
+    });
+  }
+
   async function showMyLocation() {
     setLocating(true);
     setProblem(undefined);
     try {
-      show({ ...(await locate()), zoom: 18 });
+      const here = await ifStillWanted(locate());
+      if (here) show({ ...here, zoom: 18 });
     } catch (reason) {
       const { message } = reason as Error;
       setProblem(hasMap ? `${message} Move the map instead.` : message);
@@ -103,15 +118,16 @@ export function PinMap({ box, pin, onPin, onAddress, error }: PinMapProps) {
   }
 
   async function choose({ id }: Suggestion) {
-    const { address, ...to } = await findPlace(id);
+    const place = await ifStillWanted(findPlace(id));
+    if (!place) return false;
+    const { address, ...to } = place;
     show(to);
     if (address) {
       // The place that was chosen says more than the nearest street.
       clearTimeout(lookup.current);
       onAddress?.(address);
     }
-    // The result that had the focus is gone now.
-    box.current?.focus();
+    return true;
   }
 
   // Without a map, nobody can do what the form says about the pin.
@@ -119,7 +135,9 @@ export function PinMap({ box, pin, onPin, onAddress, error }: PinMapProps) {
 
   return (
     <div className="flex flex-col gap-3">
-      {hasMap ? <PlaceSearch near={pin ?? START} onChoose={choose} /> : null}
+      {hasMap ? (
+        <PlaceSearch map={box} near={pin ?? START} onChoose={choose} />
+      ) : null}
       <Button
         variant="secondary"
         loading={locating}
@@ -130,7 +148,11 @@ export function PinMap({ box, pin, onPin, onAddress, error }: PinMapProps) {
       </Button>
       {hasMap ? (
         // isolate: Google uses high z-indexes, which would cover the top bar.
-        <div className="relative isolate h-72 overflow-hidden rounded-lg border border-line has-focus-visible:ring-2 has-focus-visible:ring-primary-500/40">
+        <div
+          // A place that comes late does not pull the map away under a finger.
+          onPointerDownCapture={() => stopWaiting.current()}
+          className="relative isolate h-72 overflow-hidden rounded-lg border border-line has-focus-visible:ring-2 has-focus-visible:ring-primary-500/40"
+        >
           <div
             ref={box}
             role="region"
@@ -178,22 +200,30 @@ export const MapLoading = () => (
 );
 
 type PlaceSearchProps = {
+  map: RefObject<HTMLDivElement | null>;
   near: Pin;
-  onChoose: (suggestion: Suggestion) => Promise<void>;
+  /** Answers whether the map shows the place now. */
+  onChoose: (suggestion: Suggestion) => Promise<boolean>;
 };
 
-function PlaceSearch({ near, onChoose }: PlaceSearchProps) {
+function PlaceSearch({ map, near, onChoose }: PlaceSearchProps) {
+  const field = useRef<HTMLInputElement>(null);
   const [text, setText] = useState("");
   const wanted = useSettled(text.trim());
 
   async function choose(suggestion: Suggestion) {
-    await onChoose(suggestion);
+    const isShown = await onChoose(suggestion);
+    // Someone who typed on before the place came keeps that, and can go on.
+    if (!isShown || field.current?.value !== text) return;
     setText("");
+    // The result that had the focus is gone now.
+    map.current?.focus();
   }
 
   return (
     <div className="flex flex-col gap-2">
       <SearchBar
+        ref={field}
         label="Search area or street"
         value={text}
         maxLength={80}
@@ -210,11 +240,13 @@ function PlaceSearch({ near, onChoose }: PlaceSearchProps) {
   );
 }
 
-function Results({
-  wanted,
-  near,
-  onChoose,
-}: PlaceSearchProps & { wanted: string }) {
+type ResultsProps = {
+  wanted: string;
+  near: Pin;
+  onChoose: (suggestion: Suggestion) => Promise<void>;
+};
+
+function Results({ wanted, near, onChoose }: ResultsProps) {
   const places = useLoad(wanted.length >= 3 ? wanted : null, () =>
     searchPlaces(wanted, near),
   );
@@ -225,9 +257,11 @@ function Results({
   /** The result that was tapped, while Google says where it is. */
   const [opening, setOpening] = useState<Suggestion["id"]>();
   const [failed, setFailed] = useState<Suggestion["id"]>();
+  /** The others wait for it, but only while it is in the list: someone can type on. */
+  const isWaiting = found?.some(({ id }) => id === opening) ?? false;
 
   async function choose(suggestion: Suggestion) {
-    if (opening) return;
+    if (isWaiting) return;
     setOpening(suggestion.id);
     setFailed(undefined);
     try {
@@ -236,7 +270,7 @@ function Results({
       Sentry.captureException(reason);
       setFailed(suggestion.id);
     } finally {
-      setOpening(undefined);
+      setOpening((now) => (now === suggestion.id ? undefined : now));
     }
   }
 
@@ -270,7 +304,7 @@ function Results({
                 type="button"
                 aria-busy={opening === place.id}
                 // They wait for the one that opens. Paler, but only when it takes a moment.
-                aria-disabled={opening !== undefined && opening !== place.id}
+                aria-disabled={isWaiting && opening !== place.id}
                 onClick={() => void choose(place)}
                 className={cn(
                   RESULT,
