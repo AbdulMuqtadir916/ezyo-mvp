@@ -3,13 +3,13 @@
 A mobile web app where neighbourhood shops list their catalogue and customers order in the app instead of phoning.
 Shops deliver themselves and customers pay cash or UPI at the door. Pilot: 10 shops and 100 customers.
 
-**Status:** M4 Order loop, due Fri 25 Dec 2026, 5 of 6 done · M2 Catalogue core is past its date with 4 of 5 done · 6 issues open, 31 closed · launch Wed 30 Dec 2026
+**Status:** M5 Staff, admin and logs, due Sat 26 Dec 2026, 5 of 6 done · M2 Catalogue core and M4 Order loop are past their dates with one test left each · 7 issues open, 31 closed · launch Wed 30 Dec 2026
 
 ## Documents (17)
 
 | File | What it answers | Owner | Last updated |
 |---|---|---|---|
-| [README.md](README.md) | What Ezyo is, who builds it, where everything is | abdul | 2026-12-25 |
+| [README.md](README.md) | What Ezyo is, who builds it, where everything is | abdul | 2026-12-26 |
 | [docs/01-problem-and-scope.md](docs/01-problem-and-scope.md) | Why we build it, for whom, success metrics, scope, constraints and risks | abdul | 2026-12-22 |
 | [docs/02-requirements.md](docs/02-requirements.md) | Journeys, functional requirements, quality targets, acceptance criteria | abdul | 2026-12-22 |
 | [docs/03-architecture.md](docs/03-architecture.md) | How the system fits together, capacity, containers, failure points | abdul | 2026-12-22 |
@@ -64,7 +64,7 @@ Open issues only.
 
 **Arbaz** (@arbaztrunkq)
 
-No open issues.
+- [#79](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/79) See shops and products without signing in (no milestone)
 
 **Abdus Samad** (@samad-012)
 
