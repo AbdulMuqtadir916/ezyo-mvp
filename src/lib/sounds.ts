@@ -99,14 +99,22 @@ export const SOUNDS = {
 
 export type SoundId = keyof typeof SOUNDS;
 
-/** Plays it now. Gives back what it runs through, to end it early. */
-export function startSound(context: BaseAudioContext, id: SoundId): GainNode {
+/** A sound that plays or is about to: when it is over, and the way to end it before that. */
+export type Playing = { until: number; end: () => void };
+
+/** Plays it now, or later. Times are seconds on the clock of the context. */
+export function startSound(
+  context: BaseAudioContext,
+  id: SoundId,
+  earliest = 0,
+): Playing {
   const { volume, notes, tones }: Sound = SOUNDS[id];
   const output = new GainNode(context, { gain: volume });
   output.connect(context.destination);
+  const begin = Math.max(context.currentTime, earliest);
   for (const [start, pitch, seconds] of notes) {
     for (const [times, loudness, share] of tones) {
-      const from = context.currentTime + start;
+      const from = begin + start;
       const until = from + seconds * share;
       const tone = new OscillatorNode(context, { frequency: pitch * times });
       const level = new GainNode(context, { gain: 0 });
@@ -119,5 +127,9 @@ export function startSound(context: BaseAudioContext, id: SoundId): GainNode {
       tone.stop(until);
     }
   }
-  return output;
+  return {
+    until:
+      begin + Math.max(...notes.map(([start, , seconds]) => start + seconds)),
+    end: () => output.disconnect(),
+  };
 }
