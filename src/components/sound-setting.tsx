@@ -1,13 +1,14 @@
 "use client";
 
 import { ChevronRight, CircleCheck, Play, Volume2 } from "lucide-react";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { QuestionSheet } from "@/app/shop/question-sheet";
 import { CARD, CARD_LINK, IconCircle } from "@/components/card";
 import { SOUNDS, type SoundId } from "@/lib/sounds";
 import {
   chooseSound,
   SOUNDS_FOR,
+  stopTrying,
   tryOut,
   useCanRing,
   useChosenSound,
@@ -68,6 +69,8 @@ function SoundSheet({ side, title, start, onClose }: SoundSheetProps) {
   const [picked, setPicked] = useState(start);
   // Only while the sheet is open, for someone who hears nothing from Ezyo otherwise.
   useCanRing(true);
+  // The alarm is long and would go on after the sheet has closed.
+  useEffect(() => stopTrying, []);
 
   return (
     <QuestionSheet

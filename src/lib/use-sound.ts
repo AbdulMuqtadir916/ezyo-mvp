@@ -19,6 +19,8 @@ let audio: AudioContext | undefined;
 /** How many parts of the app want to be heard now. */
 let users = 0;
 const playing: Partial<Record<Side, GainNode>> = {};
+/** The last sound that someone tapped to hear it. */
+let tried: GainNode | undefined;
 
 /** The sound that was picked on this phone. */
 export function chosenSound(side: Side): SoundId {
@@ -41,7 +43,7 @@ function play(side: Side, id: SoundId) {
   if (audio?.state !== "running") return;
   // Starts again instead of twice at once. The alarm of a shop goes on for a customer's sound.
   playing[side]?.disconnect();
-  playing[side] = startSound(audio, id);
+  return (playing[side] = startSound(audio, id));
 }
 
 /** Plays the chosen sound, if the browser lets the page. */
@@ -51,8 +53,11 @@ export const ring = (side: Side) => play(side, chosenSound(side));
 export async function tryOut(side: Side, id: SoundId) {
   audio ??= new AudioContext();
   await audio.resume();
-  play(side, id);
+  tried = play(side, id);
 }
+
+/** Ends the sound that was tried. One for a real order goes on. */
+export const stopTrying = () => tried?.disconnect();
 
 /** Browsers keep a page silent until the person has tapped it. */
 function turnOn(changed: () => void) {

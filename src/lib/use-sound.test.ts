@@ -62,6 +62,19 @@ it("does not cut off the alarm of a shop for a customer's sound", async () => {
   expect(started).toEqual(["alarm", "ezyo"]);
 });
 
+it("ends a sound that was tried, but not the one for a real order", async () => {
+  const { ring, stopTrying, tryOut } = await open();
+  await tryOut("shop", "bell");
+  stopTrying();
+  expect(started).toEqual(["bell", "bell ends"]);
+
+  await tryOut("shop", "bell");
+  ring("shop");
+  stopTrying();
+  expect(started).toContain("alarm");
+  expect(started).not.toContain("alarm ends");
+});
+
 it("stays silent until the person has tapped the page", async () => {
   const { ring, tryOut } = await open();
   ring("customer");
