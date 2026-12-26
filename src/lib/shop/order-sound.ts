@@ -1,38 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useSyncExternalStore } from "react";
-
-let audio: AudioContext | undefined;
-
-/** Two short notes. */
-function ring() {
-  if (audio?.state !== "running") return;
-  [880, 1175].forEach((pitch, index) => {
-    const start = audio!.currentTime + index * 0.25;
-    const tone = new OscillatorNode(audio!, { frequency: pitch });
-    const volume = new GainNode(audio!, { gain: 0 });
-    volume.gain.setValueAtTime(0.4, start);
-    volume.gain.exponentialRampToValueAtTime(0.001, start + 0.6);
-    tone.connect(volume).connect(audio!.destination);
-    tone.start(start);
-    tone.stop(start + 0.6);
-  });
-}
-
-/** Browsers keep a page silent until the person has tapped it. */
-function turnOn(changed: () => void) {
-  const context = (audio ??= new AudioContext());
-  const start = () => void context.resume();
-  start();
-  context.addEventListener("statechange", changed);
-  document.addEventListener("click", start);
-  return () => {
-    context.removeEventListener("statechange", changed);
-    document.removeEventListener("click", start);
-    void context.suspend();
-  };
-}
-const stayOff = () => () => {};
+import { useEffect, useRef } from "react";
+import { ring, useCanRing } from "@/lib/use-sound";
 
 /**
  * Rings when an order comes in for this shop while Ezyo is open; a null shop stays silent.
@@ -44,11 +13,7 @@ export function useOrderSound(
   waiting: { id: string }[] | undefined,
   hasNotifications: boolean,
 ) {
-  const isOn = useSyncExternalStore(
-    shopId === null ? stayOff : turnOn,
-    () => audio?.state === "running",
-    () => false,
-  );
+  const canRing = useCanRing(shopId !== null);
 
   const known = useRef<{ shopId: string; ids: Set<string> }>(undefined);
   useEffect(() => {
@@ -60,5 +25,5 @@ export function useOrderSound(
     if (before && waiting.some(({ id }) => !before.has(id))) ring();
   }, [shopId, waiting, hasNotifications]);
 
-  return isOn;
+  return canRing;
 }
