@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { InstallCard } from "@/components/install-card";
 import { OfferCard } from "@/components/offer-card";
@@ -19,7 +19,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SearchBar } from "@/components/ui/search-bar";
 import { WithPlace } from "@/components/with-place";
-import { findShopsSelling } from "@/lib/customer/browse";
+import { findShopsSelling, findShopsWith } from "@/lib/customer/browse";
 import {
   categoryImage,
   findCategory,
@@ -43,16 +43,23 @@ import { cn } from "@/lib/utils";
 import { HomeHeader, WelcomeHeader } from "./home-header";
 
 export function Home() {
-  // It outlives the way to the location page, so a category tapped before stays chosen.
+  // They outlive the way to the location page: a category tapped before stays chosen, and
+  // someone who wanted to search can go on with that.
   const [wanted, setWanted] = useState<string | null>(null);
+  const [wantsSearch, setWantsSearch] = useState(false);
   return (
-    <WithPlace frame={Welcome} start={<Start onWant={setWanted} />}>
+    <WithPlace
+      frame={Welcome}
+      start={<Start onWant={setWanted} onSearch={setWantsSearch} />}
+    >
       {(place) => (
         <Shops
           key={placeKey(place)}
           place={place}
           wanted={wanted}
           onWant={setWanted}
+          wantsSearch={wantsSearch}
+          onSearch={setWantsSearch}
         />
       )}
     </WithPlace>
@@ -69,21 +76,27 @@ function Welcome({ children }: { children: ReactNode }) {
   );
 }
 
-type StartProps = { onWant: (category: string) => void };
+type StartProps = {
+  onWant: (category: string) => void;
+  onSearch: (wantsSearch: boolean) => void;
+};
 
 /** For someone who did not say yet where to deliver. Everything here leads to that. */
-function Start({ onWant }: StartProps) {
+function Start({ onWant, onSearch }: StartProps) {
   return (
     <>
       <WelcomeHeader />
-      <Page fields={<StartFields />}>
+      <Page fields={<StartFields onSearch={onSearch} />}>
         <div className="flex flex-col gap-5 py-4">
           <Categories>
             {STARTERS.map((name) => (
               <li key={name}>
                 <Link
                   href="/location"
-                  onClick={() => onWant(name)}
+                  onClick={() => {
+                    onWant(name);
+                    onSearch(false);
+                  }}
                   className={TILE}
                 >
                   <TileContent name={name} />
@@ -103,10 +116,14 @@ function Start({ onWant }: StartProps) {
 const FIELD =
   "flex h-12 min-w-0 items-center gap-2 rounded-full bg-app px-4 text-body-md outline-none focus-visible:ring-2 focus-visible:ring-primary-500 md:h-13";
 
-function StartFields() {
+function StartFields({ onSearch }: Pick<StartProps, "onSearch">) {
   return (
     <div className="theme-light mt-3 flex flex-col gap-3 max-md:col-span-2 md:mt-6 md:max-w-2xl md:flex-row md:self-start">
-      <Link href="/location" className={cn(FIELD, "md:w-72")}>
+      <Link
+        href="/location"
+        onClick={() => onSearch(false)}
+        className={cn(FIELD, "md:w-72")}
+      >
         <MapPin aria-hidden className="size-5 shrink-0 text-fg-brand" />
         <span className="min-w-0 flex-1 truncate">
           Enter your delivery location
@@ -116,7 +133,11 @@ function StartFields() {
           className="size-5 shrink-0 text-fg-secondary"
         />
       </Link>
-      <Link href="/location" className={cn(FIELD, "md:flex-1")}>
+      <Link
+        href="/location?for=search"
+        onClick={() => onSearch(true)}
+        className={cn(FIELD, "md:flex-1")}
+      >
         <Search aria-hidden className="size-5 shrink-0 text-fg-secondary" />
         <span className="min-w-0 flex-1 truncate text-fg-secondary">
           Search for shops or items
@@ -225,12 +246,22 @@ type ShopsProps = {
   place: DeliveryPlace;
   wanted: string | null;
   onWant: (category: string | null) => void;
+  /** Whether the search bar is what the person came for. */
+  wantsSearch: boolean;
+  onSearch: (wantsSearch: boolean) => void;
 };
 
-function Shops({ place, wanted, onWant }: ShopsProps) {
+function Shops({ place, wanted, onWant, wantsSearch, onSearch }: ShopsProps) {
   const shops = useLoad(placeKey(place), () => loadNearbyShops(place));
   const [text, setText] = useState("");
   const isSearching = text.trim() !== "";
+
+  const search = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!wantsSearch) return;
+    search.current?.focus();
+    onSearch(false);
+  }, [wantsSearch, onSearch]);
 
   function content() {
     if (shops.status === "loading") return <LoadingCards />;
@@ -266,6 +297,7 @@ function Shops({ place, wanted, onWant }: ShopsProps) {
     <>
       <HomeHeader place={place} shops={shops.data}>
         <SearchBar
+          ref={search}
           label="Search for shops or items"
           value={text}
           maxLength={60}
@@ -291,9 +323,6 @@ function Browse({ shops, wanted, onWant }: BrowseProps) {
   const categories = [...new Set(shops.map((shop) => shop.category))].sort();
   // Null when no shop near this place is in it.
   const category = wanted && findCategory(categories, wanted);
-  const shown = category
-    ? shops.filter((shop) => shop.category === category)
-    : shops;
 
   return (
     <div className="flex flex-col gap-5 py-4">
@@ -313,24 +342,90 @@ function Browse({ shops, wanted, onWant }: BrowseProps) {
       </Categories>
       <div className="flex flex-col gap-4 border-t border-line px-4 pt-5">
         <InstallCard why="Open your shops with one tap." />
-        <div className="flex min-h-11 items-center justify-between gap-3">
-          <h2 className="text-heading-lg">
-            Shops near you{category ? ` (${shown.length})` : ""}
-          </h2>
-          {category ? (
-            <Button
-              variant="tertiary"
-              size="md"
-              className="-mr-5"
-              onClick={() => onWant(null)}
-            >
-              View all
-            </Button>
-          ) : null}
-        </div>
-        <ShopGrid shops={shown} />
+        {category ? (
+          <ShopsIn shops={shops} category={category} onWant={onWant} />
+        ) : wanted ? (
+          <ShopsWith shops={shops} wanted={wanted} />
+        ) : (
+          <ShopList title="Shops near you" shops={shops} />
+        )}
       </div>
     </div>
+  );
+}
+
+type ShopListProps = { title: string; shops: NearbyShop[]; more?: ReactNode };
+
+function ShopList({ title, shops, more }: ShopListProps) {
+  return (
+    <>
+      <div className="flex min-h-11 items-center justify-between gap-3">
+        <h2 className="text-heading-lg">{title}</h2>
+        {more}
+      </div>
+      <ShopGrid shops={shops} />
+    </>
+  );
+}
+
+type ShopsInProps = Pick<BrowseProps, "shops" | "onWant"> & {
+  category: string;
+};
+
+function ShopsIn({ shops, category, onWant }: ShopsInProps) {
+  const shown = shops.filter((shop) => shop.category === category);
+  return (
+    <ShopList
+      title={`Shops near you (${shown.length})`}
+      shops={shown}
+      more={
+        <Button
+          variant="tertiary"
+          size="md"
+          className="-mr-5"
+          onClick={() => onWant(null)}
+        >
+          View all
+        </Button>
+      }
+    />
+  );
+}
+
+type ShopsWithProps = { shops: NearbyShop[]; wanted: string };
+
+/** No shop is of this kind. Another one can have it all the same: a grocery sells dairy. */
+function ShopsWith({ shops, wanted }: ShopsWithProps) {
+  const ids = shops.map((shop) => shop.id);
+  const { status, data } = useLoad(`${ids.join()} ${wanted}`, () =>
+    findShopsWith(ids, wanted),
+  );
+  if (status === "loading") return <LoadingCards />;
+
+  const having = shops.filter((shop) => data?.has(shop.id));
+  const others = shops.filter((shop) => !data?.has(shop.id));
+  return (
+    <>
+      {having.length > 0 ? (
+        <ShopList
+          title={`${wanted} near you (${having.length})`}
+          shops={having}
+        />
+      ) : status === "ready" ? (
+        <p
+          role="status"
+          className="rounded-md border border-line bg-surface-1 p-3 text-body-md"
+        >
+          No shop near you has “{wanted}” yet. Here are the others.
+        </p>
+      ) : null}
+      {others.length > 0 ? (
+        <ShopList
+          title={having.length > 0 ? "Other shops near you" : "Shops near you"}
+          shops={others}
+        />
+      ) : null}
+    </>
   );
 }
 
@@ -391,7 +486,7 @@ function TileContent({ name, isChosen = false }: TileContentProps) {
   );
 }
 
-/** Shops with this name or category, and shops that sell something with this name. */
+/** Shops with this name or category, and shops that sell something that fits. */
 function Found({ shops, text }: { shops: NearbyShop[]; text: string }) {
   const settled = useSettled(text);
   const ids = shops.map((shop) => shop.id);
