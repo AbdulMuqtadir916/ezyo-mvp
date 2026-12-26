@@ -1,16 +1,22 @@
 import * as Sentry from "@sentry/nextjs";
-import { isOutOfStock, type Category, type Item } from "@/lib/shop/catalogue";
+import {
+  isOutOfStock,
+  pathTo,
+  type Category,
+  type Item,
+} from "@/lib/shop/catalogue";
 import { getSupabase } from "@/lib/supabase/client";
 import { describeError } from "@/lib/supabase/describe-error";
 import type { Address } from "./addresses";
+import { findCategory } from "./category-image";
 import type { NearbyShop } from "./nearby-shops";
 
-const ITEM = `id, parent_id, name, image_urls, is_hidden, product_details(
-  brand, unit, variant_mode, mrp, selling_price, in_stock,
+const NODE = "id, parent_id, name, image_urls, is_hidden";
+const DETAILS = `brand, unit, variant_mode, mrp, selling_price, in_stock,
   size_variant(id, label, mrp, selling_price, in_stock, image_url),
-  weight_config(unit, price_per_unit, min_qty, max_qty, step)
-)`;
-const MOST_RESULTS = 50;
+  weight_config(unit, price_per_unit, min_qty, max_qty, step)`;
+const ITEM = `${NODE}, product_details(${DETAILS})`;
+const MOST_RESULTS = 200;
 const MOST_RECENT = 10;
 /** Enough to find those ten, unless someone orders the same few things every time. */
 const ORDERS_TO_LOOK_AT = 20;
@@ -150,37 +156,79 @@ export async function loadPhotos(productIds: string[]) {
   return new Map(nodes.map(({ id, image_urls }) => [id, image_urls[0]]));
 }
 
-/** Products at any depth whose name has every word. */
-export async function searchProducts(shopId: string, text: string) {
-  let products = visibleNodes(shopId, ITEM).eq("node_type", "product");
-  for (const pattern of toPatterns(text)) {
-    products = products.ilike("name", pattern);
+/**
+ * Products at any depth that fit every word: with their name, their brand, or the name of a
+ * category they are in.
+ */
+export async function searchProducts(
+  shopId: string,
+  text: string,
+  categories: Category[],
+) {
+  const filters = toFilters(text, categories);
+  // The brands come from the same table. Only with a name of its own can the details be
+  // told from them, or the API can't sort the sizes.
+  let products = visibleNodes(
+    shopId,
+    withBrands(`${NODE}, details:product_details(${DETAILS})`, filters),
+  ).eq("node_type", "product");
+  for (const { brand, pattern, either } of filters) {
+    products = products.ilike(`${brand}.brand`, pattern).or(either);
   }
   const { data } = await products
     .order("name")
-    .order("sort_order", SIZES)
+    .order("sort_order", { referencedTable: "details.size_variant" })
     .limit(MOST_RESULTS)
     .throwOnError();
-  return data as unknown as ShopItem[];
+  const found = data as unknown as (Omit<ShopItem, "product_details"> & {
+    details: ShopItem["product_details"];
+  })[];
+  return nameFirst(
+    found.map(({ details, ...item }) => ({
+      ...item,
+      product_details: details,
+    })),
+    text,
+  );
 }
 
-/** One product that fits, for each of these shops that has one. */
+/** One product or category that fits every word, for each of these shops that has one. */
 export async function findShopsSelling(shopIds: string[], text: string) {
-  let products = getSupabase()
+  const filters = toFilters(text);
+  let nodes = getSupabase()
+    .from("catalog_node")
+    .select(withBrands("shop_id, name", filters))
+    .in("shop_id", shopIds)
+    .eq("is_visible", true)
+    .or("node_type.eq.product,child_kind.neq.empty");
+  for (const { brand, pattern, either } of filters) {
+    nodes = nodes.ilike(`${brand}.brand`, pattern).or(either);
+  }
+  const { data } = await nodes.order("name").limit(500).throwOnError();
+  const found = new Map<string, string>();
+  for (const { shop_id, name } of data as unknown as ShopNode[]) {
+    if (!found.has(shop_id)) found.set(shop_id, name);
+  }
+  return found;
+}
+
+type ShopNode = { shop_id: string; name: string };
+
+/** Which of these shops have such a category in their catalogue, with something in it. */
+export async function findShopsWith(shopIds: string[], category: string) {
+  const { data } = await getSupabase()
     .from("catalog_node")
     .select("shop_id, name")
     .in("shop_id", shopIds)
     .eq("is_visible", true)
-    .eq("node_type", "product");
-  for (const pattern of toPatterns(text)) {
-    products = products.ilike("name", pattern);
-  }
-  const { data } = await products.order("name").limit(500).throwOnError();
-  const found = new Map<string, string>();
-  for (const { shop_id, name } of data as { shop_id: string; name: string }[]) {
-    if (!found.has(shop_id)) found.set(shop_id, name);
-  }
-  return found;
+    .eq("node_type", "category")
+    .neq("child_kind", "empty")
+    .throwOnError();
+  return new Set(
+    (data as ShopNode[])
+      .filter(({ name }) => findCategory([name], category) !== null)
+      .map(({ shop_id }) => shop_id),
+  );
 }
 
 type PastOrder = { order_item: { catalog_node: ShopItem | null }[] };
@@ -239,13 +287,60 @@ export async function withRecent(
   };
 }
 
-/** One "contains" pattern per word. %, _ and \ are ordinary characters in a search, and so is
- * *, which the API reads as %. It cannot be escaped, so it matches any one character. */
-export function toPatterns(text: string): string[] {
-  return text
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((word) => `%${word.replace(/[\\%_]/g, "\\$&").replaceAll("*", "_")}%`);
+const wordsOf = (text: string) => text.split(/\s+/).filter(Boolean);
+
+/** "Contains this word". %, _ and \ are ordinary characters in a search, and so is *, which
+ * the API reads as %. It cannot be escaped, so it matches any one character. */
+const toPattern = (word: string) =>
+  `%${word.replace(/[\\%_]/g, "\\$&").replaceAll("*", "_")}%`;
+
+type Filter = { brand: string; pattern: string; either: string };
+
+/**
+ * What the API needs for each word. The brand is in another table, so it is joined once for
+ * every word under a name of its own; "either" then asks whether that found anything.
+ */
+export function toFilters(text: string, categories: Category[] = []): Filter[] {
+  return wordsOf(text).map((word, index) => {
+    const brand = `brand${index}`;
+    const pattern = toPattern(word);
+    const inside = categoriesWith(categories, word);
+    return {
+      brand,
+      pattern,
+      either: [
+        `name.ilike."${pattern.replace(/[\\"]/g, "\\$&")}"`,
+        `${brand}.not.is.null`,
+        ...(inside.length > 0 ? [`parent_id.in.(${inside.join()})`] : []),
+      ].join(),
+    };
+  });
+}
+
+const withBrands = (columns: string, filters: Filter[]) =>
+  [columns, ...filters.map(({ brand }) => `${brand}:product_details()`)].join();
+
+/** The categories with products that have this word in their name, or are inside one that has. */
+function categoriesWith(categories: Category[], word: string): string[] {
+  // Nearly every category has a single letter in its name.
+  if (word.length < 2) return [];
+  const has = ({ name }: Category) =>
+    name.toLowerCase().includes(word.toLowerCase());
+  return categories
+    .filter(({ child_kind }) => child_kind === "products")
+    .map(({ id }) => id)
+    .filter((id) => pathTo(categories, id)?.some(has));
+}
+
+/** What has every word in its own name comes first. The rest keeps its order. */
+export function nameFirst<T extends { name: string }>(
+  found: T[],
+  text: string,
+): T[] {
+  const words = wordsOf(text.toLowerCase());
+  const fits = ({ name }: T) =>
+    words.every((word) => name.toLowerCase().includes(word));
+  return [...found].sort((a, b) => Number(fits(b)) - Number(fits(a)));
 }
 
 /** Ids come from the address bar, and the database refuses one that is not a UUID. */

@@ -2,13 +2,14 @@ import { afterEach, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/supabase/client", () => ({ getSupabase: vi.fn() }));
 
-import type { ProductDetails } from "@/lib/shop/catalogue";
+import type { Category, ProductDetails } from "@/lib/shop/catalogue";
 import {
   inTreeOrder,
   isId,
+  nameFirst,
   pickAlike,
   pickRecent,
-  toPatterns,
+  toFilters,
   withRecent,
   type ShopItem,
 } from "./browse";
@@ -17,18 +18,69 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-it("looks for every word on its own", () => {
-  expect(toPatterns("  basmati  rice ")).toEqual(["%basmati%", "%rice%"]);
-  expect(toPatterns("  ")).toEqual([]);
+const category = (
+  id: string,
+  parent_id: string | null,
+  name: string,
+  child_kind: Category["child_kind"] = "products",
+): Category => ({ id, parent_id, name, child_kind, depth: 1 });
+
+it("looks for every word on its own, in the name or the brand", () => {
+  expect(toFilters("  basmati  rice ")).toEqual([
+    {
+      brand: "brand0",
+      pattern: "%basmati%",
+      either: 'name.ilike."%basmati%",brand0.not.is.null',
+    },
+    {
+      brand: "brand1",
+      pattern: "%rice%",
+      either: 'name.ilike."%rice%",brand1.not.is.null',
+    },
+  ]);
+  expect(toFilters("  ")).toEqual([]);
+});
+
+it("finds what is in a category with the word, at any level", () => {
+  const categories = [
+    category("fresh", null, "Fruits & Vegetables", "categories"),
+    category("leafy", "fresh", "Leafy"),
+    category("roots", "fresh", "Roots", "empty"),
+    category("dairy", null, "Dairy"),
+  ];
+  const idsFor = (word: string) =>
+    toFilters(word, categories).map(
+      ({ either }) => /parent_id\.in\.\((.*)\)/.exec(either)?.[1],
+    );
+  expect(idsFor("vegetables")).toEqual(["leafy"]);
+  expect(idsFor("LEAFY dairy")).toEqual(["leafy", "dairy"]);
+  expect(idsFor("bread")).toEqual([undefined]);
+  // One letter fits nearly everything.
+  expect(idsFor("a")).toEqual([undefined]);
 });
 
 it("takes special characters as typed", () => {
-  expect(toPatterns("50% a_b c\\d 2*3")).toEqual([
+  const patterns = toFilters('50% a_b c\\d 2*3 a,b)"c');
+  expect(patterns.map(({ pattern }) => pattern)).toEqual([
     "%50\\%%",
     "%a\\_b%",
     "%c\\\\d%",
     "%2_3%",
+    '%a,b)"c%',
   ]);
+  // Inside the quotes of "either", a quote and a backslash need one more backslash.
+  expect(patterns[0].either).toContain('name.ilike."%50\\\\%%"');
+  expect(patterns[4].either).toContain('name.ilike."%a,b)\\"c%"');
+});
+
+it("shows what has the words in its own name first", () => {
+  const found = ["Curd", "Rice flour", "Toor dal", "Brown rice"];
+  expect(
+    nameFirst(
+      found.map((name) => ({ name })),
+      " RICE",
+    ).map(({ name }) => name),
+  ).toEqual(["Rice flour", "Brown rice", "Curd", "Toor dal"]);
 });
 
 it("knows an id from other text", () => {

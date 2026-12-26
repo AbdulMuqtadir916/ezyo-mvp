@@ -284,7 +284,7 @@ type ResultsProps = {
 
 function Results({ shopId, isOpen, text, categories }: ResultsProps) {
   const found = useLoad(text ? `${shopId} ${text}` : null, () =>
-    searchProducts(shopId, text),
+    searchProducts(shopId, text, categories),
   );
 
   if (found.status === "loading") return <LoadingCards />;
