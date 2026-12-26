@@ -14,6 +14,8 @@ Firebase web push to sellers and customers. While Ezyo is open, a new order show
 
 Changed on 25 Dec 2026: before, there was only a sound, and only on the orders screen. A seller who was shopping, or who had blocked notifications, missed the order.
 
+Changed on 26 Dec 2026: the sound is one of four of our own, and people pick theirs in Profile. The sounds are notes in the code (`src/lib/sounds.ts`) and not files, so nobody else has a right to them and nothing has to load. The choice stays on the phone and not in the account, because it depends on where that phone is. A push notification of a web app can't bring a sound, so with Ezyo closed the phone plays its own.
+
 ## Alternatives
 
 _Listed while writing this record._

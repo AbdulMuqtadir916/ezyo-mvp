@@ -1,0 +1,60 @@
+import { beforeEach, expect, it, vi } from "vitest";
+
+const started = vi.hoisted(() => [] as string[]);
+vi.mock("@/lib/sounds", async (original) => ({
+  ...(await original<object>()),
+  startSound: (_context: unknown, id: string) => {
+    started.push(id);
+    return { disconnect: () => started.push(`${id} ends`) };
+  },
+}));
+
+let phone: Map<string, string>;
+/** The app as it opens: with what the phone has saved, and still silent. */
+async function open() {
+  vi.resetModules();
+  return import("./use-sound");
+}
+
+beforeEach(() => {
+  started.length = 0;
+  phone = new Map();
+  vi.stubGlobal("localStorage", {
+    getItem: (key: string) => phone.get(key) ?? null,
+    setItem: (key: string, value: string) => phone.set(key, value),
+  });
+  vi.stubGlobal(
+    "AudioContext",
+    class {
+      state = "suspended";
+      async resume() {
+        this.state = "running";
+      }
+    },
+  );
+});
+
+it("plays the sound of Ezyo until another one is picked", async () => {
+  const { chosenSound } = await open();
+  expect(chosenSound()).toBe("ezyo");
+  // From an older or newer version of the app.
+  phone.set("ezyo.sound", "trumpet");
+  expect(chosenSound()).toBe("ezyo");
+});
+
+it("still knows the choice when Ezyo opens again", async () => {
+  (await open()).chooseSound("door");
+  const { chosenSound, tryOut, ring } = await open();
+  expect(chosenSound()).toBe("door");
+  await tryOut("bell");
+  ring();
+  expect(started).toEqual(["bell", "bell ends", "door"]);
+});
+
+it("stays silent until the person has tapped the page", async () => {
+  const { ring, tryOut } = await open();
+  ring();
+  expect(started).toEqual([]);
+  await tryOut("wood");
+  expect(started).toEqual(["wood"]);
+});
