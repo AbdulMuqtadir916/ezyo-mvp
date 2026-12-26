@@ -57,8 +57,10 @@ it("finds what is in a category with the word, at any level", () => {
   expect(idsFor("LEAFY dairy")).toEqual(["leafy", "dairy"]);
   expect(idsFor("da*ry")).toEqual(["dairy", "dairy"]);
   expect(idsFor("bread")).toEqual([undefined]);
-  // One letter fits nearly everything.
+  // One letter fits nearly everything, unless it is part of a longer search.
   expect(idsFor("a")).toEqual([undefined]);
+  expect(idsFor("a &")).toEqual([undefined, undefined]);
+  expect(idsFor("Fruits & Vegetables")).toEqual(["leafy", "leafy", "leafy"]);
 });
 
 it("takes special characters as typed", () => {
