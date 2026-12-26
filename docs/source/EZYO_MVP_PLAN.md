@@ -99,7 +99,7 @@ A seller who needs two modes for the same item (e.g. fixed packs *and* custom we
 
 ### Delivery
 
-- Done by the **seller only**. No delivery partners.
+- Done by the **seller**. Delivery partners were added to the MVP on 26 Dec 2026 and are being planned in issue #86.
 - Settings:
   - delivery **radius (km)** — customers outside it don't see the shop
   - optional **minimum order value**
@@ -175,7 +175,6 @@ app_setting(key, value)   -- order_accept_timeout_min=15, customer_confirm_timeo
 - Delivery slots
 - Pincode delivery areas
 - In-app payments, refunds and settlements
-- Delivery partners
 - One shop belonging to several Shop Categories
 
 ---

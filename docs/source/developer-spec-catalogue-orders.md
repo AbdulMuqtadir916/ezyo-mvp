@@ -19,7 +19,7 @@ The MVP lets a home business or local shop build a nested catalogue, take orders
 - Staff accounts with roles
 - Push notifications
 
-**Out of scope for MVP:** in-app payments and refunds, delivery partners, scheduled delivery slots, the loud repeating order alarm, SMS/WhatsApp fallback, a second variant dimension (e.g. colour), size-chart measurements, and pincode-based delivery areas.
+**Out of scope for MVP:** in-app payments and refunds, scheduled delivery slots, the loud repeating order alarm, SMS/WhatsApp fallback, a second variant dimension (e.g. colour), size-chart measurements, and pincode-based delivery areas.
 
 ## Data model
 
@@ -185,4 +185,3 @@ Customers browse a shop's tree, which can be up to 5 levels deep, so the shop pa
 | Delivery time slots | MVP is ASAP only. |
 | Pincode / locality delivery areas | Radius is simpler. |
 | In-app payments, refunds, settlements | Payment stays offline for now. |
-| Delivery partners | Sellers deliver themselves. |
