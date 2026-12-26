@@ -11,9 +11,11 @@ const DEFAULT: SoundId = "alarm";
 let audio: AudioContext | undefined;
 /** How many parts of the app want to be heard now. */
 let users = 0;
-let playing: GainNode | undefined;
+let ringing: GainNode | undefined;
 /** The last sound that someone tapped to hear it. */
 let tried: GainNode | undefined;
+/** Goes up when that one has to end, so that it does not start late either. */
+let tries = 0;
 
 /** The sound that was picked on this phone. */
 export function chosenSound(): SoundId {
@@ -28,25 +30,33 @@ export const useChosenSound = () =>
 
 export const chooseSound = (id: SoundId) => writePhone(STORAGE_KEY, id);
 
-function play(id: SoundId) {
-  if (audio?.state !== "running") return;
-  // Two at once would only be noise.
-  playing?.disconnect();
-  return (playing = startSound(audio, id));
-}
+const play = (id: SoundId) =>
+  audio?.state === "running" ? startSound(audio, id) : undefined;
 
-/** Plays the chosen sound, if the browser lets the page. */
-export const ring = () => play(chosenSound());
+/** Plays the chosen sound from the start, if the browser lets the page. */
+export function ring() {
+  // A real order goes first.
+  stopTrying();
+  ringing?.disconnect();
+  ringing = play(chosenSound());
+}
 
 /** Plays the sound someone taps. The tap is also what lets the page make a sound at all. */
 export async function tryOut(id: SoundId) {
+  stopTrying();
+  const mine = tries;
   audio ??= new AudioContext();
   await audio.resume();
-  tried = play(id);
+  // Not when another one was tapped by now, an order came in, or the sheet has closed.
+  if (mine === tries) tried = play(id);
 }
 
 /** Ends the sound that was tried. One for a real order goes on. */
-export const stopTrying = () => tried?.disconnect();
+export function stopTrying() {
+  tries++;
+  tried?.disconnect();
+  tried = undefined;
+}
 
 /** Browsers keep a page silent until the person has tapped it. */
 function turnOn(changed: () => void) {
@@ -62,7 +72,8 @@ function turnOn(changed: () => void) {
     document.removeEventListener("click", start);
     if (users > 0) return;
     // Or the rest of it is heard the next time.
-    playing?.disconnect();
+    ringing?.disconnect();
+    stopTrying();
     void context.suspend();
   };
 }
