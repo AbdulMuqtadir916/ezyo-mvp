@@ -7,9 +7,9 @@ import { useAuth } from "@/components/auth-provider";
 import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
-import type { Address } from "@/lib/customer/addresses";
 import { useCartCounts } from "@/lib/customer/cart";
 import type { NearbyShop } from "@/lib/customer/nearby-shops";
+import { changePlace, type DeliveryPlace } from "@/lib/customer/place";
 import { cn } from "@/lib/utils";
 
 const FOCUS =
@@ -53,13 +53,13 @@ function Me() {
 }
 
 type HomeHeaderProps = {
-  address: Address;
+  place: DeliveryPlace;
   shops?: NearbyShop[];
   /** The search bar. */
   children: ReactNode;
 };
 
-export function HomeHeader({ address, shops = [], children }: HomeHeaderProps) {
+export function HomeHeader({ place, shops = [], children }: HomeHeaderProps) {
   return (
     <header className={cn(TOP, "sticky top-0 z-10 pb-3")}>
       {/* On a phone the search and the cart are a row of their own. */}
@@ -68,7 +68,7 @@ export function HomeHeader({ address, shops = [], children }: HomeHeaderProps) {
           <Logo />
         </span>
         <div className="flex min-w-0 flex-1 md:flex-none">
-          <DeliverTo place={address.label} />
+          <DeliverTo place={place} />
         </div>
         <Me />
         <div className="min-w-0 flex-1 basis-[calc(100%-3.5rem)] md:basis-0">
@@ -81,11 +81,11 @@ export function HomeHeader({ address, shops = [], children }: HomeHeaderProps) {
 }
 
 /** Where the order goes: a field beside the search, or on a phone two lines beside the logo. */
-function DeliverTo({ place }: { place: string }) {
+function DeliverTo({ place }: { place: DeliveryPlace }) {
   return (
     <>
       <Link
-        href="/address"
+        href={changePlace(place)}
         className={cn(
           FOCUS,
           "flex h-12 max-w-72 items-center gap-2 rounded-full border border-line bg-surface-2 px-4 text-body-md max-md:hidden lg:max-w-96",
@@ -93,14 +93,14 @@ function DeliverTo({ place }: { place: string }) {
       >
         <MapPin aria-hidden className="size-5 shrink-0 text-fg-brand" />
         <span className="shrink-0 text-fg-secondary">Deliver to</span>
-        <span className="min-w-0 truncate font-semibold">{place}</span>
+        <span className="min-w-0 truncate font-semibold">{place.label}</span>
         <ChevronDown
           aria-hidden
           className="size-5 shrink-0 text-fg-secondary"
         />
       </Link>
       <Link
-        href="/address"
+        href={changePlace(place)}
         className={cn(
           FOCUS,
           "ml-1 flex min-h-11 min-w-0 items-center gap-4 rounded-md md:hidden",
@@ -112,8 +112,8 @@ function DeliverTo({ place }: { place: string }) {
             Deliver to
           </span>
           <span className="flex items-center gap-1">
-            <span className="truncate text-label-lg font-semibold">
-              {place}
+            <span className="truncate text-label-lg font-semibold first-letter:uppercase">
+              {place.label}
             </span>
             <ChevronDown aria-hidden className="size-4 shrink-0" />
           </span>

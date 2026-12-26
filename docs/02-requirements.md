@@ -4,7 +4,7 @@ Source: studio step 1, the two specs in `docs/source/`.
 
 
 ## Core journeys (happy paths)
-1. Customer: open shop link (?shop=code) → OTP login → add address with map pin → see open shops in radius → browse tree or search → add count/size/weight items → checkout (min order, fee, payment method) → order New → push on every status → Delivered.
+1. Customer: open shop link (?shop=code) → choose where to deliver (search, current location or map) → see open shops in radius → browse tree or search → add count/size/weight items → see the total → OTP login → add the flat to the address → checkout (min order, fee, payment method) → order New → push on every status → Delivered.
 2. Seller: push on new order, or a pop-up with a sound while Ezyo is open → open order → accept (adjust weight ±10%) or reject with reason, or remove unavailable items → Preparing → Out for delivery → Delivered with Cash/UPI recorded.
 3. Changed order: seller removes items → customer sees diff, new total and 10-minute countdown → Confirm (Accepted) or Cancel.
 4. Catalogue: owner adds item → "Mark as category?" → category or product with variant mode → manage tree.
@@ -16,11 +16,11 @@ Super Admin screens for shops and owners, shop categories, admin size templates,
 ## Functional requirements
 | ID | Story | Priority | Acceptance criteria |
 |---|---|---|---|
-| FR1 | As anyone, I log in with my mobile number and an OTP | Must | Firebase OTP accepted by Supabase; works on Jio, Airtel and Vi; session lasts weeks |
+| FR1 | As anyone, I log in with my mobile number and an OTP | Must | Firebase OTP accepted by Supabase; works on Jio, Airtel and Vi; session lasts weeks; a customer logs in to order, not to look around |
 | FR2 | As an owner, I build a catalogue tree with "Mark as category?" | Must | API refuses R1 to R9 violations (mixed children, depth 6, delete non-empty category) |
 | FR3 | As an owner, I sell by count, size or weight | Must | Size price grid with "same price for all"; custom size list reusable; weight lines refuse off-step or out-of-range amounts |
 | FR4 | As an owner, I manage products (hide, out of stock, move, duplicate, reorder) | Must | Hide removes subtree from customer APIs; Move lists only valid targets incl. subtree depth |
-| FR5 | As a customer, I see only open shops within the delivery radius | Must | Straight-line distance from map pins; checkout blocked when closed, outside radius or below minimum |
+| FR5 | As a customer, I see only open shops within the delivery radius | Must | Straight-line distance from map pins; works without a login, for any place on the map; checkout blocked when closed, outside radius or below minimum |
 | FR6 | As a customer, I search a shop and reorder recent items | Should | Search and Recently ordered on every shop page |
 | FR7 | As a seller, I accept, reject with reason, or remove unavailable items | Must | Reject without reason refused; removal moves order to Awaiting confirmation with recalculated totals |
 | FR8 | As a customer, I confirm or cancel a changed order | Must | Diff, new total, countdown; no answer in 10 min → Cancelled and seller notified |

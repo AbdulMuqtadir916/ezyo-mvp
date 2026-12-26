@@ -53,7 +53,10 @@ export async function searchPlaces(
 }
 
 /** The street and area where the pin is. Null where the map has no address. */
-export async function addressAt({ lat, lng }: Pin): Promise<string | null> {
+export async function addressAt({
+  lat,
+  lng,
+}: Pick<Pin, "lat" | "lng">): Promise<string | null> {
   const [feature] = await ask("/reverse", {
     lat: lat.toFixed(5),
     lon: lng.toFixed(5),

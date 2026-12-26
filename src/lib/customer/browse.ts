@@ -31,8 +31,11 @@ const visibleNodes = (shopId: string, columns: string) =>
 
 const SIZES = { referencedTable: "product_details.size_variant" };
 
-/** The shop as seen from this address. Null when it does not deliver there. */
-export async function loadShop(shopId: string, { lat, lng }: Address) {
+/** The shop as seen from this place. Null when it does not deliver there. */
+export async function loadShop(
+  shopId: string,
+  { lat, lng }: Pick<Address, "lat" | "lng">,
+) {
   const { data } = await getSupabase()
     .rpc("nearby_shops", { lat, lng })
     .eq("id", shopId)

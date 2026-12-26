@@ -6,10 +6,10 @@ import { useState, type ComponentProps } from "react";
 import { BottomBar } from "@/components/bottom-bar";
 import { Badge } from "@/components/ui/badge";
 import { SearchBar } from "@/components/ui/search-bar";
-import { WithAddress } from "@/components/with-address";
-import type { Address } from "@/lib/customer/addresses";
+import { WithPlace } from "@/components/with-place";
 import { isId, loadShop, loadVisibleCategories } from "@/lib/customer/browse";
 import { formatDistance } from "@/lib/customer/nearby-shops";
+import { placeKey, type DeliveryPlace } from "@/lib/customer/place";
 import { pathTo, type Category } from "@/lib/shop/catalogue";
 import { useLoad } from "@/lib/use-load";
 import { usePageUrl } from "@/lib/use-page-url";
@@ -30,17 +30,17 @@ export function ShopPage() {
     return <NoPage />;
   }
   return (
-    <WithAddress frame={Frame}>
-      {(address) => (
+    <WithPlace frame={Frame}>
+      {(place) => (
         <Shop
           key={`${id} ${asked}`}
           id={id}
           inside={inside}
           asked={asked}
-          address={address}
+          place={place}
         />
       )}
-    </WithAddress>
+    </WithPlace>
   );
 }
 
@@ -48,11 +48,11 @@ type ShopProps = {
   id: string;
   inside: string | null;
   asked: string;
-  address: Address;
+  place: DeliveryPlace;
 };
 
-function Shop({ id, inside, asked, address }: ShopProps) {
-  const shop = useLoad(`${id} ${address.id}`, () => loadShop(id, address));
+function Shop({ id, inside, asked, place }: ShopProps) {
+  const shop = useLoad(`${id} ${placeKey(place)}`, () => loadShop(id, place));
   const categories = useLoad(id, () => loadVisibleCategories(id));
 
   // A search belongs to the level it was typed in, so leaving that level ends it.
@@ -67,7 +67,7 @@ function Shop({ id, inside, asked, address }: ShopProps) {
     setSearch({ text: next, isOpen: true, inside });
 
   if (!shop.data) {
-    return <NoShop shop={shop} address={address} frame={Frame} />;
+    return <NoShop shop={shop} place={place} frame={Frame} />;
   }
 
   const { name, is_open, distance_km } = shop.data;
@@ -131,7 +131,7 @@ function Shop({ id, inside, asked, address }: ShopProps) {
         text={text}
       />
       <BottomBar className="md:ml-auto md:w-full md:max-w-md">
-        <CartBar shopId={id} address={address} />
+        <CartBar shopId={id} place={place} />
       </BottomBar>
     </Frame>
   );

@@ -15,6 +15,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { SearchBar } from "@/components/ui/search-bar";
 import { pinProblem, type Pin } from "@/lib/customer/new-address";
+import { locate } from "@/lib/locate";
 import { addressAt, searchPlaces, type Place } from "@/lib/places";
 import { useLoad } from "@/lib/use-load";
 import { useSettled } from "@/lib/use-settled";
@@ -102,24 +103,16 @@ export function PinMap({ box, pin, onPin, onAddress, error }: PinMapProps) {
     };
   }, [box]);
 
-  function locate() {
+  async function showMyLocation() {
     setLocating(true);
     setProblem(undefined);
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        setLocating(false);
-        map.current?.setView([coords.latitude, coords.longitude], 18);
-      },
-      (reason) => {
-        setLocating(false);
-        setProblem(
-          reason.code === reason.PERMISSION_DENIED
-            ? "Location is blocked for this site. Move the map instead."
-            : "We could not find your location. Move the map instead.",
-        );
-      },
-      { enableHighAccuracy: true, timeout: 10_000 },
-    );
+    try {
+      map.current?.setView(await locate(), 18);
+    } catch (reason) {
+      setProblem(`${(reason as Error).message} Move the map instead.`);
+    } finally {
+      setLocating(false);
+    }
   }
 
   function show(place: Place) {
@@ -161,7 +154,7 @@ export function PinMap({ box, pin, onPin, onAddress, error }: PinMapProps) {
         // Without the map there is nowhere to show the location.
         disabled={!ready}
         loading={locating}
-        onClick={locate}
+        onClick={() => void showMyLocation()}
       >
         <LocateFixed aria-hidden />
         Use my current location

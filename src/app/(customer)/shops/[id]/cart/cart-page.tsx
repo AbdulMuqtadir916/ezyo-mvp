@@ -3,6 +3,7 @@
 import { Package, Store } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { useAuth } from "@/components/auth-provider";
 import { BAR_BUTTON, BarText } from "@/components/bottom-bar";
 import { CARD } from "@/components/card";
 import { Columns } from "@/components/columns";
@@ -10,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Stepper } from "@/components/ui/stepper";
 import { loadPhotos } from "@/lib/customer/browse";
 import { MOST_OF_ONE, type CartLine } from "@/lib/customer/cart";
+import { checkoutOf, onTheWay } from "@/lib/customer/on-the-way";
 import {
   isPriceOf,
   PROBLEMS,
@@ -39,14 +41,19 @@ export function CartPage() {
 }
 
 function Cart(view: CartView) {
-  const { shopId, address, lines, setLine, quote, isUpdating } = view;
+  const { shopId, place, lines, setLine, quote, isUpdating } = view;
+  const { isSignedIn } = useAuth();
   const ids = [...new Set(lines.map((line) => line.productId))].sort();
   // Only for the look: without them there is an icon.
   const photos = useLoad(ids.join(), () => loadPhotos(ids));
-  const blocked = whyBlocked(quote, address.label);
+  const blocked = whyBlocked(quote, place.label);
   const bar = (
     <>
-      <BarText title="Go to checkout" note={itemsText(lines.length)} />
+      {isSignedIn ? (
+        <BarText title="Go to checkout" note={itemsText(lines.length)} />
+      ) : (
+        <BarText title="Sign in to order" note="Your cart stays as it is" />
+      )}
       <span className="text-heading-lg text-fg-brand">
         {formatPaise(quote.grand_total)}
       </span>
@@ -64,12 +71,18 @@ function Cart(view: CartView) {
           </Button>
         ) : (
           <Button asChild variant="navy" className={BAR_BUTTON}>
-            <Link href={`/shops/${shopId}/checkout`}>{bar}</Link>
+            <Link
+              href={
+                isSignedIn ? checkoutOf(shopId) : onTheWay("/login", shopId)
+              }
+            >
+              {bar}
+            </Link>
           </Button>
         )
       }
     >
-      <DeliverTo address={address} />
+      <DeliverTo place={place} />
       <section aria-label={`Items from ${quote.shop_name}`} className={CARD}>
         <h2 className="flex items-center gap-2 border-b border-line pb-3 text-heading-md">
           <Store aria-hidden className="size-5 shrink-0 text-fg-brand" />

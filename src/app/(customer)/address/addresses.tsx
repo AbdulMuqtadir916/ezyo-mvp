@@ -2,7 +2,6 @@
 
 import { BriefcaseBusiness, Check, House, MapPin, Plus } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { CARD, CARD_LINK, IconCircle } from "@/components/card";
 import { EmptyState } from "@/components/empty-state";
 import { LoadFailed, LoadingCards, SignedIn } from "@/components/signed-in";
@@ -12,9 +11,11 @@ import {
   loadAddresses,
   type Address,
 } from "@/lib/customer/addresses";
-import { goBack } from "@/lib/go-back";
+import { onTheWay } from "@/lib/customer/on-the-way";
+import { addressInUse, usePicked } from "@/lib/customer/place";
 import { useLoad } from "@/lib/use-load";
 import { cn } from "@/lib/utils";
+import { useAfterAddress } from "./use-after-address";
 
 export function Addresses() {
   return (
@@ -25,7 +26,8 @@ export function Addresses() {
 }
 
 function List({ profileId }: { profileId: string }) {
-  const router = useRouter();
+  const { orderAt, goOn } = useAfterAddress();
+  const picked = usePicked();
   const addresses = useLoad(profileId, loadAddresses);
 
   if (addresses.status === "loading") return <LoadingCards />;
@@ -38,20 +40,22 @@ function List({ profileId }: { profileId: string }) {
     );
   }
 
-  const { all, chosen } = addresses.data;
+  const { all } = addresses.data;
+  const inUse = addressInUse(addresses.data, picked);
+  const isEmpty = all.length === 0;
   const add = (
     <Button
       asChild
-      variant={chosen ? "secondary" : "primary"}
-      className={chosen ? "bg-app" : undefined}
+      variant={isEmpty ? "primary" : "secondary"}
+      className={isEmpty ? undefined : "bg-app"}
     >
-      <Link href="/address/new">
+      <Link href={onTheWay("/address/new", orderAt)} replace={orderAt !== null}>
         <Plus aria-hidden />
         Add address
       </Link>
     </Button>
   );
-  if (!chosen) {
+  if (isEmpty) {
     return (
       <EmptyState
         icon={MapPin}
@@ -69,19 +73,19 @@ function List({ profileId }: { profileId: string }) {
           <li key={one.id}>
             <button
               type="button"
-              aria-current={one === chosen ? "true" : undefined}
+              aria-current={one === inUse ? "true" : undefined}
               onClick={() => {
                 chooseAddress(one.id);
-                if (!goBack("/address")) router.replace("/");
+                goOn();
               }}
               className={cn(
                 CARD,
                 CARD_LINK,
                 "flex w-full items-center gap-3 border text-left",
-                one === chosen ? "border-primary-500" : "border-transparent",
+                one === inUse ? "border-primary-500" : "border-transparent",
               )}
             >
-              <AddressLines address={one} isChosen={one === chosen} />
+              <AddressLines address={one} isChosen={one === inUse} />
             </button>
           </li>
         ))}

@@ -45,7 +45,7 @@ select is(tests.shops_seen(17.45), 'none', 'an address 5.6 km away sees neither'
 select tests.logout();
 
 select tests.login('stranger');
-select is(tests.shops_seen(), 'none', 'nothing without a profile');
+select is(tests.shops_seen(), 'Shop A open, Shop B closed', 'a profile is not needed (21 tries it without a login)');
 select tests.logout();
 
 update public.subscription set paid_until = (now() at time zone 'Asia/Kolkata')::date - 3, status = 'lapsed'

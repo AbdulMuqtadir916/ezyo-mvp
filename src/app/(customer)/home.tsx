@@ -1,38 +1,65 @@
 "use client";
 
-import { MapPin, SearchX, Store } from "lucide-react";
+import {
+  ChevronDown,
+  LocateFixed,
+  MapPin,
+  Search,
+  SearchX,
+  Store,
+} from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { EmptyState } from "@/components/empty-state";
 import { InstallCard } from "@/components/install-card";
+import { OfferCard } from "@/components/offer-card";
 import { LoadFailed, LoadingCards } from "@/components/signed-in";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SearchBar } from "@/components/ui/search-bar";
-import { WithAddress } from "@/components/with-address";
-import type { Address } from "@/lib/customer/addresses";
+import { WithPlace } from "@/components/with-place";
 import { findShopsSelling } from "@/lib/customer/browse";
-import { categoryImage } from "@/lib/customer/category-image";
+import {
+  categoryImage,
+  findCategory,
+  STARTERS,
+} from "@/lib/customer/category-image";
 import {
   formatDistance,
   loadNearbyShops,
   type NearbyShop,
 } from "@/lib/customer/nearby-shops";
+import {
+  changePlace,
+  pickPlace,
+  placeKey,
+  type DeliveryPlace,
+} from "@/lib/customer/place";
+import { locate } from "@/lib/locate";
 import { useLoad } from "@/lib/use-load";
 import { useSettled } from "@/lib/use-settled";
 import { cn } from "@/lib/utils";
 import { HomeHeader, WelcomeHeader } from "./home-header";
 
 export function Home() {
+  // It outlives the way to the location page, so a category tapped before stays chosen.
+  const [wanted, setWanted] = useState<string | null>(null);
   return (
-    <WithAddress frame={Welcome}>
-      {(address) => <Shops key={address.id} address={address} />}
-    </WithAddress>
+    <WithPlace frame={Welcome} start={<Start onWant={setWanted} />}>
+      {(place) => (
+        <Shops
+          key={placeKey(place)}
+          place={place}
+          wanted={wanted}
+          onWant={setWanted}
+        />
+      )}
+    </WithPlace>
   );
 }
 
-/** Before there is an address to show shops for. */
+/** While it is not known yet where to deliver. */
 function Welcome({ children }: { children: ReactNode }) {
   return (
     <>
@@ -42,14 +69,125 @@ function Welcome({ children }: { children: ReactNode }) {
   );
 }
 
+type StartProps = { onWant: (category: string) => void };
+
+/** For someone who did not say yet where to deliver. Everything here leads to that. */
+function Start({ onWant }: StartProps) {
+  return (
+    <>
+      <WelcomeHeader />
+      <Page fields={<StartFields />}>
+        <div className="flex flex-col gap-5 py-4">
+          <Categories>
+            {STARTERS.map((name) => (
+              <li key={name}>
+                <Link
+                  href="/location"
+                  onClick={() => onWant(name)}
+                  className={TILE}
+                >
+                  <TileContent name={name} />
+                </Link>
+              </li>
+            ))}
+          </Categories>
+          <div className="flex flex-col gap-4 border-t border-line px-4 pt-5">
+            <NearMe />
+          </div>
+        </div>
+      </Page>
+    </>
+  );
+}
+
+const FIELD =
+  "flex h-12 min-w-0 items-center gap-2 rounded-full bg-app px-4 text-body-md outline-none focus-visible:ring-2 focus-visible:ring-primary-500 md:h-13";
+
+function StartFields() {
+  return (
+    <div className="theme-light mt-3 flex flex-col gap-3 max-md:col-span-2 md:mt-6 md:max-w-2xl md:flex-row md:self-start">
+      <Link href="/location" className={cn(FIELD, "md:w-72")}>
+        <MapPin aria-hidden className="size-5 shrink-0 text-fg-brand" />
+        <span className="min-w-0 flex-1 truncate">
+          Enter your delivery location
+        </span>
+        <ChevronDown
+          aria-hidden
+          className="size-5 shrink-0 text-fg-secondary"
+        />
+      </Link>
+      <Link href="/location" className={cn(FIELD, "md:flex-1")}>
+        <Search aria-hidden className="size-5 shrink-0 text-fg-secondary" />
+        <span className="min-w-0 flex-1 truncate text-fg-secondary">
+          Search for shops or items
+        </span>
+      </Link>
+    </div>
+  );
+}
+
+function NearMe() {
+  const [isLocating, setLocating] = useState(false);
+  const [problem, setProblem] = useState<string>();
+
+  async function showNearMe() {
+    setLocating(true);
+    setProblem(undefined);
+    try {
+      // The shops then take the place of all this.
+      void pickPlace({ ...(await locate()), area: "" });
+    } catch (reason) {
+      setProblem(
+        `${(reason as Error).message} Enter your delivery location instead.`,
+      );
+    } finally {
+      setLocating(false);
+    }
+  }
+
+  return (
+    <OfferCard
+      icon={MapPin}
+      title="See the shops near you"
+      text="Share your location, and we show the shops that deliver to you."
+    >
+      <Button
+        size="md"
+        className="self-start"
+        loading={isLocating}
+        onClick={() => void showNearMe()}
+      >
+        <LocateFixed aria-hidden />
+        Use my current location
+      </Button>
+      {problem ? (
+        <p role="alert" className="text-label-sm text-error">
+          {problem}
+        </p>
+      ) : null}
+    </OfferCard>
+  );
+}
+
+type PageProps = {
+  /** Under the words at the top. */
+  fields?: ReactNode;
+  children: ReactNode;
+};
+
 /** The navy top that scrolls away, with the white page over its end. */
-function Page({ children }: { children: ReactNode }) {
+function Page({ fields, children }: PageProps) {
   return (
     <main className="flex flex-1 flex-col">
       <div className="theme-navy -mt-px bg-app pb-7">
         <div className="mx-auto max-w-6xl">
-          <div className="flex items-center gap-2 px-4 md:justify-between md:pb-6">
-            <div className="min-w-0 flex-1">
+          <div
+            className={cn(
+              "grid grid-cols-[1fr_auto] items-center gap-x-2 px-4 md:pb-6",
+              fields && "pb-6 md:pt-4 md:pb-8",
+            )}
+          >
+            <div className={cn("min-w-0", fields && "md:self-end")}>
               <h1 className="text-heading-xl md:text-display">
                 Stop calling.
                 <span className="block text-fg-brand">Start ordering.</span>
@@ -65,8 +203,12 @@ function Page({ children }: { children: ReactNode }) {
               height={256}
               unoptimized
               priority
-              className="size-42 shrink-0 md:size-64"
+              className={cn(
+                "size-42 shrink-0 md:size-64",
+                fields && "md:row-span-2",
+              )}
             />
+            {fields}
           </div>
         </div>
       </div>
@@ -79,8 +221,14 @@ function Page({ children }: { children: ReactNode }) {
   );
 }
 
-function Shops({ address }: { address: Address }) {
-  const shops = useLoad(address.id, () => loadNearbyShops(address));
+type ShopsProps = {
+  place: DeliveryPlace;
+  wanted: string | null;
+  onWant: (category: string | null) => void;
+};
+
+function Shops({ place, wanted, onWant }: ShopsProps) {
+  const shops = useLoad(placeKey(place), () => loadNearbyShops(place));
   const [text, setText] = useState("");
   const isSearching = text.trim() !== "";
 
@@ -96,10 +244,12 @@ function Shops({ address }: { address: Address }) {
         <EmptyState
           icon={Store}
           title="No shops deliver here yet"
-          subtitle="Try another address, or come back soon."
+          subtitle="Try another place, or come back soon."
           action={
             <Button asChild>
-              <Link href="/address">Change address</Link>
+              <Link href={changePlace(place)}>
+                Change {place.id ? "address" : "location"}
+              </Link>
             </Button>
           }
         />
@@ -108,13 +258,13 @@ function Shops({ address }: { address: Address }) {
     return isSearching ? (
       <Found shops={shops.data} text={text.trim()} />
     ) : (
-      <Browse shops={shops.data} />
+      <Browse shops={shops.data} wanted={wanted} onWant={onWant} />
     );
   }
 
   return (
     <>
-      <HomeHeader address={address} shops={shops.data}>
+      <HomeHeader place={place} shops={shops.data}>
         <SearchBar
           label="Search for shops or items"
           value={text}
@@ -133,33 +283,34 @@ function Shops({ address }: { address: Address }) {
   );
 }
 
-function Browse({ shops }: { shops: NearbyShop[] }) {
-  const [wanted, setWanted] = useState<string | null>(null);
+type BrowseProps = Pick<ShopsProps, "wanted" | "onWant"> & {
+  shops: NearbyShop[];
+};
+
+function Browse({ shops, wanted, onWant }: BrowseProps) {
   const categories = [...new Set(shops.map((shop) => shop.category))].sort();
-  // The last shop of a category can stop delivering here.
-  const category = wanted && categories.includes(wanted) ? wanted : null;
+  // Null when no shop near this place is in it.
+  const category = wanted && findCategory(categories, wanted);
   const shown = category
     ? shops.filter((shop) => shop.category === category)
     : shops;
 
   return (
     <div className="flex flex-col gap-5 py-4">
-      <section aria-labelledby="by-category">
-        <h2 id="by-category" className="text-center text-heading-md">
-          Shop by category
-        </h2>
-        <ul className="mx-auto mt-2 flex w-fit max-w-full scroll-px-4 gap-3 overflow-x-auto max-md:mx-0 md:gap-6 px-4 py-1">
-          {[null, ...categories].map((one) => (
-            <li key={one ?? ""}>
-              <CategoryTile
-                name={one}
-                isChosen={one === category}
-                onChoose={() => setWanted(one)}
-              />
-            </li>
-          ))}
-        </ul>
-      </section>
+      <Categories>
+        {[null, ...categories].map((one) => (
+          <li key={one ?? ""}>
+            <button
+              type="button"
+              aria-pressed={one === category}
+              onClick={() => onWant(one)}
+              className={TILE}
+            >
+              <TileContent name={one} isChosen={one === category} />
+            </button>
+          </li>
+        ))}
+      </Categories>
       <div className="flex flex-col gap-4 border-t border-line px-4 pt-5">
         <InstallCard why="Open your shops with one tap." />
         <div className="flex min-h-11 items-center justify-between gap-3">
@@ -171,7 +322,7 @@ function Browse({ shops }: { shops: NearbyShop[] }) {
               variant="tertiary"
               size="md"
               className="-mr-5"
-              onClick={() => setWanted(null)}
+              onClick={() => onWant(null)}
             >
               View all
             </Button>
@@ -183,22 +334,32 @@ function Browse({ shops }: { shops: NearbyShop[] }) {
   );
 }
 
-type CategoryTileProps = {
+function Categories({ children }: { children: ReactNode }) {
+  return (
+    <section aria-labelledby="by-category">
+      <h2 id="by-category" className="text-center text-heading-md">
+        Shop by category
+      </h2>
+      <ul className="mx-auto mt-2 flex w-fit max-w-full scroll-px-4 gap-3 overflow-x-auto max-md:mx-0 md:gap-6 px-4 py-1">
+        {children}
+      </ul>
+    </section>
+  );
+}
+
+/** For a button or a link with TileContent in it. */
+const TILE = "group flex w-19 flex-col items-center gap-1.5 outline-none";
+
+type TileContentProps = {
   /** Null stands for all of them. */
   name: string | null;
-  isChosen: boolean;
-  onChoose: () => void;
+  isChosen?: boolean;
 };
 
-function CategoryTile({ name, isChosen, onChoose }: CategoryTileProps) {
+function TileContent({ name, isChosen = false }: TileContentProps) {
   const image = name && categoryImage(name);
   return (
-    <button
-      type="button"
-      aria-pressed={isChosen}
-      onClick={onChoose}
-      className="group flex w-19 flex-col items-center gap-1.5 outline-none"
-    >
+    <>
       <span
         className={cn(
           "flex size-16 items-center justify-center overflow-hidden rounded-md border bg-surface-2 p-1.5 group-focus-visible:ring-2",
@@ -226,7 +387,7 @@ function CategoryTile({ name, isChosen, onChoose }: CategoryTileProps) {
       >
         {name ?? "All"}
       </span>
-    </button>
+    </>
   );
 }
 

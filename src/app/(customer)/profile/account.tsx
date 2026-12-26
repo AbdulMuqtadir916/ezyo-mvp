@@ -17,6 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import type { Profile } from "@/lib/auth/complete-login";
 import { loadAddresses } from "@/lib/customer/addresses";
 import { loadOrders } from "@/lib/customer/orders";
+import { addressInUse, usePicked } from "@/lib/customer/place";
 import { useLiveOrders } from "@/lib/customer/use-live-orders";
 import { loadOpeningHours } from "@/lib/shop/delivery-settings";
 import type { MyShop } from "@/lib/shop/my-shop";
@@ -165,6 +166,8 @@ type LastAddressesProps = { profileId: string; most: number };
 /** The one to deliver to comes first. */
 function LastAddresses({ profileId, most }: LastAddressesProps) {
   const { data, status, reload } = useLoad(profileId, loadAddresses);
+  const picked = usePicked();
+  const hasSome = data !== undefined && data.all.length > 0;
 
   let content: ReactNode;
   if (status === "loading") {
@@ -173,7 +176,7 @@ function LastAddresses({ profileId, most }: LastAddressesProps) {
     content = (
       <NotUpToDate problem="We could not load your addresses." retry={reload} />
     );
-  } else if (!data.chosen) {
+  } else if (!hasSome) {
     content = (
       <Nothing
         text="Add one to see the shops that deliver to you."
@@ -187,8 +190,9 @@ function LastAddresses({ profileId, most }: LastAddressesProps) {
       />
     );
   } else {
-    const { all, chosen } = data;
-    content = [chosen, ...all.filter((one) => one !== chosen)]
+    const inUse = addressInUse(data, picked);
+    content = data.all
+      .toSorted((a, b) => Number(b === inUse) - Number(a === inUse))
       .slice(0, most)
       .map((one) => (
         <Link
@@ -196,7 +200,7 @@ function LastAddresses({ profileId, most }: LastAddressesProps) {
           href="/address"
           className={cn(CARD, CARD_LINK, "flex items-center gap-3")}
         >
-          <AddressLines address={one} isChosen={one === chosen} />
+          <AddressLines address={one} isChosen={one === inUse} />
         </Link>
       ));
   }
@@ -204,7 +208,7 @@ function LastAddresses({ profileId, most }: LastAddressesProps) {
   return (
     <Section
       title="Your addresses"
-      more={data?.chosen ? { href: "/address", label: "View all" } : undefined}
+      more={hasSome ? { href: "/address", label: "View all" } : undefined}
     >
       {content}
     </Section>

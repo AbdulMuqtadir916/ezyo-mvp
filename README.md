@@ -93,6 +93,7 @@ No open issues.
 | [ADR-017](docs/decisions/ADR-017-build-screens-from-components.md) | Build undesigned screens from the design system components | Accepted |
 | [ADR-018](docs/decisions/ADR-018-one-agents-md.md) | One AGENTS.md for all AI coding agents | Accepted |
 | [ADR-019](docs/decisions/ADR-019-rules-in-database-functions.md) | Catalogue and order rules run as database functions | Proposed |
+| [ADR-021](docs/decisions/ADR-021-look-around-without-signing-in.md) | Look around without signing in; log in to order | Accepted |
 
 
 ## Environment variables
