@@ -397,13 +397,21 @@ type ShopsWithProps = { shops: NearbyShop[]; wanted: string };
 /** No shop is of this kind. Another one can have it all the same: a grocery sells dairy. */
 function ShopsWith({ shops, wanted }: ShopsWithProps) {
   const ids = shops.map((shop) => shop.id);
-  const { status, data } = useLoad(`${ids.join()} ${wanted}`, () =>
+  const found = useLoad(`${ids.join()} ${wanted}`, () =>
     findShopsWith(ids, wanted),
   );
-  if (status === "loading") return <LoadingCards />;
+  if (found.status === "loading") return <LoadingCards />;
+  if (found.status === "error") {
+    return (
+      <LoadFailed
+        title={`We could not look for ${wanted}`}
+        retry={found.reload}
+      />
+    );
+  }
 
-  const having = shops.filter((shop) => data?.has(shop.id));
-  const others = shops.filter((shop) => !data?.has(shop.id));
+  const having = shops.filter((shop) => found.data.has(shop.id));
+  const others = shops.filter((shop) => !found.data.has(shop.id));
   return (
     <>
       {having.length > 0 ? (
@@ -411,14 +419,14 @@ function ShopsWith({ shops, wanted }: ShopsWithProps) {
           title={`${wanted} near you (${having.length})`}
           shops={having}
         />
-      ) : status === "ready" ? (
+      ) : (
         <p
           role="status"
           className="rounded-md border border-line bg-surface-1 p-3 text-body-md"
         >
           No shop near you has “{wanted}” yet. Here are the others.
         </p>
-      ) : null}
+      )}
       {others.length > 0 ? (
         <ShopList
           title={having.length > 0 ? "Other shops near you" : "Shops near you"}
