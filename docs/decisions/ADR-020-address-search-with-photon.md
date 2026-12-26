@@ -1,6 +1,6 @@
 # ADR-020: Address search with Photon
 
-- **Status:** Proposed, waiting for abdul
+- **Status:** Accepted
 - **Date:** 2026-12-25
 - **Decider:** abdul
 

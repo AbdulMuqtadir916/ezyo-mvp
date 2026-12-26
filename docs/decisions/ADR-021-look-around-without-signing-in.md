@@ -1,6 +1,6 @@
 # ADR-021: Look around without signing in
 
-- **Status:** Proposed, waiting for abdul
+- **Status:** Accepted
 - **Date:** 2026-12-25
 - **Decider:** abdul
 
