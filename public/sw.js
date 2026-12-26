@@ -24,26 +24,31 @@ async function show({
   tag,
   popUp,
 }) {
+  const windows = popUp ? await self.clients.matchAll({ type: "window" }) : [];
+  const page = windows.find((one) => one.visibilityState === "visible");
   // Apple's browsers want a notification every time.
   const mayStayQuiet = /Chrome|Firefox/.test(self.navigator.userAgent);
-  if (popUp && mayStayQuiet && (await isOnThePage())) return;
-  await self.registration.showNotification(title, {
-    body,
-    icon: "/icons/icon-192.png",
-    data: { url },
-    // The newest one of an order replaces the one before, and still makes a sound.
-    ...(tag ? { tag, renotify: true } : {}),
-  });
+  if (!page || !mayStayQuiet || !(await isOnThePage(page, popUp))) {
+    await self.registration.showNotification(title, {
+      body,
+      icon: "/icons/icon-192.png",
+      data: { url },
+      // The newest one of an order replaces the one before, and still makes a sound.
+      ...(tag ? { tag, renotify: true } : {}),
+    });
+  }
+  // Or a customer hears it again on coming back to a window in the background.
+  if (popUp === "yes") return;
+  for (const one of windows) if (one !== page) one.postMessage({ told: popUp });
 }
 
 /**
  * Whether the page that the person is looking at says it with a pop-up: see
- * src/components/new-orders.tsx. A page that does not answer within a second does not.
+ * src/components/new-orders.tsx for "yes", a new order of a shop, and
+ * src/components/order-updates.tsx for the id of a change that a customer hears about.
+ * A page that does not answer within a second does not.
  */
-async function isOnThePage() {
-  const windows = await self.clients.matchAll({ type: "window" });
-  const page = windows.find((one) => one.visibilityState === "visible");
-  if (!page) return false;
+function isOnThePage(page, popUp) {
   return new Promise((resolve) => {
     const { port1, port2 } = new MessageChannel();
     const timer = setTimeout(() => resolve(false), 1_000);
@@ -52,7 +57,7 @@ async function isOnThePage() {
       port1.close();
       resolve(true);
     };
-    page.postMessage("new-order", [port2]);
+    page.postMessage(popUp === "yes" ? "new-order" : { ask: popUp }, [port2]);
   });
 }
 

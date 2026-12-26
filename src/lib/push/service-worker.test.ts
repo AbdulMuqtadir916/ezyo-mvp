@@ -71,11 +71,14 @@ test("always shows something", async () => {
 /** A window of Ezyo. The page in it says that it has a pop-up, or says nothing. */
 const windowThat = (visibilityState: string, hasPopUp: boolean) => ({
   visibilityState,
-  postMessage: (_message: string, [port]: FakeChannel["port2"][]) => {
-    if (hasPopUp) port.postMessage("shown");
-  },
+  postMessage: vi.fn((_message: unknown, ports?: FakeChannel["port2"][]) => {
+    if (hasPopUp) ports?.[0].postMessage("shown");
+  }),
 });
-async function pushNewOrder(windows: object[], more = { popUp: "yes" }) {
+async function pushNewOrder(
+  windows: object[],
+  more: { popUp?: string } = { popUp: "yes" },
+) {
   matchAll.mockResolvedValue(windows);
   const data = { title: "New order", ...more };
   const done = fire("push", { data: { json: () => ({ data }) } });
@@ -99,12 +102,36 @@ test.each([
 
 test("shows everything else, and on an iPhone also a new order", async () => {
   const windows = [windowThat("visible", true)];
-  await pushNewOrder(windows, {} as { popUp: string });
+  await pushNewOrder(windows, {});
   expect(showNotification).toHaveBeenCalledTimes(1);
 
   self.navigator.userAgent = "Mozilla/5.0 (iPhone) CriOS/140 Mobile Safari";
   await pushNewOrder(windows);
   expect(showNotification).toHaveBeenCalledTimes(2);
+});
+
+test("a customer hears about a change once, from the page or from the notification", async () => {
+  const change = { popUp: "e1" };
+  const open = windowThat("visible", true);
+  const behind = windowThat("hidden", true);
+  await pushNewOrder([behind, open], change);
+  expect(open.postMessage.mock.calls.map(([message]) => message)).toEqual([
+    { ask: "e1" },
+  ]);
+  expect(showNotification).not.toHaveBeenCalled();
+  expect(behind.postMessage.mock.calls).toEqual([[{ told: "e1" }]]);
+
+  await pushNewOrder([behind], change);
+  expect(showNotification).toHaveBeenCalledTimes(1);
+  expect(behind.postMessage).toHaveBeenLastCalledWith({ told: "e1" });
+});
+
+test("an iPhone shows the notification, and leaves the open page its pop-up", async () => {
+  self.navigator.userAgent = "Mozilla/5.0 (iPhone) CriOS/140 Mobile Safari";
+  const open = windowThat("visible", true);
+  await pushNewOrder([open], { popUp: "e1" });
+  expect(showNotification).toHaveBeenCalledTimes(1);
+  expect(open.postMessage).not.toHaveBeenCalled();
 });
 
 test("a tap opens the order in the window that is there", async () => {

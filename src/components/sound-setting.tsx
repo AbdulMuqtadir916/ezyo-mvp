@@ -7,17 +7,24 @@ import { CARD, CARD_LINK, IconCircle } from "@/components/card";
 import { SOUNDS, type SoundId } from "@/lib/sounds";
 import {
   chooseSound,
+  SOUNDS_FOR,
   tryOut,
   useCanRing,
   useChosenSound,
+  type Side,
 } from "@/lib/use-sound";
 import { cn } from "@/lib/utils";
 
-const ALL = Object.keys(SOUNDS) as SoundId[];
+const WHEN: Record<Side, string> = {
+  shop: "You hear it when your shop gets an order while Ezyo is open.",
+  customer: "You hear it when your order changes while Ezyo is open.",
+};
 
-/** What people hear while Ezyo is open, and the way to change it. */
-export function SoundSetting() {
-  const chosen = useChosenSound();
+type SoundSettingProps = { side: Side; title: string };
+
+/** What this side hears while Ezyo is open, and the way to change it. */
+export function SoundSetting({ side, title }: SoundSettingProps) {
+  const chosen = useChosenSound(side);
   const [isChoosing, setChoosing] = useState(false);
   return (
     <>
@@ -32,7 +39,7 @@ export function SoundSetting() {
       >
         <IconCircle icon={Volume2} />
         <span className="flex min-w-0 flex-1 flex-col gap-1">
-          <span className="text-heading-sm">Notification sound</span>
+          <span className="text-heading-sm">{title}</span>
           <span className="text-body-md text-fg-secondary">
             {SOUNDS[chosen].name}
           </span>
@@ -40,15 +47,23 @@ export function SoundSetting() {
         <ChevronRight aria-hidden className="size-5 shrink-0" />
       </button>
       {isChoosing ? (
-        <SoundSheet start={chosen} onClose={() => setChoosing(false)} />
+        <SoundSheet
+          side={side}
+          title={title}
+          start={chosen}
+          onClose={() => setChoosing(false)}
+        />
       ) : null}
     </>
   );
 }
 
-type SoundSheetProps = { start: SoundId; onClose: () => void };
+type SoundSheetProps = SoundSettingProps & {
+  start: SoundId;
+  onClose: () => void;
+};
 
-function SoundSheet({ start, onClose }: SoundSheetProps) {
+function SoundSheet({ side, title, start, onClose }: SoundSheetProps) {
   const name = useId();
   const [picked, setPicked] = useState(start);
   // Only while the sheet is open, for someone who hears nothing from Ezyo otherwise.
@@ -56,20 +71,20 @@ function SoundSheet({ start, onClose }: SoundSheetProps) {
 
   return (
     <QuestionSheet
-      title="Notification sound"
+      title={title}
       button="Save"
-      save={async () => chooseSound(picked)}
+      save={async () => chooseSound(side, picked)}
       onClose={onClose}
     >
       {() => (
         <>
           <p className="text-body-md text-fg-secondary">
-            You hear it while Ezyo is open. With Ezyo closed, your phone plays
-            its own notification sound.
+            {WHEN[side]} With Ezyo closed, your phone plays its own notification
+            sound.
           </p>
           <fieldset className="flex flex-col gap-3">
             <legend className="sr-only">Tap a sound to hear it</legend>
-            {ALL.map((id) => (
+            {SOUNDS_FOR[side].map((id) => (
               <label
                 key={id}
                 className="group flex items-center gap-3 rounded-lg border border-line bg-surface-1 p-3 has-checked:border-primary-500 has-checked:bg-primary-50 has-focus-visible:ring-2"
@@ -80,7 +95,7 @@ function SoundSheet({ start, onClose }: SoundSheetProps) {
                   checked={picked === id}
                   onChange={() => setPicked(id)}
                   // Also when it is picked already, to hear it again.
-                  onClick={() => void tryOut(id)}
+                  onClick={() => void tryOut(side, id)}
                   className="sr-only"
                 />
                 <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary-100">

@@ -2,45 +2,56 @@
 
 import { useSyncExternalStore } from "react";
 import { readPhone, watchPhone, writePhone } from "@/lib/phone-storage";
-import { SOUNDS, startSound, type SoundId } from "@/lib/sounds";
+import { startSound, type SoundId } from "@/lib/sounds";
 
-const STORAGE_KEY = "ezyo.sound.shop";
-const DEFAULT: SoundId = "alarm";
+/** A shop hears about new orders, and a customer about changes of their own. */
+export type Side = "shop" | "customer";
+
+/** What each side can pick from. It starts with the first. */
+export const SOUNDS_FOR: Record<Side, SoundId[]> = {
+  shop: ["alarm", "ezyo", "bell", "door", "wood"],
+  customer: ["ezyo", "bell", "door", "wood"],
+};
+const storageKey = (side: Side) => `ezyo.sound.${side}`;
 
 /** One for the whole app: phones only allow a few. */
 let audio: AudioContext | undefined;
 /** How many parts of the app want to be heard now. */
 let users = 0;
-let playing: GainNode | undefined;
+const playing: Partial<Record<Side, GainNode>> = {};
 
 /** The sound that was picked on this phone. */
-export function chosenSound(): SoundId {
-  const saved = readPhone(STORAGE_KEY);
-  return saved !== null && Object.hasOwn(SOUNDS, saved)
-    ? (saved as SoundId)
-    : DEFAULT;
+export function chosenSound(side: Side): SoundId {
+  const saved = readPhone(storageKey(side));
+  const sounds = SOUNDS_FOR[side];
+  return sounds.find((id) => id === saved) ?? sounds[0];
 }
 
-export const useChosenSound = () =>
-  useSyncExternalStore(watchPhone, chosenSound, () => DEFAULT);
+export const useChosenSound = (side: Side) =>
+  useSyncExternalStore(
+    watchPhone,
+    () => chosenSound(side),
+    () => SOUNDS_FOR[side][0],
+  );
 
-export const chooseSound = (id: SoundId) => writePhone(STORAGE_KEY, id);
+export const chooseSound = (side: Side, id: SoundId) =>
+  writePhone(storageKey(side), id);
 
-function play(id: SoundId) {
+function play(side: Side, id: SoundId) {
   if (audio?.state !== "running") return;
-  // Two at once would only be noise.
-  playing?.disconnect();
-  playing = startSound(audio, id);
+  // Starts again instead of twice at once. The alarm of a shop goes on for a customer's sound.
+  playing[side]?.disconnect();
+  playing[side] = startSound(audio, id);
 }
 
 /** Plays the chosen sound, if the browser lets the page. */
-export const ring = () => play(chosenSound());
+export const ring = (side: Side) => play(side, chosenSound(side));
 
 /** Plays the sound someone taps. The tap is also what lets the page make a sound at all. */
-export async function tryOut(id: SoundId) {
+export async function tryOut(side: Side, id: SoundId) {
   audio ??= new AudioContext();
   await audio.resume();
-  play(id);
+  play(side, id);
 }
 
 /** Browsers keep a page silent until the person has tapped it. */
@@ -57,7 +68,7 @@ function turnOn(changed: () => void) {
     document.removeEventListener("click", start);
     if (users > 0) return;
     // Or the rest of it is heard the next time.
-    playing?.disconnect();
+    Object.values(playing).forEach((sound) => sound.disconnect());
     void context.suspend();
   };
 }

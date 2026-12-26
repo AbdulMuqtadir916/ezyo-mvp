@@ -255,4 +255,5 @@ classDiagram
 - Permission failures return 403; RLS returns no rows, never another shop's data.
 - Checkout uses an idempotency key so a double tap creates one order.
 - Push sends retry twice with backoff; a failed push never blocks a state change.
+- While someone looks at Ezyo, the page says it with a pop-up and the phone shows no notification: a new order for the shop, and every change of the shop for the customer. The service worker asks the page first. It also tells the windows in the background which change it has shown, so a customer hears about it once. An iPhone shows the notification every time.
 - The shop's side of a push is the owner and the staff with alerts on. A phone that Firebase no longer knows loses its `device` row.

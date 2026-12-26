@@ -34,27 +34,38 @@ beforeEach(() => {
   );
 });
 
-it("plays the order alarm until another one is picked", async () => {
+it("plays the alarm for a shop and a softer one for a customer, until another is picked", async () => {
   const { chosenSound } = await open();
-  expect(chosenSound()).toBe("alarm");
-  // From an older or newer version of the app.
+  expect(chosenSound("shop")).toBe("alarm");
+  expect(chosenSound("customer")).toBe("ezyo");
+  // From an older or newer version of the app, and one that customers can't pick.
   phone.set("ezyo.sound.shop", "trumpet");
-  expect(chosenSound()).toBe("alarm");
+  phone.set("ezyo.sound.customer", "alarm");
+  expect(chosenSound("shop")).toBe("alarm");
+  expect(chosenSound("customer")).toBe("ezyo");
 });
 
 it("still knows the choice when Ezyo opens again", async () => {
-  (await open()).chooseSound("door");
+  (await open()).chooseSound("shop", "door");
   const { chosenSound, tryOut, ring } = await open();
-  expect(chosenSound()).toBe("door");
-  await tryOut("bell");
-  ring();
+  expect(chosenSound("shop")).toBe("door");
+  expect(chosenSound("customer")).toBe("ezyo");
+  await tryOut("shop", "bell");
+  ring("shop");
   expect(started).toEqual(["bell", "bell ends", "door"]);
+});
+
+it("does not cut off the alarm of a shop for a customer's sound", async () => {
+  const { ring, tryOut } = await open();
+  await tryOut("shop", "alarm");
+  ring("customer");
+  expect(started).toEqual(["alarm", "ezyo"]);
 });
 
 it("stays silent until the person has tapped the page", async () => {
   const { ring, tryOut } = await open();
-  ring();
+  ring("customer");
   expect(started).toEqual([]);
-  await tryOut("wood");
+  await tryOut("customer", "wood");
   expect(started).toEqual(["wood"]);
 });
