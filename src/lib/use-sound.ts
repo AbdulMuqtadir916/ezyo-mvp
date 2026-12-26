@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { readPhone, watchPhone, writePhone } from "@/lib/phone-storage";
-import { startSound, type SoundId } from "@/lib/sounds";
+import { startSound, type Playing, type SoundId } from "@/lib/sounds";
 
 /** A shop hears about new orders, and a customer about changes of their own. */
 export type Side = "shop" | "customer";
@@ -18,9 +18,10 @@ const storageKey = (side: Side) => `ezyo.sound.${side}`;
 let audio: AudioContext | undefined;
 /** How many parts of the app want to be heard now. */
 let users = 0;
-const ringing: Partial<Record<Side, GainNode>> = {};
+/** The last sound of a real order, for each side. */
+let ringing: Partial<Record<Side, Playing>> = {};
 /** The last sound that someone tapped to hear it. */
-let tried: GainNode | undefined;
+let tried: Playing | undefined;
 /** Goes up when that one has to end, so that it does not start late either. */
 let tries = 0;
 
@@ -41,31 +42,36 @@ export const useChosenSound = (side: Side) =>
 export const chooseSound = (side: Side, id: SoundId) =>
   writePhone(storageKey(side), id);
 
-const play = (id: SoundId) =>
-  audio?.state === "running" ? startSound(audio, id) : undefined;
+const play = (id: SoundId, earliest?: number) =>
+  audio?.state === "running" ? startSound(audio, id, earliest) : undefined;
 
 /** Plays the chosen sound from the start, if the browser lets the page. */
 export function ring(side: Side) {
   // A real order goes first. The alarm of a shop goes on for a customer's sound.
   stopTrying();
-  ringing[side]?.disconnect();
+  ringing[side]?.end();
   ringing[side] = play(chosenSound(side));
 }
 
-/** Plays the sound someone taps. The tap is also what lets the page make a sound at all. */
+/**
+ * Plays the sound someone taps, after one for a real order that still rings. The tap is also
+ * what lets the page make a sound at all.
+ */
 export async function tryOut(id: SoundId) {
   stopTrying();
   const mine = tries;
   audio ??= new AudioContext();
   await audio.resume();
   // Not when another one was tapped by now, an order came in, or the sheet has closed.
-  if (mine === tries) tried = play(id);
+  if (mine !== tries) return;
+  const ends = Object.values(ringing).map((sound) => sound?.until ?? 0);
+  tried = play(id, Math.max(0, ...ends));
 }
 
 /** Ends the sound that was tried. One for a real order goes on. */
 export function stopTrying() {
   tries++;
-  tried?.disconnect();
+  tried?.end();
   tried = undefined;
 }
 
@@ -83,7 +89,8 @@ function turnOn(changed: () => void) {
     document.removeEventListener("click", start);
     if (users > 0) return;
     // Or the rest of it is heard the next time.
-    Object.values(ringing).forEach((sound) => sound?.disconnect());
+    Object.values(ringing).forEach((sound) => sound?.end());
+    ringing = {};
     stopTrying();
     void context.suspend();
   };

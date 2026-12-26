@@ -3,9 +3,9 @@ import { beforeEach, expect, it, vi } from "vitest";
 const started = vi.hoisted(() => [] as string[]);
 vi.mock("@/lib/sounds", async (original) => ({
   ...(await original<object>()),
-  startSound: (_context: unknown, id: string) => {
-    started.push(id);
-    return { disconnect: () => started.push(`${id} ends`) };
+  startSound: (_context: unknown, id: string, earliest?: number) => {
+    started.push(earliest ? `${id} at ${earliest}` : id);
+    return { until: 3, end: () => started.push(`${id} ends`) };
   },
 }));
 
@@ -76,12 +76,12 @@ it("ends a sound that was tried, but not the one for a real order", async () => 
   expect(started).not.toContain("alarm ends");
 });
 
-it("does not end the sound of a real order for one that someone tries", async () => {
+it("lets a sound that someone tries wait until the one of a real order is over", async () => {
   const { ring, tryOut } = await open();
   await tryOut("wood");
   ring("shop");
   await tryOut("bell");
-  expect(started).toEqual(["wood", "wood ends", "alarm", "bell"]);
+  expect(started).toEqual(["wood", "wood ends", "alarm", "bell at 3"]);
 });
 
 it("does not start a sound after the sheet has closed", async () => {
