@@ -269,16 +269,18 @@ function Results({
               <button
                 type="button"
                 aria-busy={opening === place.id}
+                // They wait for the one that opens. Paler, but only when it takes a moment.
+                aria-disabled={opening !== undefined && opening !== place.id}
                 onClick={() => void choose(place)}
                 className={cn(
                   RESULT,
-                  "w-full text-left outline-none focus-visible:ring-2 focus-visible:ring-line-primary focus-visible:ring-inset active:bg-surface-2",
+                  "w-full text-left transition-opacity outline-none focus-visible:ring-2 focus-visible:ring-line-primary focus-visible:ring-inset active:bg-surface-2 aria-disabled:opacity-60 aria-disabled:delay-300",
                 )}
               >
                 {opening === place.id ? (
                   <LoaderCircle
                     aria-hidden
-                    className="size-5 shrink-0 animate-spin text-fg-brand"
+                    className="size-5 shrink-0 text-fg-brand motion-safe:animate-spin"
                   />
                 ) : (
                   <MapPin

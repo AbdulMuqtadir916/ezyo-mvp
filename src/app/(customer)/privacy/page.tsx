@@ -115,14 +115,16 @@ function Part({ title, children }: { title: string; children: ReactNode }) {
 }
 
 function TextLink({ href, children }: { href: string; children: ReactNode }) {
+  const isPage = !href.startsWith("mailto:");
   return (
     <a
       href={href}
-      target={href.startsWith("mailto:") ? undefined : "_blank"}
+      target={isPage ? "_blank" : undefined}
       rel="noreferrer"
       className="rounded-sm text-label-lg text-fg-brand outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
     >
       {children}
+      {isPage ? <span className="sr-only"> (opens in a new tab)</span> : null}
     </a>
   );
 }
