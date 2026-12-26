@@ -176,7 +176,7 @@ function PlaceSearch({ near, onChoose }: PlaceSearchProps) {
   return (
     <div className="flex flex-col gap-2">
       <SearchBar
-        label="Search your area, street or building"
+        label="Search area or street"
         value={text}
         maxLength={80}
         onChange={(event) => setText(event.target.value)}

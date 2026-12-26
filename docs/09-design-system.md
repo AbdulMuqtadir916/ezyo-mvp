@@ -82,7 +82,7 @@ From the customer mock-ups of 24 Dec 2026 (Home, Shop, Cart, Checkout), which ab
 | Button | Heights 56, 52, 44, 36, 28; radius 16; icon gap 8 | Primary green, gradient glass (hero only), navy, secondary, tertiary, destructive. Default, pressed, focused, disabled, loading |
 | Input field | Height 52, radius 12, surface.2, label above | Default, focused (green border), error (red border and message) |
 | Phone field | An input field with the country code in front, +91 first | As the input field |
-| Search bar | Height 48, full radius, 20px leading icon | "Search shops or items…" |
+| Search bar | Height 48, full radius, 20px leading icon, 16px text (an iPhone zooms in on a field with smaller text) | "Search shops or items…" |
 | Shop card, list | Height 80, thumbnail 56, radius 16 | Open or Closed badge |
 | Shop card, grid | 2 columns, about 172 x 160, image on top | Open or Closed badge over image |
 | Item card | Height 88, image 72, round 32px add button | Add button becomes minus, count, plus once quantity is above 0 |
