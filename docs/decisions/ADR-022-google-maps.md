@@ -1,6 +1,6 @@
 # ADR-022: Google Maps for the map, the search and the address
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-27
 - **Decider:** abdul
 
