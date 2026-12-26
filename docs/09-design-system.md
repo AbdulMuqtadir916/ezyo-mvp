@@ -44,6 +44,7 @@ Icons: 16, 20, 24 (navigation), 32px.
 | color.neutral.200 | #E4E4E4 | Closed badge background |
 | color.primary.800 | #087A43 | Open badge text |
 | color.neutral.600 | #525252 | Closed badge text |
+| color.google-maps | #5E5E5E | Only for the words "Google Maps" under the results of the search. Google sets the words, the colour and the size (12 to 16px, not bold) |
 | text.placeholder | rgba(255,255,255,0.55) | Placeholder text in inputs and search |
 
 ## Light theme
@@ -105,8 +106,8 @@ From the customer mock-ups of 24 Dec 2026 (Home, Shop, Cart, Checkout), which ab
 | --- | --- | --- | --- | --- |
 | Customer | Splash / onboarding | Brand intro, location permission | Logo, primary button | Specified |
 | Customer | OTP login | Mobile number and code, and the name of someone new. Then on to where the person came from, or to the checkout | Phone field, input field, primary button | Light theme |
-| Customer | Delivery location | Choose where shops should deliver, without signing in | Search, map, card with the place, primary button | Build from components |
-| Customer | Address and map pin | Save an address. During an order it starts at the chosen place, so only the flat is missing | Search, map, input fields that the map fills in, primary button | Build from components |
+| Customer | Delivery location | Choose where shops should deliver, without signing in | Search, button for the current location, map, card with the place, primary button | Build from components |
+| Customer | Address and map pin | Save an address. During an order it starts at the chosen place, so only the flat is missing | Search, button for the current location, map, input fields that the map fills in, primary button | Build from components |
 | Customer | Home | Find nearby shops, search shops and items. Without a place yet: enter one, or use the current location | Navy header with address, cart and search; category pictures; shop cards. Without a place: two fields on the navy part, category pictures, a card with a button | Mock-up |
 | Customer | Shop detail | Browse the catalogue, search | Top bar, category chips, item cards in two columns, cart bar | Mock-up |
 | Customer | Product | All photos, brand, price, sizes or weight; more from the same category | Photo row (small photos beside it on a wide screen), chips, stepper, bottom bar, item cards | Light theme |
@@ -124,7 +125,7 @@ From the customer mock-ups of 24 Dec 2026 (Home, Shop, Cart, Checkout), which ab
 | Owner / staff | Add item | Category or product, three variant modes | Inputs, toggle, price grid | Light theme |
 | Owner | Manage | The way to the dashboard, activity log, delivery settings, staff and subscription, and how each one stands | List rows in two groups | Light theme |
 | Owner | Staff | Presets and tick boxes | List rows, checkboxes | Light theme |
-| Owner | Delivery settings | Hours, radius, fees, payment methods | Switches, inputs, map | Light theme |
+| Owner | Delivery settings | Hours, radius, fees, payment methods | Switches, inputs, map with the radius as a circle, map for the pin | Light theme |
 | Owner | Dashboard, activity log, subscription | Numbers, history, payment status | Stat cards, list rows | Light theme |
 | Super Admin | Shops, categories, size templates, settings | Run the platform | Cards, forms, bottom sheet | Light theme |
 | Super Admin | Dashboard | Subscriptions, payments, orders waiting over 5 minutes | Stat cards, alert list | Light theme |

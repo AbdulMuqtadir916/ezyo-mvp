@@ -54,7 +54,7 @@ Customers can look around first and log in when they order ([ADR-021](decisions/
 - `supabase/tests/21_without_signing_in_test.sql` checks every table and every function, also those that are added later. It fails when one that is not in this list can be used without a login.
 - Anyone can copy the catalogue and the prices of all shops, a competitor too.
 - Anyone can work out where a shop is, from its distances to a few places. Rounding them would not prevent it.
-- The chosen place stays on the phone. Ezyo gets it to find shops and work out prices, but does not save it. The address search sends it, and the words typed, to Photon ([ADR-020](decisions/ADR-020-address-search-with-photon.md)).
+- The chosen place stays on the phone. Ezyo gets it to find shops and work out prices, but does not save it. The map and the address search send it, and the words typed, to Google ([ADR-022](decisions/ADR-022-google-maps.md)). Google gets no name, number or account.
 
 ## Catalogue photos
 

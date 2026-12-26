@@ -100,10 +100,7 @@ function PlaceText({ place, problem }: PlaceTextProps) {
       ]
     : problem
       ? ["Almost there", problem]
-      : [
-          "Where should shops deliver?",
-          "Search, or move the map to your place.",
-        ];
+      : ["Where should shops deliver?", "Choose your place above."];
   return (
     <div className="min-w-0 flex-1">
       <p className="text-heading-sm wrap-anywhere first-letter:uppercase">

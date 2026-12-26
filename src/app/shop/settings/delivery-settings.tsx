@@ -19,6 +19,7 @@ import {
   checkSettings,
   loadSettings,
   saveSettings,
+  toRadius,
   type SettingsForm,
 } from "@/lib/shop/delivery-settings";
 import type { PaymentMethod } from "@/lib/shop/orders";
@@ -29,6 +30,7 @@ import { useVisit } from "@/lib/use-visit";
 import { cn } from "@/lib/utils";
 import { PhotoPicker } from "../products/photo-picker";
 import { LoadFailed, LoadingRows, ShopGate } from "../shop-gate";
+import { DeliveryArea } from "./delivery-area";
 import { OpeningHours } from "./opening-hours";
 
 const METHODS: { method: PaymentMethod; label: string }[] = [
@@ -146,6 +148,7 @@ function Form({ shopId, start }: { shopId: string; start: SettingsForm }) {
           onChange={(event) => change({ radius: event.target.value })}
           error={errors.radius}
         />
+        <DeliveryArea pin={form.pin} km={toRadius(form.radius)} />
         <Input
           label="Address of the shop"
           name="shop-address"
