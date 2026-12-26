@@ -19,15 +19,17 @@ import {
 } from "@/lib/shop/orders";
 import { QuestionSheet } from "./question-sheet";
 
-const REASONS = [
-  "Out of stock",
-  "Shop closed",
-  "Too busy",
-  "Can't deliver to area",
+const REASONS = ["Out of stock", "Shop closed", "Too busy"];
+
+const reasonsFor = ({ fulfilment, status }: Order) => [
+  ...(status === "ready_for_pickup" ? ["Not collected"] : []),
+  ...REASONS,
+  ...(fulfilment === "delivery" ? ["Can't deliver to area"] : []),
 ];
 const OTHER = "Other";
 
 type ReasonSheetProps = {
+  order: Order;
   title: string;
   button: string;
   onSave: (reason: string) => Promise<unknown>;
@@ -35,7 +37,7 @@ type ReasonSheetProps = {
 };
 
 /** Asks why, before the shop rejects or cancels an order. */
-export function ReasonSheet({ onSave, ...sheet }: ReasonSheetProps) {
+export function ReasonSheet({ order, onSave, ...sheet }: ReasonSheetProps) {
   const name = useId();
   const [picked, setPicked] = useState<string>();
   const [other, setOther] = useState("");
@@ -54,7 +56,7 @@ export function ReasonSheet({ onSave, ...sheet }: ReasonSheetProps) {
             label="Why? The customer may see this."
             error={isChecked && !picked ? "Choose a reason." : undefined}
           >
-            {[...REASONS, OTHER].map((one) => (
+            {[...reasonsFor(order), OTHER].map((one) => (
               <Chip
                 key={one}
                 type="radio"
@@ -202,24 +204,21 @@ export function RemoveSheet({
 }
 
 type PaymentSheetProps = {
-  /** What the customer chose at checkout. */
+  title: string;
+  button: string;
+  /** What the customer chose at checkout, or what was recorded. */
   chosen: PaymentMethod;
   onSave: (paidWith: PaymentMethod) => Promise<unknown>;
   onClose: () => void;
 };
 
-/** Asks how the customer paid, before an order counts as delivered. */
-export function PaymentSheet({ chosen, onSave, onClose }: PaymentSheetProps) {
+/** Asks how the customer paid, before an order counts as completed. */
+export function PaymentSheet({ chosen, onSave, ...sheet }: PaymentSheetProps) {
   const name = useId();
   const [paidWith, setPaidWith] = useState(chosen);
 
   return (
-    <QuestionSheet
-      title="Order delivered"
-      button="Mark as delivered"
-      save={() => onSave(paidWith)}
-      onClose={onClose}
-    >
+    <QuestionSheet {...sheet} save={() => onSave(paidWith)}>
       {() => (
         <ChipGroup label="How did the customer pay?">
           {(["cash", "upi"] as const).map((method) => (

@@ -6,12 +6,13 @@ Source: studio step 1, the two specs in `docs/source/`.
 ## Core journeys (happy paths)
 1. Customer: open shop link (?shop=code) → choose where to deliver (search, current location or map) → see open shops in radius → browse tree or search → add count/size/weight items → see the total → OTP login → add the flat to the address → checkout (min order, fee, payment method) → order New → push on every status → Delivered.
 2. Seller: push on new order, or a pop-up with a sound while Ezyo is open → open order → accept (adjust weight ±10%) or reject with reason, or remove unavailable items → Preparing → Out for delivery → Delivered with Cash/UPI recorded.
-3. Changed order: seller removes items → customer sees diff, new total and 10-minute countdown → Confirm (Accepted) or Cancel.
-4. Catalogue: owner adds item → "Mark as category?" → category or product with variant mode → manage tree.
-5. Onboarding: Super Admin creates shop, category, map pin and owner phone → owner logs in with OTP → sets hours, radius, fees, payment, staff → builds catalogue → shop live once catalogue in and subscription active.
+3. Self pickup: customer chooses Self pickup at checkout (no fee, sees where the shop is) → seller accepts as usual → Ready for pickup → push to the customer → customer or seller marks it Picked up.
+4. Changed order: seller removes items → customer sees diff, new total and 10-minute countdown → Confirm (Accepted) or Cancel.
+5. Catalogue: owner adds item → "Mark as category?" → category or product with variant mode → manage tree.
+6. Onboarding: Super Admin creates shop, category, map pin and owner phone → owner logs in with OTP → sets hours, radius, fees, payment, staff → builds catalogue → shop live once catalogue in and subscription active.
 
 ## Admin, support and back-office needs
-Super Admin screens for shops and owners, shop categories, admin size templates, timeout settings and subscription confirmation; Super Admin dashboard (shops with subscription status, payments to confirm, today's orders, orders waiting over 5 minutes); full activity log for all shops; owner dashboard (today and week orders, delivered value, average accept time, cancellations and rejections with reasons); owner activity log for their shop.
+Super Admin screens for shops and owners, shop categories, admin size templates, timeout settings and subscription confirmation; Super Admin dashboard (shops with subscription status, payments to confirm, today's orders, orders waiting over 5 minutes); full activity log for all shops; owner dashboard (today and week orders, completed value with deliveries and pickups, average accept time, cancellations and rejections with reasons); owner activity log for their shop.
 
 ## Functional requirements
 | ID | Story | Priority | Acceptance criteria |
@@ -33,6 +34,7 @@ Super Admin screens for shops and owners, shop categories, admin size templates,
 | FR15 | As an owner and Super Admin, I view the activity log | Should | Every change logged with who, what, before, after, shop, time; staff cannot view |
 | FR16 | As Super Admin, I manage offline subscriptions | Could | Owner taps "Paid, notify Ezyo"; confirm adds a month; reminders 5 days before and on lapse; hidden after 3-day grace |
 | FR17 | As owner and Super Admin, I see dashboards | Should | Metrics listed under admin needs |
+| FR18 | As a customer, I collect my order from the shop myself | Must | No delivery fee; the radius and the minimum order count as for a delivery; the shop does not see my address; the customer or the shop marks it as picked up |
 
 ## Quality attributes
 
@@ -70,4 +72,5 @@ Super Admin screens for shops and owners, shop categories, admin size templates,
 - [ ] Checkout is blocked when the shop is closed, the customer is outside the radius, or the order is below the minimum value.
 - [ ] The delivery fee is waived at or above the free-delivery threshold.
 - [ ] Marking an order Delivered requires a recorded payment method.
+- [ ] A pickup order has no delivery fee, and can be marked as picked up by the customer and by the shop.
 

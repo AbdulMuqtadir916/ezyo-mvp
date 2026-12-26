@@ -1,4 +1,5 @@
 import {
+  COMPLETED,
   PAYMENT_TEXT,
   type Order as ShopOrder,
   type OrderStatus,
@@ -19,10 +20,13 @@ export type Order = Omit<
   ShopOrder,
   "customer" | "delivery_address_snapshot"
 > & {
-  delivery_address_snapshot: { label: string; address: string };
+  /** Null for a pickup. */
+  delivery_address_snapshot: { label: string; address: string } | null;
   shop: {
     name: string;
     address: string;
+    lat: number;
+    lng: number;
     upi_id: string | null;
     upi_qr_url: string | null;
   };
@@ -60,9 +64,9 @@ export async function loadOrders(customerId: string, most = MOST_ORDERS) {
 export async function loadOrder(customerId: string, id: string) {
   const { data } = await ordersOf(
     customerId,
-    `${SUMMARY}, items_total, delivery_fee, payment_method, payment_method_recorded,
+    `${SUMMARY}, fulfilment, items_total, delivery_fee, payment_method, payment_method_recorded,
     reject_reason, cancel_reason, cancelled_by, delivery_address_snapshot,
-    shop(name, address, upi_id, upi_qr_url),
+    shop(name, address, lat, lng, upi_id, upi_qr_url),
     order_item(id, name_snapshot, quantity, ordered_weight, actual_weight, unit_price,
       line_total, removed_by_seller, catalog_node(product_details(unit)))`,
   )
@@ -83,6 +87,11 @@ export async function cancelOrder(id: string) {
   await getSupabase().rpc("cancel_my_order", { order_id: id }).throwOnError();
 }
 
+/** The customer has collected it from the shop. */
+export async function markPickedUp(id: string) {
+  await getSupabase().rpc("pick_up_my_order", { order_id: id }).throwOnError();
+}
+
 // In words -------------------------------------------------------------------
 
 export const STATUS_TEXT: Record<OrderStatus, string> = {
@@ -92,11 +101,13 @@ export const STATUS_TEXT: Record<OrderStatus, string> = {
   preparing: "Being prepared",
   out_for_delivery: "On its way",
   delivered: "Delivered",
+  ready_for_pickup: "Ready for pickup",
+  picked_up: "Picked up",
   rejected: "Not accepted",
   cancelled: "Cancelled",
 };
 
-/** Why there will be no delivery. Null for an order that did not end that way. */
+/** Why the customer will not get it. Null for an order that did not end that way. */
 export function whyEnded(
   order: Pick<
     Order,
@@ -121,9 +132,14 @@ export function whyEnded(
 }
 
 /** Null when there is nothing to pay. */
-export function paymentText(order: Order): string | null {
+export function paymentText(
+  order: Pick<
+    Order,
+    "status" | "fulfilment" | "payment_method" | "payment_method_recorded"
+  >,
+): string | null {
   if (order.status === "rejected" || order.status === "cancelled") return null;
-  return order.status === "delivered"
+  return COMPLETED.includes(order.status)
     ? `Paid with ${PAYMENT_TEXT[order.payment_method_recorded ?? order.payment_method]}`
-    : `Pay with ${PAYMENT_TEXT[order.payment_method]} when it arrives`;
+    : `Pay with ${PAYMENT_TEXT[order.payment_method]} when ${order.fulfilment === "pickup" ? "you collect it" : "it arrives"}`;
 }

@@ -40,6 +40,7 @@ const noon = Date.parse("2026-12-23T12:00:00Z");
 const order: Order = {
   id: "5bc7f7bf-0e0c-49b4-8407-1557ef3b0ebe",
   status: "new",
+  fulfilment: "delivery",
   items_total: 43000,
   delivery_fee: 2000,
   grand_total: 45000,

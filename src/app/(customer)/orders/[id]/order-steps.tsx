@@ -1,24 +1,29 @@
 import { Check } from "lucide-react";
 import { STATUS_TEXT } from "@/lib/customer/orders";
-import type { OrderStatus } from "@/lib/shop/orders";
+import {
+  COMPLETED,
+  type Fulfilment,
+  type OrderStatus,
+} from "@/lib/shop/orders";
 import { cn } from "@/lib/utils";
 
-const STEPS: OrderStatus[] = [
-  "new",
-  "accepted",
-  "preparing",
-  "out_for_delivery",
-  "delivered",
-];
+const FIRST: OrderStatus[] = ["new", "accepted", "preparing"];
+const STEPS: Record<Fulfilment, OrderStatus[]> = {
+  delivery: [...FIRST, "out_for_delivery", "delivered"],
+  pickup: [...FIRST, "ready_for_pickup", "picked_up"],
+};
+
+type OrderStepsProps = { fulfilment: Fulfilment; status: OrderStatus };
 
 /** How far the order is. Not for one that waits for the customer, or that was called off. */
-export function OrderSteps({ status }: { status: OrderStatus }) {
-  const current = STEPS.indexOf(status);
+export function OrderSteps({ fulfilment, status }: OrderStepsProps) {
+  const steps = STEPS[fulfilment];
+  const current = steps.indexOf(status);
   return (
     <ol aria-label="Progress" className="flex flex-col">
-      {STEPS.map((step, index) => {
+      {steps.map((step, index) => {
         const isDone =
-          index < current || (index === current && step === "delivered");
+          index < current || (index === current && COMPLETED.includes(step));
         const isCurrent = index === current;
         return (
           <li

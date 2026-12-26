@@ -4,6 +4,7 @@ import {
   CircleCheck,
   CircleX,
   MapPin,
+  Navigation,
   ReceiptText,
   Store,
   Timer,
@@ -32,6 +33,7 @@ import { useLiveOrders } from "@/lib/customer/use-live-orders";
 import { formatPaise } from "@/lib/money";
 import {
   amountOf,
+  directionsHref,
   FINISHED,
   formatDay,
   formatTime,
@@ -98,6 +100,9 @@ function Details({ order, onChanged }: DetailsProps) {
   const removed = order.order_item.filter((line) => line.removed_by_seller);
   const kept = order.order_item.filter((line) => !line.removed_by_seller);
   const payment = paymentText(order);
+  const actions = <OrderActions order={order} onChanged={onChanged} />;
+  // Then the button is what the customer opens this page for.
+  const isReady = status === "ready_for_pickup";
 
   return (
     <>
@@ -105,9 +110,10 @@ function Details({ order, onChanged }: DetailsProps) {
       <div role="status" className={CARD}>
         {isChanged ? <Changed order={order} /> : <Headline order={order} />}
       </div>
+      {isReady ? actions : null}
       {isChanged || whyEnded(order) ? null : (
         <div className={CARD}>
-          <OrderSteps status={status} />
+          <OrderSteps fulfilment={order.fulfilment} status={status} />
         </div>
       )}
       {removed.length > 0 ? (
@@ -123,23 +129,39 @@ function Details({ order, onChanged }: DetailsProps) {
           items={order.items_total}
           delivery={order.delivery_fee}
           total={order.grand_total}
+          fulfilment={order.fulfilment}
           isEstimate={isEstimate(order)}
         />
       </section>
-      <OrderActions order={order} onChanged={onChanged} />
+      {isReady ? null : actions}
       {FINISHED.includes(status) ? null : (
         <AlertsCard why="We tell you when something happens with your order." />
       )}
       <section
-        aria-label="Shop, delivery and payment"
+        aria-label={
+          address ? "Shop, delivery and payment" : "Pickup and payment"
+        }
         className={cn(CARD, "flex flex-col gap-4 text-body-md")}
       >
-        <Place icon={Store} name={shop.name} address={shop.address} />
         <Place
-          icon={MapPin}
-          name={`Delivery to ${address.label}`}
-          address={address.address}
+          icon={Store}
+          name={address ? shop.name : `Self pickup at ${shop.name}`}
+          address={shop.address}
         />
+        {address ? (
+          <Place
+            icon={MapPin}
+            name={`Delivery to ${address.label}`}
+            address={address.address}
+          />
+        ) : FINISHED.includes(status) ? null : (
+          <Button asChild variant="secondary" size="md">
+            <a href={directionsHref(shop)} target="_blank" rel="noreferrer">
+              <Navigation aria-hidden />
+              Directions <span className="sr-only">(opens in a new tab)</span>
+            </a>
+          </Button>
+        )}
         {payment ? <Place icon={Wallet} name={payment} /> : null}
         {order.payment_method === "upi" && !FINISHED.includes(status) ? (
           <UpiDetails
@@ -175,6 +197,11 @@ function Headline({ order }: { order: Order }) {
         <p className="text-body-md">
           {order.shop.name} has until {formatTime(order.accept_deadline)} to
           accept it.
+        </p>
+      ) : null}
+      {order.status === "ready_for_pickup" ? (
+        <p className="text-body-md">
+          Collect it at {order.shop.name} and give them the order number.
         </p>
       ) : null}
       {isNew && areChangesLost ? (

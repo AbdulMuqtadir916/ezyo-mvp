@@ -23,7 +23,7 @@ import {
 import type { AdminShop } from "@/lib/admin/shops";
 import { dayInIndia, formatDate } from "@/lib/dates";
 import { formatPaise } from "@/lib/money";
-import { formatDay } from "@/lib/shop/orders";
+import { COMPLETED, formatDay } from "@/lib/shop/orders";
 import { useLoad } from "@/lib/use-load";
 import { useNow } from "@/lib/use-now";
 import { useRegularly } from "@/lib/use-regularly";
@@ -61,7 +61,9 @@ export function Overview() {
   const late = waiting.filter((order) => isLate(order, now));
   const payments = paymentsToConfirm(shops);
   const openedShop = shops.find(({ id }) => id === opened?.shopId);
-  const delivered = today.filter(({ status }) => status === "delivered").length;
+  const completed = today.filter(({ status }) =>
+    COMPLETED.includes(status),
+  ).length;
   const ended = today.filter(({ status }) =>
     ["rejected", "cancelled"].includes(status),
   ).length;
@@ -101,11 +103,11 @@ export function Overview() {
           <Stat
             label="Orders"
             value={today.length}
-            note={`${today.length - delivered - ended} still open`}
+            note={`${today.length - completed - ended} still open`}
           />
           <Stat
-            label="Delivered"
-            value={delivered}
+            label="Completed"
+            value={completed}
             note={`${ended} rejected or cancelled`}
           />
           <Stat

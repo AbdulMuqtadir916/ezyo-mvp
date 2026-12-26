@@ -40,6 +40,7 @@ const order = {
   addressId: "home",
   lines: [eggs],
   method: "cash" as const,
+  fulfilment: "delivery" as const,
   total: 16000,
 };
 const lost = Object.assign(new Error("Failed to fetch"), { code: "" });
@@ -64,6 +65,14 @@ it("says so when the cart was changed after a try that did arrive", async () => 
   answer.mockResolvedValueOnce({ data: { id: "1", is_new: false } });
   const more = { ...order, lines: [{ ...eggs, amount: 3 }] };
   expect(await placeOrder(more)).toEqual({ id: "1", changesLost: true });
+});
+
+it("says so when it was a delivery before", async () => {
+  answer.mockRejectedValueOnce(lost);
+  await expect(placeOrder(order)).rejects.toThrow();
+  answer.mockResolvedValueOnce({ data: { id: "1", is_new: false } });
+  const pickup = { ...order, fulfilment: "pickup" as const };
+  expect(await placeOrder(pickup)).toEqual({ id: "1", changesLost: true });
 });
 
 it("starts over after an order, and after the shop's rules refused one", async () => {

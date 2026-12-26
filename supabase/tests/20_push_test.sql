@@ -59,7 +59,7 @@ select is(tests.phones(answer, 'shop_tokens'), '{phone of handler_a,phone of own
   'the owner and the staff with alerts on, and no one else') from push;
 select is(tests.phones(answer, 'customer_tokens'), '{test-token-1}', 'on the other side only the customer') from push;
 select is(answer - 'shop_tokens' - 'customer_tokens' - 'order_id',
-  '{"from_status": "new", "to_status": "accepted", "cancelled_by": null, "reason": null, "grand_total": 12000, "shop_name": "Shop A"}',
+  '{"from_status": "new", "to_status": "accepted", "cancelled_by": null, "by_customer": false, "reason": null, "grand_total": 12000, "shop_name": "Shop A"}',
   'with what the message needs') from push;
 select is(public.push_for_event(event), null, 'the same event is not pushed twice') from push;
 select is(public.push_for_event(gen_random_uuid()), null, 'and an unknown one not at all');

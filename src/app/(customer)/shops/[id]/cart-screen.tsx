@@ -33,16 +33,22 @@ import {
 } from "@/lib/customer/place-order";
 import { loadQuote, withoutRemoved, type Quote } from "@/lib/customer/quote";
 import { formatPaise } from "@/lib/money";
+import type { Fulfilment } from "@/lib/shop/orders";
 import { useLoad } from "@/lib/use-load";
 import { cn } from "@/lib/utils";
 
 export type CartView = {
   shopId: string;
   place: DeliveryPlace;
+  /** Chosen at the checkout. Until then it is a delivery. */
+  fulfilment: Fulfilment;
+  setFulfilment: (fulfilment: Fulfilment) => void;
   lines: CartLine[];
   setLine: (line: CartLine) => void;
   /** What it costs. While a changed cart is worked out, this is the last answer. */
   quote: Quote;
+  /** What that answer is for. Differs from fulfilment until the new answer is there. */
+  quotedFor: Fulfilment;
   isUpdating: boolean;
   reload: () => void;
   showOrder: (order: { id: string; changesLost: boolean }) => void;
@@ -129,13 +135,19 @@ function Quoted({ shopId, place, children }: QuotedProps) {
   const router = useRouter();
   const { lines, setLine, clear } = useCart(shopId);
   const [isLeaving, startLeaving] = useTransition();
+  const [fulfilment, setFulfilment] = useState<Fulfilment>("delivery");
   const isEmpty = lines.length === 0;
-  const quote = useLoad(isEmpty ? null : JSON.stringify(lines), () =>
-    loadQuote(shopId, place, lines),
+  const quote = useLoad(
+    isEmpty ? null : `${fulfilment} ${JSON.stringify(lines)}`,
+    () => loadQuote(shopId, place, lines, fulfilment),
   );
-  const [last, setLast] = useState<Quote>();
-  if (quote.data && quote.data !== last) setLast(quote.data);
-  const shown = quote.data ?? last;
+  const [last, setLast] = useState<{ quote: Quote; quotedFor: Fulfilment }>();
+  if (quote.data && quote.data !== last?.quote) {
+    setLast({ quote: quote.data, quotedFor: fulfilment });
+  }
+  const shown = quote.data
+    ? { quote: quote.data, quotedFor: fulfilment }
+    : last;
 
   function showOrder({
     id,
@@ -210,26 +222,29 @@ function Quoted({ shopId, place, children }: QuotedProps) {
   return children({
     shopId,
     place,
+    fulfilment,
+    setFulfilment,
     lines,
     setLine,
-    quote: withoutRemoved(shown, lines),
+    quote: withoutRemoved(shown.quote, lines),
+    quotedFor: shown.quotedFor,
     isUpdating: quote.status === "loading",
     reload: quote.reload,
     showOrder,
   });
 }
 
-export function DeliverTo({ place }: { place: DeliveryPlace }) {
+type DeliverToProps = {
+  place: DeliveryPlace;
+  title?: string;
+};
+
+export function DeliverTo({ place, title = "Delivering to" }: DeliverToProps) {
   return (
-    <section
-      aria-label="Delivering to"
-      className={cn(CARD, "flex items-start gap-3")}
-    >
+    <section aria-label={title} className={cn(CARD, "flex items-start gap-3")}>
       <IconCircle icon={MapPin} />
       <div className="min-w-0 flex-1">
-        <p className="text-overline text-fg-secondary uppercase">
-          Delivering to
-        </p>
+        <p className="text-overline text-fg-secondary uppercase">{title}</p>
         <p className="text-heading-sm wrap-anywhere first-letter:uppercase">
           {place.label}
         </p>
@@ -248,13 +263,9 @@ export function DeliverTo({ place }: { place: DeliveryPlace }) {
   );
 }
 
-export function Totals({
-  quote,
-  isUpdating,
-}: {
-  quote: Quote;
-  isUpdating: boolean;
-}) {
+type TotalsProps = Pick<CartView, "quote" | "quotedFor" | "isUpdating">;
+
+export function Totals({ quote, quotedFor, isUpdating }: TotalsProps) {
   const { free_delivery_above, delivery_fee } = quote;
   const isWeighed = quote.lines.some((line) => line.step !== null);
 
@@ -269,6 +280,7 @@ export function Totals({
         items={quote.items_total}
         delivery={delivery_fee}
         total={quote.grand_total}
+        fulfilment={quotedFor}
         isEstimate={isWeighed}
       />
       {delivery_fee > 0 && free_delivery_above !== null ? (
