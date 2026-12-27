@@ -20,7 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SearchBar } from "@/components/ui/search-bar";
 import { WithPlace } from "@/components/with-place";
-import { findShopsWith, searchShops } from "@/lib/customer/browse";
+import { findShopsWith } from "@/lib/customer/browse";
 import {
   categoryImage,
   findCategory,
@@ -37,6 +37,7 @@ import {
   placeKey,
   type DeliveryPlace,
 } from "@/lib/customer/place";
+import { searchShops } from "@/lib/customer/search";
 import { takeWantsSearch } from "@/lib/customer/wants-search";
 import { locate } from "@/lib/locate";
 import { useLoad } from "@/lib/use-load";

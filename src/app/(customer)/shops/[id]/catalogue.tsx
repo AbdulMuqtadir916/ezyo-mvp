@@ -22,7 +22,6 @@ import {
   loadAllProducts,
   loadLevel,
   loadRecentlyOrdered,
-  searchProducts,
   withRecent,
   type ShopItem,
 } from "@/lib/customer/browse";
@@ -33,6 +32,7 @@ import {
   type CartLine,
 } from "@/lib/customer/cart";
 import { cardPrice } from "@/lib/customer/price";
+import { searchProducts } from "@/lib/customer/search";
 import { formatPaise } from "@/lib/money";
 import {
   isOutOfStock,
@@ -291,11 +291,8 @@ type ResultsProps = {
 };
 
 function Results({ shopId, isOpen, text, categories }: ResultsProps) {
-  // The search looks at the names of the categories too. They can change while someone is on
-  // another page.
-  const key = JSON.stringify([shopId, text, categories]);
-  const found = useLoad(text ? key : null, () =>
-    searchProducts(shopId, text, categories),
+  const found = useLoad(text ? `${shopId} ${text}` : null, () =>
+    searchProducts(shopId, text),
   );
 
   if (found.status === "loading") return <LoadingCards />;
