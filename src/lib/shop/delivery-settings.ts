@@ -116,6 +116,12 @@ function toOptionalPaise(text: string): number | null | undefined {
 
 type SettingsToSave = Omit<SettingsRow, "upi_qr_url">;
 
+/** The distance somebody typed, or null when a shop cannot deliver that far. */
+export function toRadius(text: string): number | null {
+  const km = Number(text.trim().replace(",", "."));
+  return km >= 0.1 && km <= FARTHEST_KM ? km : null;
+}
+
 /** The settings to save, or what the owner still has to fix. */
 export function checkSettings(
   form: SettingsForm,
@@ -131,8 +137,8 @@ export function checkSettings(
     }
   }
 
-  const radius = Number(form.radius.trim().replace(",", "."));
-  if (!(radius >= 0.1 && radius <= FARTHEST_KM)) {
+  const radius = toRadius(form.radius);
+  if (radius === null) {
     errors.radius = `Enter the distance in km, from 0.1 to ${FARTHEST_KM}.`;
   }
 
@@ -160,6 +166,7 @@ export function checkSettings(
   if (pin) errors.pin = pin;
 
   if (
+    radius === null ||
     minimum === undefined ||
     fee === undefined ||
     freeAbove === undefined ||

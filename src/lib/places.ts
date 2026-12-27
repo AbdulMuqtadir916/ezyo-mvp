@@ -1,104 +1,157 @@
-import type { Pin } from "@/lib/customer/new-address";
+import { CLOSE_ENOUGH, type Pin } from "@/lib/customer/new-address";
+import { loadGoogleMaps } from "@/lib/google-maps";
+import { zoomToFit } from "@/lib/map-scale";
 
-/**
- * Finds addresses in the data of OpenStreetMap, with the free service Photon. It gets the
- * words typed or the place of the pin, and never who is asking.
- */
-const PHOTON = "https://photon.komoot.io";
-const WAIT_MS = 6_000;
+/** Google has no time limit of its own. The first time, its script has to load too. */
+const WAIT_MS = 10_000;
+/** Places within this distance come first. */
+const NEARBY_M = 20_000;
+/** A single building in its surroundings. */
+const CLOSEST = 18;
+/** How high the map is. */
+const MAP_PIXELS = 288;
+/** Google shows a single building with about this much around it. */
+const ONE_BUILDING_M = 350;
 
-export type Place = {
+type Spot = Pick<Pin, "lat" | "lng">;
+
+/** One line of the results. Google allows to show these words, but not to save them. */
+export type Suggestion = {
   id: string;
-  /** What it is called, such as a building or a street. */
+  /** What it is called, such as a colony, a building or a shop. */
   title: string;
-  /** Street, area, city and pincode in one line. */
-  address: string;
-  lat: number;
-  lng: number;
+  /** Where that is. */
+  area: string;
 };
 
-export type Feature = {
-  geometry: { coordinates: [lng: number, lat: number] };
-  properties: Partial<
-    Record<
-      | "osm_type"
-      | "name"
-      | "housenumber"
-      | "street"
-      | "locality"
-      | "district"
-      | "city"
-      | "postcode"
-      | "countrycode",
-      string
-    >
-  > & { osm_id?: number };
+/** Where a suggestion is. Google allows to save this with the address of a customer. */
+export type Place = Pin & {
+  /** Street, area, city and pincode in one line. */
+  address: string;
 };
 
 /** Places in India with these words, the ones close to `near` first. */
 export async function searchPlaces(
   text: string,
-  near: { lat: number; lng: number },
-): Promise<Place[]> {
-  const features = await ask("/api/", {
-    q: text,
-    lat: near.lat.toFixed(3),
-    lon: near.lng.toFixed(3),
-    limit: "8",
+  { lat, lng }: Spot,
+): Promise<Suggestion[]> {
+  const { suggestions } = await inTime(async () => {
+    const { AutocompleteSuggestion } = await library("places");
+    return AutocompleteSuggestion.fetchAutocompleteSuggestions({
+      input: text,
+      includedRegionCodes: ["in"],
+      locationBias: { center: { lat, lng }, radius: NEARBY_M },
+    });
   });
-  return features
-    .filter(({ properties }) => properties.countrycode === "IN")
-    .slice(0, 5)
-    .map(toPlace);
+  return suggestions
+    .map(({ placePrediction }) => placePrediction)
+    .filter((one) => one !== null)
+    .map(({ placeId, mainText, secondaryText, text: whole }) => ({
+      id: placeId,
+      title: mainText?.text ?? whole.text,
+      area: secondaryText?.text ?? "",
+    }));
 }
 
-/** The street and area where the pin is. Null where the map has no address. */
-export async function addressAt({
-  lat,
-  lng,
-}: Pick<Pin, "lat" | "lng">): Promise<string | null> {
-  const [feature] = await ask("/reverse", {
-    lat: lat.toFixed(5),
-    lon: lng.toFixed(5),
-  });
-  return feature ? areaOf(feature) || null : null;
+/** Where the suggestion that somebody chose is. */
+export async function findPlace(id: Suggestion["id"]): Promise<Place> {
+  const { results } = await lookUp({ placeId: id });
+  if (!results[0]) throw new Error("Google does not know this place any more");
+  return toPlace(results[0]);
 }
 
-async function ask(path: string, params: Record<string, string>) {
-  const query = new URLSearchParams({ ...params, lang: "en" });
-  const response = await fetch(`${PHOTON}${path}?${query}`, {
-    signal: AbortSignal.timeout(WAIT_MS),
-    referrerPolicy: "no-referrer",
-  });
-  if (!response.ok)
-    throw new Error(`Address search failed (${response.status})`);
-  return ((await response.json()) as { features: Feature[] }).features;
+/** The street and area where the pin is. Null where Google has no address. */
+export async function addressAt(spot: Spot): Promise<string | null> {
+  const { results } = await lookUp({ location: spotOf(spot) });
+  const best =
+    // Where no street has a name, the first one is only a code.
+    results.find(({ types }) => !types.includes("plus_code")) ?? results[0];
+  return best ? areaOf(best.address_components) || null : null;
 }
 
-export function toPlace(feature: Feature): Place {
-  const { osm_type, osm_id, name, street, city } = feature.properties;
-  const [lng, lat] = feature.geometry.coordinates;
-  const area = areaOf(feature);
-  const title = name ?? street ?? city ?? area;
+const lookUp = (request: google.maps.GeocoderRequest) =>
+  inTime(async () => {
+    const { Geocoder } = await library("geocoding");
+    return new Geocoder().geocode({ ...request, fulfillOnZeroResults: true });
+  });
+
+type Libraries = {
+  places: google.maps.PlacesLibrary;
+  geocoding: google.maps.GeocodingLibrary;
+};
+
+async function library<Name extends keyof Libraries>(name: Name) {
+  const maps = await loadGoogleMaps();
+  return (await maps.importLibrary(name)) as Libraries[Name];
+}
+
+function inTime<T>(ask: () => Promise<T>): Promise<T> {
+  return Promise.race([
+    ask(),
+    new Promise<never>((_, reject) => {
+      setTimeout(() => reject(new Error("Google took too long")), WAIT_MS);
+    }),
+  ]);
+}
+
+const spotOf = ({ lat, lng }: Spot) => ({ lat, lng });
+
+type Part = Pick<google.maps.GeocoderAddressComponent, "long_name" | "types">;
+
+export type Found = {
+  address_components: Part[];
+  geometry: {
+    location: { toJSON(): google.maps.LatLngLiteral };
+    viewport: { toJSON(): google.maps.LatLngBoundsLiteral };
+  };
+};
+
+export function toPlace({ address_components, geometry }: Found): Place {
+  const { lat, lng } = geometry.location.toJSON();
+  const { north, south } = geometry.viewport.toJSON();
+  const metres = (north - south) * 111_200;
   return {
-    id: `${osm_type}${osm_id}`,
-    title,
-    address: withoutRepeats([name, area]),
     lat,
     lng,
+    // Of a colony or a street, as much as possible. Never so far away that it does not count as a place.
+    zoom:
+      metres <= ONE_BUILDING_M
+        ? CLOSEST
+        : Math.max(
+            CLOSE_ENOUGH,
+            Math.min(CLOSEST, zoomToFit(metres, MAP_PIXELS, lat)),
+          ),
+    address: withoutRepeats([
+      nameOf(address_components),
+      areaOf(address_components),
+    ]),
   };
 }
 
-function areaOf({ properties }: Feature) {
-  const { street, locality, district, city, postcode } = properties;
-  const place = withoutRepeats([
-    street,
-    locality,
-    // "Ward 93 Banjara Hills": nobody writes the ward in an address.
-    district?.replace(/^Ward \d+\s*/, ""),
-    city,
-  ]);
-  return [place, postcode].filter(Boolean).join(" ");
+/** The name of a building. In Hyderabad it is often a number like "8-2-293/82/A", which is no name. */
+const nameOf = (parts: Part[]) =>
+  parts.find(
+    ({ long_name, types }) =>
+      ["premise", "establishment", "point_of_interest"].some((type) =>
+        types.includes(type),
+      ) && /\p{L}{3}/u.test(long_name),
+  )?.long_name;
+
+/** From small to large. Google also knows door numbers, but only the person knows which is theirs. */
+const AREA = [
+  "route",
+  "sublocality_level_3",
+  "sublocality_level_2",
+  "neighborhood",
+  "sublocality_level_1",
+  "locality",
+];
+
+export function areaOf(parts: Part[]) {
+  const named = (type: string) =>
+    parts.find(({ types }) => types.includes(type))?.long_name;
+  const area = AREA.map(named).filter((name) => name !== "Unnamed Road");
+  return [withoutRepeats(area), named("postal_code")].filter(Boolean).join(" ");
 }
 
 /** Leaves out a part that another part before it already says. */

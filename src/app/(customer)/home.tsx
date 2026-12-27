@@ -20,7 +20,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SearchBar } from "@/components/ui/search-bar";
 import { WithPlace } from "@/components/with-place";
-import { findShopsWith } from "@/lib/customer/browse";
 import {
   categoryImage,
   findCategory,
@@ -37,12 +36,13 @@ import {
   placeKey,
   type DeliveryPlace,
 } from "@/lib/customer/place";
-import { searchShops } from "@/lib/customer/search";
+import { findShopsWith, searchShops } from "@/lib/customer/search";
 import { takeWantsSearch } from "@/lib/customer/wants-search";
 import { locate } from "@/lib/locate";
 import { useLoad } from "@/lib/use-load";
 import { useSettled } from "@/lib/use-settled";
 import { cn } from "@/lib/utils";
+import { HomeFooter } from "./home-footer";
 import { HomeHeader, WelcomeHeader } from "./home-header";
 
 export function Home() {
@@ -218,6 +218,7 @@ function Page({ fields, children }: PageProps) {
       <div className="relative -mt-7 flex flex-1 flex-col rounded-t-2xl bg-app pt-3">
         <div className="mx-auto flex w-full max-w-6xl flex-1 flex-col">
           {children}
+          <HomeFooter />
         </div>
       </div>
     </main>
@@ -359,7 +360,7 @@ function ShopsIn({ shops, category, onWant }: ShopsInProps) {
         <Button
           variant="tertiary"
           size="md"
-          className="-mr-5"
+          className="-mr-4 px-4"
           onClick={() => onWant(null)}
         >
           View all

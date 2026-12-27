@@ -4,7 +4,7 @@ import type { Address } from "./addresses";
 export type Pin = { lat: number; lng: number; zoom: number };
 
 /** From here on a street and its buildings can be told apart. */
-const CLOSE_ENOUGH = 16;
+export const CLOSE_ENOUGH = 16;
 
 /** What is wrong with the pin, if anything. */
 export function pinProblem(pin: Pin | null): string | undefined {

@@ -3,7 +3,6 @@ import { isOutOfStock, type Category, type Item } from "@/lib/shop/catalogue";
 import { getSupabase } from "@/lib/supabase/client";
 import { describeError } from "@/lib/supabase/describe-error";
 import type { Address } from "./addresses";
-import { findCategory } from "./category-image";
 import type { NearbyShop } from "./nearby-shops";
 
 const ITEM = `id, parent_id, name, image_urls, is_hidden, product_details(
@@ -152,7 +151,7 @@ export async function loadPhotos(productIds: string[]) {
   return new Map(nodes.map(({ id, image_urls }) => [id, image_urls[0]]));
 }
 
-/** These products, in this order. Not those that are gone or hidden by now. */
+/** These products, in this order. Not those that are gone, hidden or a category by now. */
 export async function loadProducts(shopId: string, ids: string[]) {
   const parts: string[][] = [];
   for (let start = 0; start < ids.length; start += MOST_IDS) {
@@ -161,6 +160,7 @@ export async function loadProducts(shopId: string, ids: string[]) {
   const loaded = await Promise.all(
     parts.map((part) =>
       visibleNodes(shopId, ITEM)
+        .eq("node_type", "product")
         .in("id", part)
         .order("sort_order", SIZES)
         .throwOnError(),
@@ -169,23 +169,6 @@ export async function loadProducts(shopId: string, ids: string[]) {
   const items = loaded.flatMap(({ data }) => data as unknown as ShopItem[]);
   const byId = new Map(items.map((item) => [item.id, item]));
   return ids.flatMap((id) => byId.get(id) ?? []);
-}
-
-/** Which of these shops have such a category in their catalogue, with something in it. */
-export async function findShopsWith(shopIds: string[], category: string) {
-  const { data } = await getSupabase()
-    .from("catalog_node")
-    .select("shop_id, name")
-    .in("shop_id", shopIds)
-    .eq("is_visible", true)
-    .eq("node_type", "category")
-    .neq("child_kind", "empty")
-    .throwOnError();
-  return new Set(
-    (data as { shop_id: string; name: string }[])
-      .filter(({ name }) => findCategory([name], category) !== null)
-      .map(({ shop_id }) => shop_id),
-  );
 }
 
 type PastOrder = { order_item: { catalog_node: ShopItem | null }[] };

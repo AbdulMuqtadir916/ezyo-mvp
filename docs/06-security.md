@@ -8,7 +8,7 @@ Source: studio step 11.
 | Authorisation | Row-level security on every table, checked against `profiles.is_super_admin`, `shop.owner_user_id` and `staff_member.permissions`. Server actions re-check and return 403. |
 | Roles | Super Admin, Owner (all permissions for their shop), Staff (preset + tick boxes), Customer. One phone can be customer and staff. |
 | Data isolation | Customers see only non-hidden nodes; a shop sees only its own orders and customers who ordered from it. Editing an id in a URL returns nothing. Without a login only shops and prices can be seen, see [Without signing in](#without-signing-in). |
-| Personal data | Phone, name and addresses, stored in Supabase Mumbai (India DPDP Act 2023). Shown to a shop only for its own orders. |
+| Personal data | Phone, name and addresses, stored in Supabase Mumbai (India DPDP Act 2023). Shown to a shop only for its own orders. People can read what Ezyo saves at `/privacy`: change that page, with its date, when Ezyo saves something new. It names Google, because Google's terms ask for that, and no other company. |
 | Payments | None in the app. No card or UPI credentials stored; only the method recorded. |
 | Secrets | Supabase service key, Firebase admin key and the database webhook secret only in Vercel environment variables, never in the client or the repo. |
 | Audit | Activity log trigger on every change: who, what, before, after, shop, time. Staff cannot view it. |
@@ -54,7 +54,7 @@ Customers can look around first and log in when they order ([ADR-021](decisions/
 - `supabase/tests/21_without_signing_in_test.sql` checks every table and every function, also those that are added later. It fails when one that is not in this list can be used without a login.
 - Anyone can copy the catalogue and the prices of all shops, a competitor too.
 - Anyone can work out where a shop is, from its distances to a few places. Rounding them would not prevent it.
-- The chosen place stays on the phone. Ezyo gets it to find shops and work out prices, but does not save it. The address search sends it, and the words typed, to Photon ([ADR-020](decisions/ADR-020-address-search-with-photon.md)).
+- The chosen place stays on the phone. Ezyo gets it to find shops and work out prices, but does not save it. The map and the address search send it, and the words typed, to Google ([ADR-022](decisions/ADR-022-google-maps.md)). Google gets no name, number or account.
 
 ## Catalogue photos
 

@@ -1,5 +1,6 @@
 import { getSupabase } from "@/lib/supabase/client";
 import { loadProducts } from "./browse";
+import { findCategory } from "./category-image";
 import type { NearbyShop } from "./nearby-shops";
 import { findSimilar } from "./similar";
 
@@ -54,6 +55,19 @@ export async function searchShops(shops: NearbyShop[], text: string) {
     if (!fitting.get(shopId)) fitting.set(shopId, isShop ? undefined : name);
   }
   return { found: fitting, onlySimilar };
+}
+
+/** Which of these shops sell something in such a category. */
+export async function findShopsWith(shopIds: string[], category: string) {
+  const names = await Promise.all(shopIds.map((id) => loadNames(id)));
+  return new Set(
+    names
+      .flat()
+      .filter(
+        ({ productId, name }) => !productId && findCategory([name], category),
+      )
+      .map(({ shopId }) => shopId),
+  );
 }
 
 /**
