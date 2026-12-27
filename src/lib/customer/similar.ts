@@ -14,8 +14,11 @@ const SLIP = 0.5;
 const MOST_WRONG = 1 / 4;
 /** In shorter words, and in numbers, a mistake makes something else. */
 const SHORTEST = 3;
-/** What fits less well than this part of the best one is left out. */
-const NEAR_BEST = 0.9;
+/** For one typed word, only the names count that fit nearly as well as the best one. */
+const SAME_WORD = 0.9;
+/** Of all typed words, a name needs this part of what the best one has. A word with a mistake
+ * then still counts beside one without: "tomato onoin". */
+const NEAR_BEST = 0.8;
 
 /** Every two letters that sound alike: "ck", "sz". */
 const SOUND_ALIKE = new Set(
@@ -35,26 +38,40 @@ export function findSimilar<T extends Named>(typed: string, items: T[]): T[] {
   const all = wordsOf(typed);
   const long = all.filter(isLong);
   // A number or a unit makes nothing similar, unless that is all: "500ml".
-  const words = long.length > 0 ? long : all;
-  const fitOf = compareWith(words);
-  const restOf = compareWith(all.filter((word) => !words.includes(word)));
+  const words = (long.length > 0 ? long : all).map(compareWith);
+  const rest = all.filter((word) => long.length > 0 && !isLong(word));
 
-  const similar = items
-    .map((item) => ({ item, name: `${item.name} ${item.more ?? ""}` }))
-    .map((one) => ({ ...one, fit: fitOf(one.name) }))
-    .filter(({ fit }) => fit > 0);
-  const best = Math.max(...similar.map(({ fit }) => fit));
-  return similar
-    .filter(({ fit }) => fit >= best * NEAR_BEST)
-    .map(({ item, name, fit }) => ({
-      item,
-      order: [fit, restOf(name), fitOf(item.name)],
-    }))
+  const names = items.map(({ name, more = "" }) => wordsOf(`${name} ${more}`));
+  const sums = items.map(() => 0);
+  for (const fitOf of words) {
+    const fits = names.map(fitOf);
+    const enough = highest(fits) * SAME_WORD;
+    fits.forEach((fit, index) => {
+      if (fit >= enough) sums[index] += fit;
+    });
+  }
+
+  const needed = highest(sums) * NEAR_BEST;
+  return items
+    .map((item, index) => ({ item, sum: sums[index], name: names[index] }))
+    .filter(({ sum }) => sum > 0 && sum >= needed)
+    .map(({ item, sum, name }) => {
+      const sizes = rest.filter((word) => name.includes(word)).length;
+      const own = wordsOf(item.name);
+      return {
+        item,
+        order: [sum, sizes, add(words.map((fitOf) => fitOf(own)))],
+      };
+    })
     .sort(
       ({ order: a }, { order: b }) => b[0] - a[0] || b[1] - a[1] || b[2] - a[2],
     )
     .map(({ item }) => item);
 }
+
+const add = (numbers: number[]) => numbers.reduce((a, b) => a + b, 0);
+const highest = (numbers: number[]) =>
+  numbers.reduce((a, b) => Math.max(a, b), 0);
 
 /** "T-shirt 500ml" has the words t, shirt, 500 and ml. */
 const wordsOf = (text: string): string[] =>
@@ -62,17 +79,9 @@ const wordsOf = (text: string): string[] =>
 const isLong = (word: string) =>
   word.length >= SHORTEST && !/\p{N}/u.test(word);
 
-/** How well a name fits these words: 1 for each that it has as typed, less for a similar one. */
-function compareWith(typed: string[]): (name: string) => number {
-  const fits = typed.map(compareWord);
-  return (name) => {
-    const parts = wordsOf(name);
-    return fits.reduce((total, fitOf) => total + fitOf(parts), 0);
-  };
-}
-
-function compareWord(typed: string): (parts: string[]) => number {
-  if (!isLong(typed)) return (parts) => (parts.includes(typed) ? 1 : 0);
+/** How well a typed word fits the words of a name: 1 as typed, less for a similar one, or 0. */
+function compareWith(typed: string): (name: string[]) => number {
+  if (!isLong(typed)) return (name) => (name.includes(typed) ? 1 : 0);
 
   // Many names have the same words.
   const known = new Map<string, number>();
@@ -83,14 +92,14 @@ function compareWord(typed: string): (parts: string[]) => number {
     known.set(word, fit);
     return fit;
   };
-  return (parts) => {
+  return (name) => {
     // Two words can also be typed as one: "tshirt".
-    const pairs = parts
+    const pairs = name
       .slice(1)
-      .map((part, index) => [parts[index], part])
+      .map((word, index) => [name[index], word])
       .filter(([first]) => first.length < typed.length)
       .map((pair) => pair.join(""));
-    return Math.max(0, ...[...parts, ...pairs].map(fitOf));
+    return highest([...name, ...pairs].map(fitOf));
   };
 }
 
@@ -125,7 +134,10 @@ function countWrong(typed: string, word: string): number {
     }
     if (least > most) return Infinity;
   }
-  const wrong = Math.min(row[word.length], Math.min(...row) + SLIP);
+  // Not typed to its end yet. Three letters are the start of too many words: "for".
+  const unfinished =
+    typed.length > SHORTEST ? Math.min(...row) + SLIP : Infinity;
+  const wrong = Math.min(row[word.length], unfinished);
   return wrong <= most ? wrong : Infinity;
 }
 

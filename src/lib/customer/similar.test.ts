@@ -58,10 +58,10 @@ const isAsTyped = (typed: string) =>
   PRODUCTS.some(({ name }) => name.toLowerCase().includes(typed));
 
 const at = (word: string, change: (index: number) => string) =>
-  [...word.slice(1)].map((_, index) => change(index + 1));
+  [...word].map((_, index) => change(index));
 const lettersOf = (word: string) => word.toLowerCase().match(/[a-z]+/g) ?? [];
 
-describe("every word of five letters and more, with a mistake at any place after the first letter", () => {
+describe("every word of five letters and more, with a mistake at any place", () => {
   const kinds: [string, (word: string) => string[]][] = [
     [
       "a letter missing",
@@ -69,7 +69,7 @@ describe("every word of five letters and more, with a mistake at any place after
     ],
     [
       "a letter twice",
-      (word) => at(word, (i) => word.slice(0, i) + word.slice(i - 1)),
+      (word) => at(word, (i) => word.slice(0, i + 1) + word.slice(i)),
     ],
     [
       "another letter",
@@ -151,12 +151,10 @@ it("finds the product beside words nobody uses for it", () => {
   expect(search("blue formal shirt for men")).toEqual(["Formal shirt"]);
 });
 
-it("finds each of several products", () => {
-  expect(search("tomato onion").sort()).toEqual([
-    "Onions",
-    "Tomato ketchup",
-    "Tomatoes",
-  ]);
+it("finds each of several products, also when one of them has a mistake", () => {
+  const all = ["Onions", "Tomato ketchup", "Tomatoes"];
+  expect(search("tomato onion").sort()).toEqual(all);
+  expect(search("tomato onoin").sort()).toEqual(all);
 });
 
 it("puts the size that was typed first, but does not need it", () => {
@@ -175,6 +173,8 @@ it("finds nothing for what nobody sells, or without a word", () => {
   for (const typed of ["petrol", "laptop", "medicine", "xyz", "", " & ", "?"]) {
     expect(search(typed)).toEqual([]);
   }
+  // Not a formal shirt.
+  expect(search("cake for birthday")).toEqual([]);
 });
 
 it("also looks at the other words of an item, and puts its own name first", () => {
