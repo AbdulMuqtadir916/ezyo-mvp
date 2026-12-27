@@ -361,7 +361,7 @@ function ShopsIn({ shops, category, onWant }: ShopsInProps) {
         <Button
           variant="tertiary"
           size="md"
-          className="-mr-5"
+          className="-mr-4 px-4"
           onClick={() => onWant(null)}
         >
           View all
