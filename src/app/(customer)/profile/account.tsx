@@ -78,17 +78,21 @@ export function Account({ profile }: { profile: Profile }) {
           most={most}
         />
         <LastAddresses profileId={id} most={most} />
-        {shop?.hasAlerts ? (
-          <Section title="Notifications">
-            {alerts}
-            <SoundSetting />
-          </Section>
-        ) : hasWork ? (
-          // As far down as the cards beside it, which have a title.
-          <div className="empty:hidden md:pt-13">{alerts}</div>
-        ) : null}
+        <Section title="Notifications">
+          {alerts}
+          {shop?.hasAlerts ? (
+            <SoundSetting side="shop" title="Sound for shop orders" />
+          ) : null}
+          <SoundSetting
+            side="customer"
+            title={
+              shop?.hasAlerts
+                ? "Sound for your own orders"
+                : "Notification sound"
+            }
+          />
+        </Section>
       </div>
-      {hasWork ? null : alerts}
       <InstallCard isPermanent hasAlertsCard why="Open Ezyo with one tap." />
       <SignOutButton className="bg-app md:hidden" />
     </div>

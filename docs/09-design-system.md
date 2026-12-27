@@ -95,7 +95,8 @@ From the customer mock-ups of 24 Dec 2026 (Home, Shop, Cart, Checkout), which ab
 | Empty state | 80px icon, title, subtitle, primary button |  |
 | Notifications card | 24px bell, title, reason; Turn on | Hidden once they are on. Blocked: says where to allow them. iPhone in the browser: the three steps to put Ezyo on the home screen, because it has no notifications without that |
 | New order pop-up | White box with a green border above the tabs or the bottom bar, bottom right on a wide screen: amount, items, minutes left, View order, close | On every page while Ezyo is open, with the sound picked in Profile, for the owner and staff who get order notifications. Not on the page that shows the order |
-| Notification sound | Card in Profile with the name of the sound; a sheet with the sounds as rows with a play icon, Save and Cancel. A shop starts with the order alarm | A tap plays a sound, Save keeps it on this phone. The sheet says that the phone plays its own sound while Ezyo is closed. For the people who get the new order pop-up |
+| Order update pop-up | The same box for customers: what the shop did, View order, close. News about more orders: one line for each, My orders | On every page while Ezyo is open, with a softer sound. Only the last change of an order, and nothing about what the customer did. Not on the page of that order, where the new status is enough. When both pop-ups show, this one is above the one of the shop |
+| Notification sound | Card in Profile with the name of the sound; a sheet with the sounds as rows with a play icon, Save and Cancel. The people who get the new order pop-up have two of these: for the orders of the shop, which starts with the order alarm, and for their own orders | A tap plays a sound, Save keeps it on this phone. The sheet says that the phone plays its own sound while Ezyo is closed. Customers start with the sound "Ezyo", and don't see the alarm |
 | Install card | 24px phone, title, reason; Add and Not now | A button on Android, three steps on iPhone. Hidden once installed, or after Not now; Profile keeps it. Not beside a notifications card that shows the same steps |
 | Toast | Above bottom nav, radius 12 | Closes after 2.5 seconds |
 | Skeleton loader | Matches the shape it replaces | Shimmer left to right |
@@ -114,7 +115,7 @@ From the customer mock-ups of 24 Dec 2026 (Home, Shop, Cart, Checkout), which ab
 | Customer | Size and weight pickers | Choose a size or weight step | Bottom sheet, chips, stepper | Build from components |
 | Customer | Cart | Check and change the items. Not signed in: the button says "Sign in to order" | Cart rows, price summary, bottom bar | Mock-up |
 | Customer | Checkout | Choose how to pay, and order | Address, payment cards, items, price summary, bottom bar | Mock-up |
-| Customer | Order confirmation | Order placed | Illustration, order ID, status | Specified |
+| Customer | Order confirmation | Order placed | Illustration, order ID, status, notifications card | Specified |
 | Customer | My orders | Active and past orders | Order cards with status badge | Light theme |
 | Customer | Order tracking | Live status | Status stepper, items, price summary and shop details in cards | Light theme |
 | Customer | Changed order | Confirm or cancel after items are removed | Removed-item list, new total, countdown, two buttons | Build from components |

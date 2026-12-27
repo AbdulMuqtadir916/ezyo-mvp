@@ -2,44 +2,55 @@
 
 import { useSyncExternalStore } from "react";
 import { readPhone, watchPhone, writePhone } from "@/lib/phone-storage";
-import { SOUNDS, startSound, type Playing, type SoundId } from "@/lib/sounds";
+import { startSound, type Playing, type SoundId } from "@/lib/sounds";
 
-const STORAGE_KEY = "ezyo.sound.shop";
-const DEFAULT: SoundId = "alarm";
+/** A shop hears about new orders, and a customer about changes of their own. */
+export type Side = "shop" | "customer";
+
+/** What each side can pick from. It starts with the first. */
+export const SOUNDS_FOR: Record<Side, SoundId[]> = {
+  shop: ["alarm", "ezyo", "bell", "door", "wood"],
+  customer: ["ezyo", "bell", "door", "wood"],
+};
+const storageKey = (side: Side) => `ezyo.sound.${side}`;
 
 /** One for the whole app: phones only allow a few. */
 let audio: AudioContext | undefined;
 /** How many parts of the app want to be heard now. */
 let users = 0;
-/** The sound of a real order. */
-let ringing: Playing | undefined;
+/** The last sound of a real order, for each side. */
+let ringing: Partial<Record<Side, Playing>> = {};
 /** The last sound that someone tapped to hear it. */
 let tried: Playing | undefined;
 /** Goes up when that one has to end, so that it does not start late either. */
 let tries = 0;
 
 /** The sound that was picked on this phone. */
-export function chosenSound(): SoundId {
-  const saved = readPhone(STORAGE_KEY);
-  return saved !== null && Object.hasOwn(SOUNDS, saved)
-    ? (saved as SoundId)
-    : DEFAULT;
+export function chosenSound(side: Side): SoundId {
+  const saved = readPhone(storageKey(side));
+  const sounds = SOUNDS_FOR[side];
+  return sounds.find((id) => id === saved) ?? sounds[0];
 }
 
-export const useChosenSound = () =>
-  useSyncExternalStore(watchPhone, chosenSound, () => DEFAULT);
+export const useChosenSound = (side: Side) =>
+  useSyncExternalStore(
+    watchPhone,
+    () => chosenSound(side),
+    () => SOUNDS_FOR[side][0],
+  );
 
-export const chooseSound = (id: SoundId) => writePhone(STORAGE_KEY, id);
+export const chooseSound = (side: Side, id: SoundId) =>
+  writePhone(storageKey(side), id);
 
 const play = (id: SoundId, earliest?: number) =>
   audio?.state === "running" ? startSound(audio, id, earliest) : undefined;
 
 /** Plays the chosen sound from the start, if the browser lets the page. */
-export function ring() {
-  // A real order goes first.
+export function ring(side: Side) {
+  // A real order goes first. The alarm of a shop goes on for a customer's sound.
   stopTrying();
-  ringing?.end();
-  ringing = play(chosenSound());
+  ringing[side]?.end();
+  ringing[side] = play(chosenSound(side));
 }
 
 /**
@@ -52,7 +63,9 @@ export async function tryOut(id: SoundId) {
   audio ??= new AudioContext();
   await audio.resume();
   // Not when another one was tapped by now, an order came in, or the sheet has closed.
-  if (mine === tries) tried = play(id, ringing?.until);
+  if (mine !== tries) return;
+  const ends = Object.values(ringing).map((sound) => sound?.until ?? 0);
+  tried = play(id, Math.max(0, ...ends));
 }
 
 /** Ends the sound that was tried. One for a real order goes on. */
@@ -76,8 +89,8 @@ function turnOn(changed: () => void) {
     document.removeEventListener("click", start);
     if (users > 0) return;
     // Or the rest of it is heard the next time.
-    ringing?.end();
-    ringing = undefined;
+    Object.values(ringing).forEach((sound) => sound?.end());
+    ringing = {};
     stopTrying();
     void context.suspend();
   };
