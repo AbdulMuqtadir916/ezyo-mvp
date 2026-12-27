@@ -14,6 +14,7 @@ import { useState, type ReactNode } from "react";
 import { useAuth } from "@/components/auth-provider";
 import { EmptyState } from "@/components/empty-state";
 import { LoadFailed, LoadingCards } from "@/components/signed-in";
+import { SimilarNote } from "@/components/similar-note";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { RoundButton, Stepper } from "@/components/ui/stepper";
@@ -21,7 +22,6 @@ import {
   loadAllProducts,
   loadLevel,
   loadRecentlyOrdered,
-  searchProducts,
   withRecent,
   type ShopItem,
 } from "@/lib/customer/browse";
@@ -32,6 +32,7 @@ import {
   type CartLine,
 } from "@/lib/customer/cart";
 import { cardPrice } from "@/lib/customer/price";
+import { searchProducts } from "@/lib/customer/search";
 import { formatPaise } from "@/lib/money";
 import {
   isOutOfStock,
@@ -106,14 +107,21 @@ function Grid({ children }: { children: ReactNode }) {
   );
 }
 
-type CountedGridProps = { count: number; children: ReactNode };
+type CountedGridProps = {
+  count: number;
+  note?: ReactNode;
+  children: ReactNode;
+};
 
-function CountedGrid({ count, children }: CountedGridProps) {
+function CountedGrid({ count, note, children }: CountedGridProps) {
   return (
     <div className="flex flex-col gap-3 p-4">
-      <p role="status" className="text-body-md text-fg-secondary">
-        {count} {count === 1 ? "item" : "items"}
-      </p>
+      <div role="status" className="flex flex-col gap-1">
+        {note}
+        <p className="text-body-md text-fg-secondary">
+          {count} {count === 1 ? "item" : "items"}
+        </p>
+      </div>
       <Grid>{children}</Grid>
     </div>
   );
@@ -291,7 +299,8 @@ function Results({ shopId, isOpen, text, categories }: ResultsProps) {
   if (found.status === "error") {
     return <LoadFailed title="We could not search" retry={found.reload} />;
   }
-  if (found.data.length === 0) {
+  const { products, onlySimilar } = found.data;
+  if (products.length === 0) {
     return (
       <EmptyState
         icon={SearchX}
@@ -302,8 +311,11 @@ function Results({ shopId, isOpen, text, categories }: ResultsProps) {
   }
 
   return (
-    <CountedGrid count={found.data.length}>
-      {found.data.map((item) => (
+    <CountedGrid
+      count={products.length}
+      note={onlySimilar ? <SimilarNote text={text} /> : null}
+    >
+      {products.map((item) => (
         <li key={item.id}>
           <ProductCard
             item={item}
