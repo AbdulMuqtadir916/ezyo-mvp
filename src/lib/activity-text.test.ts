@@ -322,7 +322,7 @@ describe("staff, shop and subscription", () => {
       ),
     ],
     [
-      "changed what Ravi may do: “Accept and reject orders” off, “Change the stock” on and “Receive order alerts” off",
+      "changed what Ravi may do: “Accept and reject orders” off, “Change the stock” on and “Receive order notifications” off",
       "staff",
       [
         changed("staff_member", ravi, {
@@ -539,7 +539,7 @@ describe("the values", () => {
         "Update orders: – → No",
         "Add and change products: – → No",
         "Change the stock: – → No",
-        "Receive order alerts: – → Yes",
+        "Receive order notifications: – → Yes",
       ],
     ]);
     const hours = {

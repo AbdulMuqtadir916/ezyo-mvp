@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
-import type { Order } from "./orders";
 
 let audio: AudioContext | undefined;
 
@@ -36,26 +35,30 @@ function turnOn(changed: () => void) {
 const stayOff = () => () => {};
 
 /**
- * Rings when an order comes in while this screen is open. Returns whether the browser lets
- * it, which it does once the person has tapped the page.
+ * Rings when an order comes in for this shop while Ezyo is open; a null shop stays silent.
+ * In the background it leaves that to the notification, if this phone gets them.
+ * Returns whether the browser lets it, which it does once the person has tapped the page.
  */
-export function useOrderSound(open: Order[] | undefined, wanted: boolean) {
+export function useOrderSound(
+  shopId: string | null,
+  waiting: { id: string }[] | undefined,
+  hasNotifications: boolean,
+) {
   const isOn = useSyncExternalStore(
-    wanted ? turnOn : stayOff,
+    shopId === null ? stayOff : turnOn,
     () => audio?.state === "running",
     () => false,
   );
 
-  const known = useRef<Set<string>>(undefined);
+  const known = useRef<{ shopId: string; ids: Set<string> }>(undefined);
   useEffect(() => {
-    if (!open) return;
-    const before = known.current;
-    known.current = new Set(open.map(({ id }) => id));
-    const isNews = open.some(
-      ({ id, status }) => status === "new" && !before?.has(id),
-    );
-    if (wanted && before && isNews) ring();
-  }, [open, wanted]);
+    if (shopId === null || !waiting) return;
+    const before =
+      known.current?.shopId === shopId ? known.current.ids : undefined;
+    known.current = { shopId, ids: new Set(waiting.map(({ id }) => id)) };
+    if (document.hidden && hasNotifications) return;
+    if (before && waiting.some(({ id }) => !before.has(id))) ring();
+  }, [shopId, waiting, hasNotifications]);
 
   return isOn;
 }

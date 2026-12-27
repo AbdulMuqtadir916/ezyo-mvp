@@ -1,5 +1,5 @@
 import { getSupabase } from "@/lib/supabase/client";
-import type { MyShop, ShopPermission } from "./my-shop";
+import type { ShopPermission } from "./my-shop";
 
 export type Role = "order_handler" | "catalogue_manager" | "manager";
 
@@ -31,8 +31,8 @@ export const BOXES: { box: Box; label: string; hint?: string }[] = [
   { box: "stock.edit", label: "Change the stock" },
   {
     box: "alerts",
-    label: "Receive order alerts",
-    hint: "A sound for every new order.",
+    label: "Receive order notifications",
+    hint: "A message and a sound for every new order.",
   },
 ];
 
@@ -50,13 +50,6 @@ export const ROLES: { role: Role; label: string; boxes: Box[] }[] = [
   },
   { role: "manager", label: "Manager", boxes: BOXES.map(({ box }) => box) },
 ];
-
-/** What someone is in their shop, such as "Order handler at Fresh Basket". */
-export function describeJob({ name, role }: Pick<MyShop, "name" | "role">) {
-  if (role === null) return `Owner of ${name}`;
-  const label = ROLES.find((one) => one.role === role)?.label ?? "Staff";
-  return `${label} at ${name}`;
-}
 
 /** These are of no use to someone who can't see the orders. */
 const NEED_ORDERS: Box[] = ["orders.accept", "orders.update", "alerts"];

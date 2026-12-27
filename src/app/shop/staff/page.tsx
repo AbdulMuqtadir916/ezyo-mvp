@@ -10,7 +10,7 @@ export default function StaffPage() {
   return (
     <Suspense
       fallback={
-        <ListPage title="Staff" backHref="/shop/more">
+        <ListPage title="Staff" backHref="/shop/manage">
           <LoadingRows />
         </ListPage>
       }

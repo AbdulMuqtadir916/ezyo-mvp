@@ -83,6 +83,8 @@ export function Shops() {
   return (
     <AdminList
       title="Shops"
+      backHref="/admin"
+      backToLast
       things="shops"
       icon={Store}
       loaded={

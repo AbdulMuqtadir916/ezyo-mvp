@@ -1,11 +1,14 @@
 import { expect, it } from "vitest";
+import type { MyShop } from "@/lib/shop/my-shop";
 import { landingPage } from "./landing-page";
 
+const shop = { id: "s1" } as MyShop;
+
 it.each([
-  ["a customer", false, false, "/"],
-  ["an owner or staff member", false, true, "/shop"],
-  ["a Super Admin", true, false, "/admin"],
-  ["a Super Admin who also has a shop", true, true, "/admin"],
-])("sends %s to the right page", (_, is_super_admin, has_shop, page) => {
-  expect(landingPage({ is_super_admin, has_shop })).toBe(page);
+  ["a customer", false, null, "/"],
+  ["an owner or staff member", false, shop, "/shop"],
+  ["a Super Admin", true, null, "/admin"],
+  ["a Super Admin who also has a shop", true, shop, "/admin"],
+])("sends %s to the right page", (_, is_super_admin, shop, page) => {
+  expect(landingPage({ is_super_admin, shop })).toBe(page);
 });

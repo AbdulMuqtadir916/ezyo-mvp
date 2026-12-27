@@ -2,11 +2,7 @@ import { expect, it, vi } from "vitest";
 
 vi.mock("@/lib/supabase/client", () => ({ getSupabase: vi.fn() }));
 
-import { formatTime, whyEnded } from "./orders";
-
-it("shows times in India, wherever the phone thinks it is", () => {
-  expect(formatTime("2026-12-24T14:05:00Z")).toBe("7:35 pm");
-});
+import { whyEnded } from "./orders";
 
 it("says why an order ended", () => {
   const order = {

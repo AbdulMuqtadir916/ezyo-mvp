@@ -2,16 +2,13 @@
 
 import { Package } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useRef, type ReactNode } from "react";
 import { BAR, BarText, BottomBar } from "@/components/bottom-bar";
 import { EmptyState } from "@/components/empty-state";
 import { LoadFailed, LoadingCards } from "@/components/signed-in";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { WithAddress } from "@/components/with-address";
-import { canGoBack } from "@/lib/can-go-back";
-import type { Address } from "@/lib/customer/addresses";
+import { WithPlace } from "@/components/with-place";
 import {
   isId,
   loadMoreLike,
@@ -21,6 +18,7 @@ import {
 } from "@/lib/customer/browse";
 import { linesOf, useCart } from "@/lib/customer/cart";
 import type { NearbyShop } from "@/lib/customer/nearby-shops";
+import { placeKey, type DeliveryPlace } from "@/lib/customer/place";
 import { cardPrice, countText } from "@/lib/customer/price";
 import { formatPaise } from "@/lib/money";
 import {
@@ -48,11 +46,9 @@ export function ProductPage() {
   const { id, productId } = params;
   if (!isId(id) || !isId(productId)) return <NoPage />;
   return (
-    <WithAddress frame={ProductFrame}>
-      {(address) => (
-        <Product shopId={id} productId={productId} address={address} />
-      )}
-    </WithAddress>
+    <WithPlace frame={ProductFrame}>
+      {(place) => <Product shopId={id} productId={productId} place={place} />}
+    </WithPlace>
   );
 }
 
@@ -61,31 +57,29 @@ type ProductFrameProps = { title?: string; children: ReactNode };
 /** Goes back to the list at the same place, or to the shop for someone who opened a link. */
 function ProductFrame({ title, children }: ProductFrameProps) {
   const { id } = usePageUrl<{ id: string }>().params;
-  const router = useRouter();
-  const shop = `/shops/${id}`;
   return (
-    <Frame
-      title={title}
-      backHref={shop}
-      onBack={() => (canGoBack() ? router.back() : router.push(shop))}
-    >
+    <Frame title={title} backHref={`/shops/${id}`} backToLast>
       {children}
     </Frame>
   );
 }
 
-type ProductProps = { shopId: string; productId: string; address: Address };
+type ProductProps = {
+  shopId: string;
+  productId: string;
+  place: DeliveryPlace;
+};
 
-function Product({ shopId, productId, address }: ProductProps) {
-  const shop = useLoad(`${shopId} ${address.id}`, () =>
-    loadShop(shopId, address),
+function Product({ shopId, productId, place }: ProductProps) {
+  const shop = useLoad(`${shopId} ${placeKey(place)}`, () =>
+    loadShop(shopId, place),
   );
   const item = useLoad(`${shopId} ${productId}`, () =>
     loadProduct(shopId, productId),
   );
 
   if (!shop.data) {
-    return <NoShop shop={shop} address={address} frame={ProductFrame} />;
+    return <NoShop shop={shop} place={place} frame={ProductFrame} />;
   }
   return (
     <ProductFrame title={shop.data.name}>
@@ -96,7 +90,7 @@ function Product({ shopId, productId, address }: ProductProps) {
       ) : item.data?.product_details ? (
         <Details
           shop={shop.data}
-          address={address}
+          place={place}
           item={item.data}
           product={item.data.product_details}
         />
@@ -118,12 +112,12 @@ function Product({ shopId, productId, address }: ProductProps) {
 
 type DetailsProps = {
   shop: NearbyShop;
-  address: Address;
+  place: DeliveryPlace;
   item: ShopItem;
   product: ProductDetails;
 };
 
-function Details({ shop, address, item, product }: DetailsProps) {
+function Details({ shop, place, item, product }: DetailsProps) {
   const cart = useCart(shop.id);
   const lines = linesOf(cart.lines, item);
   const choice = useChoice(product, lines, lines[0]?.sizeId);
@@ -187,7 +181,7 @@ function Details({ shop, address, item, product }: DetailsProps) {
           {canOrder && !isInCart ? (
             <AddBar product={product} choice={choice} onAdd={putInCart} />
           ) : (
-            <CartBar shopId={shop.id} address={address} />
+            <CartBar shopId={shop.id} place={place} />
           )}
         </BottomBar>
       </div>

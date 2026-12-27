@@ -1,32 +1,27 @@
 "use client";
 
-import { AlertsCard } from "@/components/alerts-card";
-import { InstallCard } from "@/components/install-card";
-import { ListPage } from "@/components/list-page";
-import { LogOutButton, Person } from "@/components/person";
+import { Account } from "@/app/(customer)/profile/account";
+import { useAuth } from "@/components/auth-provider";
+import { WidePage } from "@/components/list-page";
 import { ShopGate } from "../shop-gate";
 import { ShopNav } from "../shop-nav";
 
-/** Who is logged in on the seller screens, and the way out. */
+/** The same as the Profile of the customer screens, but My shop stays around it. */
 export function ShopProfile() {
+  const { profile } = useAuth();
   return (
-    <ShopGate title="Profile" backHref="/shop" needs="everyone">
+    <ShopGate
+      frame={WidePage}
+      title="Profile"
+      backHref="/shop"
+      backToLast
+      needs="everyone"
+    >
       {(shop) => (
         <>
-          <ListPage title="Profile">
-            <div className="flex flex-col gap-4 p-4">
-              <Person />
-              {shop.hasAlerts ? (
-                <AlertsCard why="We tell you about new orders, also when Ezyo is closed." />
-              ) : null}
-              <InstallCard
-                isPermanent
-                hasAlertsCard={shop.hasAlerts}
-                why="Open Ezyo with one tap."
-              />
-              <LogOutButton />
-            </div>
-          </ListPage>
+          <WidePage title="Profile" backHref="/shop" backToLast>
+            {profile ? <Account profile={profile} /> : null}
+          </WidePage>
           <ShopNav shop={shop} current="/shop/profile" />
         </>
       )}

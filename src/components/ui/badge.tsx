@@ -14,6 +14,8 @@ const badgeVariants = cva(
         // How an order is doing.
         going: "bg-primary-100 text-primary-800",
         waiting: "bg-warning-light text-warning-dark",
+        // In the shop, until someone answers it.
+        newOrder: "bg-primary-500 text-on-primary",
         ended: "bg-neutral-200 text-neutral-600",
         // Its background is the darker red of the light screens.
         discount: "bg-error text-app",

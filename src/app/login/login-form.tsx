@@ -14,10 +14,15 @@ import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { landingPage } from "@/lib/auth/landing-page";
 import { describeLoginError } from "@/lib/auth/login-errors";
+import { checkoutOf, orderFrom } from "@/lib/customer/on-the-way";
+import { saveName } from "@/lib/customer/profile";
 import { getFirebaseAuth, isFirebaseConfigured } from "@/lib/firebase/client";
+import { goBack } from "@/lib/go-back";
 import { toInternationalPhone } from "@/lib/phone";
+import { useChange } from "@/lib/use-change";
 
 const RESEND_AFTER_SECONDS = 30;
 
@@ -35,7 +40,13 @@ export function LoginForm() {
   const recaptchaBox = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (profile) router.replace(landingPage(profile));
+    // Someone new says their name first.
+    if (!profile?.name) return;
+    const orderAt = orderFrom(window.location.search);
+    const start = landingPage(profile);
+    if (orderAt) router.replace(checkoutOf(orderAt));
+    // A customer looked around before signing in, and goes on right there.
+    else if (start !== "/" || !goBack("/login")) router.replace(start);
   }, [profile, router]);
 
   useEffect(() => {
@@ -53,7 +64,7 @@ export function LoginForm() {
   async function sendCode(to: string) {
     if (!recaptchaBox.current) return;
     if (!isFirebaseConfigured) {
-      setError("Login is not set up on this computer.");
+      setError("Sign-in is not set up on this computer.");
       return;
     }
     setBusy("sending");
@@ -110,6 +121,8 @@ export function LoginForm() {
     }
   }
 
+  if (profile && !profile.name) return <NameForm profileId={profile.id} />;
+
   if (status === "loading" || status === "signed-in") {
     return (
       <div className="flex flex-col gap-6">
@@ -127,7 +140,7 @@ export function LoginForm() {
     return (
       <EmptyState
         icon={CircleAlert}
-        title="We could not finish logging you in"
+        title="We could not finish signing you in"
         subtitle="Your number is confirmed. Check your internet connection and try again."
         action={
           <div className="flex flex-col gap-3">
@@ -164,7 +177,7 @@ export function LoginForm() {
             error={error}
           />
           <Button type="submit" size="xl" loading={busy === "checking"}>
-            Log in
+            Sign in
           </Button>
           <div className="flex flex-col gap-2">
             <Button
@@ -196,15 +209,12 @@ export function LoginForm() {
               We will send you a code by SMS.
             </p>
           </div>
-          <Input
+          <PhoneInput
             key="phone"
             label="Mobile number"
             name="phone"
-            type="tel"
-            autoComplete="tel"
-            placeholder="98765 43210"
             value={phone}
-            onChange={(event) => setPhone(event.target.value)}
+            onChange={setPhone}
             error={error}
           />
           <Button type="submit" size="xl" loading={busy === "sending"}>
@@ -214,5 +224,48 @@ export function LoginForm() {
       )}
       <div ref={recaptchaBox} />
     </>
+  );
+}
+
+/** The last step for someone new. The page moves on by itself once there is a name. */
+function NameForm({ profileId }: { profileId: string }) {
+  const { setName } = useAuth();
+  const [text, setText] = useState("");
+  const [isChecked, setChecked] = useState(false);
+  const { running, failure, run } = useChange();
+  const name = text.trim();
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    setChecked(true);
+    if (!name) return;
+    void run("name", async () => {
+      await saveName(profileId, name);
+      setName(name);
+    });
+  }
+
+  return (
+    <form noValidate onSubmit={submit} className="flex flex-col gap-6">
+      <div className="flex flex-col gap-2">
+        <h2 className="text-heading-xl">What is your name?</h2>
+        <p className="text-body-md text-fg-secondary">
+          Shops see it with your order.
+        </p>
+      </div>
+      <Input
+        label="Your name"
+        name="name"
+        autoComplete="name"
+        maxLength={60}
+        autoFocus
+        value={text}
+        onChange={(event) => setText(event.target.value)}
+        error={isChecked && !name ? "Enter your name." : failure}
+      />
+      <Button type="submit" size="xl" loading={running !== undefined}>
+        Continue
+      </Button>
+    </form>
   );
 }

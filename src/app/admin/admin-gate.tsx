@@ -41,11 +41,11 @@ export function AdminGate({ children }: { children: ReactNode }) {
     state = (
       <EmptyState
         icon={Lock}
-        title="You are not logged in"
-        subtitle="Log in with a Super Admin number."
+        title="You are not signed in"
+        subtitle="Sign in with a Super Admin number."
         action={
           <Button asChild>
-            <Link href="/login">Log in</Link>
+            <Link href="/login">Sign in</Link>
           </Button>
         }
       />

@@ -8,6 +8,7 @@ import { PinMap } from "@/components/pin-map";
 import { Button } from "@/components/ui/button";
 import { Chip, ChipGroup } from "@/components/ui/chip";
 import { Input } from "@/components/ui/input";
+import { PhoneInput } from "@/components/ui/phone-input";
 import type { ShopCategory } from "@/lib/admin/categories";
 import {
   checkShop,
@@ -19,6 +20,7 @@ import {
   type ShopForm as Form,
 } from "@/lib/admin/shops";
 import { useChange } from "@/lib/use-change";
+import { useMapAddress } from "@/lib/use-map-address";
 import { useStartAtTop } from "@/lib/use-start-at-top";
 import { cn } from "@/lib/utils";
 
@@ -46,6 +48,9 @@ export function ShopForm({
   const [hasOwnCode, setHasOwnCode] = useState(Boolean(shop));
   const [isMapOpen, setMapOpen] = useState(!shop);
   const [failedChecks, setFailedChecks] = useState(0);
+  const fillIn = useMapAddress((update) =>
+    setForm((old) => ({ ...old, address: update(old.address) })),
+  );
 
   const checked = checkShop(form);
   const errors = failedChecks > 0 ? (checked.errors ?? {}) : {};
@@ -142,14 +147,12 @@ export function ShopForm({
           </div>
           <div className={cn(CARD, "flex flex-col gap-6")}>
             <div className="flex flex-col gap-2">
-              <Input
+              <PhoneInput
                 label="Mobile number of the owner"
                 name="owner-phone"
-                type="tel"
                 autoComplete="off"
-                placeholder="98765 43210"
                 value={form.ownerPhone}
-                onChange={(event) => change({ ownerPhone: event.target.value })}
+                onChange={(ownerPhone) => change({ ownerPhone })}
                 error={errors.ownerPhone}
               />
               <p className="text-body-sm text-fg-secondary">
@@ -194,6 +197,7 @@ export function ShopForm({
                 pin={form.pin}
                 error={errors.pin}
                 onPin={(pin) => change({ pin })}
+                onAddress={fillIn}
               />
             ) : (
               <Button variant="secondary" onClick={() => setMapOpen(true)}>

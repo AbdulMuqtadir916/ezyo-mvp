@@ -75,7 +75,11 @@ export async function findLostOrder(
   return data && { id: (data as { id: string }).id, sent: attempt.sent };
 }
 
-export function isSameCart(sent: Sent, addressId: string, lines: CartLine[]) {
+export function isSameCart(
+  sent: Sent,
+  addressId: string | null,
+  lines: CartLine[],
+) {
   return sent.addressId === addressId && isSame(sent.lines, lines);
 }
 

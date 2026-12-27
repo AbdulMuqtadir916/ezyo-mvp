@@ -13,7 +13,7 @@ export function SearchBar({ label, ...props }: SearchBarProps) {
         enterKeyHint="search"
         autoComplete="off"
         placeholder={label}
-        className="min-w-0 flex-1 bg-transparent text-body-md text-fg outline-none placeholder:text-fg-placeholder"
+        className="min-w-0 flex-1 bg-transparent text-body-md text-ellipsis text-fg outline-none placeholder:text-fg-placeholder"
         {...props}
       />
     </label>

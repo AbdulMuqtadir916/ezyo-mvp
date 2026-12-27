@@ -8,7 +8,7 @@ vi.mock("@/lib/firebase/admin", () => ({
 
 import { sendAlert } from "./send";
 
-const alert = { title: "t", body: "b", url: "/", tag: "x" };
+const text = { title: "t", body: "b", url: "/", tag: "x" };
 const ok = {};
 const bad = (code: string) => ({ error: { code } });
 
@@ -18,8 +18,8 @@ beforeEach(() => {
 });
 afterEach(() => vi.useRealTimers());
 
-async function run(tokens: string[]) {
-  const result = sendAlert({ ...alert, tokens });
+async function run(tokens: string[], hasPopUp = false) {
+  const result = sendAlert({ ...text, hasPopUp, tokens });
   await vi.runAllTimersAsync();
   return result;
 }
@@ -29,8 +29,11 @@ test("sends only data, which public/sw.js shows", async () => {
   send.mockResolvedValue({ responses: [ok] });
   expect(await run(["a"])).toEqual({ gone: [], failed: [] });
   expect(send).toHaveBeenCalledTimes(1);
-  expect(send.mock.calls[0][0].data).toEqual(alert);
+  expect(send.mock.calls[0][0].data).toEqual(text);
   expect(send.mock.calls[0][0].notification).toBeUndefined();
+
+  await run(["a"], true);
+  expect(send.mock.lastCall?.[0].data).toEqual({ ...text, popUp: "yes" });
 });
 
 test("tries again only for the phones that failed", async () => {

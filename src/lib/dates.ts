@@ -17,6 +17,10 @@ export const formatDate = (day: string) => date.format(new Date(day));
 export const dayInIndia = (time: number) =>
   new Date(time + INDIA_MS).toISOString().slice(0, 10);
 
+/** How many minutes of the day have passed in India at this time. */
+export const minuteInIndia = (time: number) =>
+  Math.floor(((time + INDIA_MS) % DAY_MS) / 60_000);
+
 /** How many days there are from one day to another. Negative when that one is over. */
 export const daysBetween = (from: string, to: string) =>
   (Date.parse(to) - Date.parse(from)) / DAY_MS;

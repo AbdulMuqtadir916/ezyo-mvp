@@ -33,5 +33,5 @@ export async function POST(request: Request) {
 }
 
 function unauthorized() {
-  return Response.json({ error: "Log in again." }, { status: 401 });
+  return Response.json({ error: "Sign in again." }, { status: 401 });
 }

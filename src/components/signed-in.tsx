@@ -13,13 +13,13 @@ import type { Profile } from "@/lib/auth/complete-login";
 export type FrameComponent = ComponentType<{ children: ReactNode }>;
 
 type SignedInProps = {
-  /** Says why logging in helps here. */
+  /** Says why signing in helps here. */
   why: string;
   frame?: FrameComponent;
   children: (profile: Profile) => ReactNode;
 };
 
-/** Shows customer content after login, and the way to log in before it. */
+/** Shows customer content to people who are signed in, and everyone else how to do that. */
 export function SignedIn({
   why,
   frame: Frame = NoFrame,
@@ -45,11 +45,11 @@ export function SignedIn({
         <Frame>
           <EmptyState
             icon={User}
-            title="You are not logged in"
+            title="You are not signed in"
             subtitle={why}
             action={
               <Button asChild>
-                <Link href="/login">Log in</Link>
+                <Link href="/login">Sign in</Link>
               </Button>
             }
           />

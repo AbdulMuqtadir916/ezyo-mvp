@@ -5,21 +5,25 @@ select plan(78);
 
 -- Before login, and after login without a profile ------------------------------
 
-select is_empty(
-  $$ select t.relname, p.privilege
+select set_eq(
+  $$ select t.relname::text, p.privilege
      from pg_class t, unnest('{select,insert,update,delete}'::text[]) as p (privilege)
      where t.relnamespace = 'public'::regnamespace and t.relkind in ('r', 'v', 'm', 'p')
        and (has_table_privilege('anon', t.oid, p.privilege)
          or (p.privilege <> 'delete' and has_any_column_privilege('anon', t.oid, p.privilege))) $$,
-  'nothing can be read or changed before login');
-select is_empty(
-  $$ select proname from pg_proc
+  $$ values ('catalog_node', 'select'), ('product_details', 'select'),
+       ('size_variant', 'select'), ('weight_config', 'select') $$,
+  'before login, only what shops sell can be read, and nothing can be changed');
+select set_eq(
+  $$ select proname::text from pg_proc
      where pronamespace = 'public'::regnamespace and has_function_privilege('anon', oid, 'execute') $$,
-  'no function can be called before login');
-select is_empty(
-  $$ select tablename, policyname from pg_policies
+  $$ values ('nearby_shops'), ('quote_cart'), ('is_visible'), ('child_kind') $$,
+  'before login, only these functions can be called');
+select set_eq(
+  $$ select tablename::text from pg_policies
      where schemaname = 'public' and roles <> '{authenticated}' $$,
-  'every policy is for logged-in people only');
+  $$ values ('catalog_node'), ('product_details'), ('size_variant'), ('weight_config') $$,
+  'every other policy is for logged-in people only');
 select is_empty(
   $$ select t.relname from pg_class t
      where t.relnamespace = 'public'::regnamespace and t.relkind in ('r', 'p')

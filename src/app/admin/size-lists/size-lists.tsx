@@ -30,6 +30,7 @@ export function SizeLists() {
     <>
       <AdminList
         title="Size lists"
+        backHref="/admin/manage"
         things="size lists"
         icon={Ruler}
         loaded={

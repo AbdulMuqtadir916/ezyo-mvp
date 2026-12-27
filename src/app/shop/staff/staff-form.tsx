@@ -6,6 +6,7 @@ import { ListPage } from "@/components/list-page";
 import { Button } from "@/components/ui/button";
 import { Chip, ChipGroup } from "@/components/ui/chip";
 import { Input } from "@/components/ui/input";
+import { PhoneInput } from "@/components/ui/phone-input";
 import { Switch } from "@/components/ui/switch";
 import { toInternationalPhone } from "@/lib/phone";
 import type { MyShop } from "@/lib/shop/my-shop";
@@ -91,7 +92,7 @@ export function StaffForm({ shop, member, backHref, onDone }: StaffFormProps) {
             ) : (
               <div className={cn(CARD, "flex flex-col gap-6")}>
                 <p className="text-body-md text-fg-secondary">
-                  They log in with this mobile number, and then see your shop.
+                  They sign in with this mobile number, and then see your shop.
                 </p>
                 <Input
                   label="Name"
@@ -104,14 +105,12 @@ export function StaffForm({ shop, member, backHref, onDone }: StaffFormProps) {
                     isChecked && !name.trim() ? "Enter their name." : undefined
                   }
                 />
-                <Input
+                <PhoneInput
                   label="Mobile number"
                   name="staff-phone"
-                  type="tel"
                   autoComplete="off"
-                  placeholder="98765 43210"
                   value={phone}
-                  onChange={(event) => setPhone(event.target.value)}
+                  onChange={setPhone}
                   error={
                     isChecked && !fullPhone
                       ? "Enter a valid mobile number, such as 98765 43210."

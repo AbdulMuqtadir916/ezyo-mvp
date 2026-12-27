@@ -1,4 +1,6 @@
-import type { ReactNode } from "react";
+"use client";
+
+import { useEffect, useRef, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 type BottomBarProps = { className?: string; children: ReactNode };
@@ -8,8 +10,26 @@ type BottomBarProps = { className?: string; children: ReactNode };
  * when there is nothing in it.
  */
 export function BottomBar({ className, children }: BottomBarProps) {
+  const ref = useRef<HTMLDivElement>(null);
+
+  // How much room it takes, for the pop-up of a new order, which stays above it.
+  useEffect(() => {
+    const { style } = document.documentElement;
+    const observer = new ResizeObserver(([{ target }]) => {
+      const isAtBottom = getComputedStyle(target).position === "sticky";
+      const height = isAtBottom ? target.clientHeight : 0;
+      style.setProperty("--bottom-bar", `${height}px`);
+    });
+    if (ref.current) observer.observe(ref.current);
+    return () => {
+      observer.disconnect();
+      style.removeProperty("--bottom-bar");
+    };
+  }, []);
+
   return (
     <div
+      ref={ref}
       className={cn(
         "theme-navy pointer-events-none sticky bottom-0 z-10 mt-auto p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] *:pointer-events-auto empty:hidden",
         className,

@@ -97,7 +97,13 @@ export function shopText(event: PushEvent): Text | null {
   }
 }
 
-export type Alert = Text & { tokens: string[]; url: string; tag: string };
+export type Alert = Text & {
+  tokens: string[];
+  url: string;
+  tag: string;
+  /** An open page of Ezyo has a pop-up for it, so there it needs no notification. */
+  hasPopUp: boolean;
+};
 
 /** The alerts of one event. Sides without a phone are left out. */
 export function alertsFor(event: PushEvent): Alert[] {
@@ -108,12 +114,14 @@ export function alertsFor(event: PushEvent): Alert[] {
       tokens: event.customer_tokens,
       url: `/orders/${id}`,
       tag: `order-${id}`,
+      hasPopUp: false,
     },
     {
       text: shopText(event),
       tokens: event.shop_tokens,
       url: `/shop?order=${id}`,
       tag: `shop-order-${id}`,
+      hasPopUp: event.to_status === "new",
     },
   ].flatMap(({ text, ...alert }) =>
     text && alert.tokens.length > 0 ? [{ ...text, ...alert }] : [],

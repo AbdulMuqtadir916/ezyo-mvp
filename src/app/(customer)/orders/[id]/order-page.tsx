@@ -22,7 +22,6 @@ import { Button } from "@/components/ui/button";
 import { UpiDetails } from "@/components/upi-details";
 import { isId } from "@/lib/customer/browse";
 import {
-  formatTime,
   loadOrder,
   paymentText,
   STATUS_TEXT,
@@ -35,6 +34,7 @@ import {
   amountOf,
   FINISHED,
   formatDay,
+  formatTime,
   isEstimate,
   orderNumber,
   timeLeft,
@@ -48,7 +48,7 @@ import { OrderSteps } from "./order-steps";
 export function OrderPage() {
   const { id } = useParams<{ id: string }>();
   return (
-    <SignedIn why="Log in to see your order.">
+    <SignedIn why="Sign in to see your order.">
       {(profile) => <Loader key={id} customerId={profile.id} id={id} />}
     </SignedIn>
   );
@@ -76,7 +76,7 @@ function Loader({ customerId, id }: { customerId: string; id: string }) {
         subtitle="Check the link, or look at your orders."
         action={
           <Button asChild>
-            <Link href="/orders">Your orders</Link>
+            <Link href="/orders">My orders</Link>
           </Button>
         }
       />

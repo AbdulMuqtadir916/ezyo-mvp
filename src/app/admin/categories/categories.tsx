@@ -24,6 +24,7 @@ export function ShopCategories() {
     <>
       <AdminList
         title="Shop categories"
+        backHref="/admin/manage"
         things="categories"
         icon={Shapes}
         loaded={categories}
