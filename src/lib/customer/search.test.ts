@@ -4,7 +4,7 @@ vi.mock("@/lib/supabase/client", () => ({ getSupabase: vi.fn() }));
 
 import { getSupabase } from "@/lib/supabase/client";
 import type { NearbyShop } from "./nearby-shops";
-import { searchProducts, searchShops } from "./search";
+import { findShopsWith, searchProducts, searchShops } from "./search";
 
 type Node = {
   id: string;
@@ -58,7 +58,11 @@ beforeEach(() => {
       const ids = asked.id?.[0];
       if (Array.isArray(ids)) {
         requests.push({ ids });
-        return nodes.filter(({ id }) => ids.includes(id));
+        const kind = asked.node_type?.[0] ?? null;
+        return nodes.filter(
+          ({ id, node_type }) =>
+            ids.includes(id) && (kind === null || node_type === kind),
+        );
       }
       const after = (ids as string | undefined) ?? "";
       requests.push({ page: after });
@@ -169,10 +173,14 @@ it("does not find what is hidden, also for the shop's own staff", async () => {
   expect((await searchShops([shop], "festival")).found.size).toBe(0);
 });
 
-it("leaves out what was deleted or hidden a moment ago", async () => {
-  catalogues.e = [product("Brown bread"), product("White bread")];
+it("leaves out what was deleted, hidden or made a category a moment ago", async () => {
+  catalogues.e = [
+    product("Brown bread"),
+    product("Rye bread"),
+    product("White bread"),
+  ];
   await searchIn("e", "bread");
-  catalogues.e = [product("White bread")];
+  catalogues.e = [category("Rye bread"), product("White bread")];
   expect(await searchIn("e", "bread")).toEqual(asTyped("White bread"));
 });
 
@@ -250,6 +258,35 @@ it("finds shops by name, by kind and by what they sell", async () => {
     ["basket", "Potatoes"],
     ["corner", "Cotton shirt"],
   ]);
+});
+
+it("finds the shops that sell something in a category", async () => {
+  catalogues.deep = [
+    // More than the API gives at once.
+    ...Array.from({ length: 1000 }, (_, index) => category(`Aisle ${index}`)),
+    category("Dairy"),
+    category("Milk", "Dairy"),
+    product("Toned milk", "Milk"),
+  ];
+  catalogues.empty = [
+    category("Meat"),
+    category("Chicken", "Meat"),
+    product("Eggs"),
+  ];
+  // The shop's own staff can read what it hides.
+  catalogues.hiding = [
+    category("Dairy"),
+    product("Curd", "Dairy", { is_hidden: true }),
+    category("Bakery", null, true),
+    product("Bread", "Bakery"),
+    product("Dairy whitener"),
+  ];
+  const find = async (name: string) => [
+    ...(await findShopsWith(Object.keys(catalogues), name)),
+  ];
+  expect(await find("Dairy")).toEqual(["deep"]);
+  expect(await find("Meat")).toEqual([]);
+  expect(await find("Bakery")).toEqual([]);
 });
 
 it("shows similar shops when nothing fits", async () => {
