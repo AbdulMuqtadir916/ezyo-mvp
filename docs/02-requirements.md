@@ -29,7 +29,7 @@ Super Admin screens for shops and owners, shop categories, admin size templates,
 | FR11 | As a seller, I move the order to Delivered and record payment | Must | Delivered requires Cash or UPI recorded |
 | FR12 | As staff, I cancel an accepted order with a reason; as a customer, I cancel only while New | Must | Reason required; customer cancel refused after New |
 | FR13 | As an owner, I add staff with presets and tick boxes | Must | Staff without a permission get 403; alerts go only to owner and staff with alerts on |
-| FR14 | As sellers and customers, we get push notifications | Must | Firebase web push for new order, confirm/decline, auto-cancel and every status change; a pop-up and a sound on every page while Ezyo is open |
+| FR14 | As sellers and customers, we get push notifications | Must | Firebase web push for new order, confirm/decline, auto-cancel and every status change; a pop-up and a sound on every page while Ezyo is open, for a shop about new orders and for a customer about every change of the shop. Shops hear an alarm and customers a softer sound, both Ezyo's own, and can pick another in Profile; with Ezyo closed the phone plays its own |
 | FR15 | As an owner and Super Admin, I view the activity log | Should | Every change logged with who, what, before, after, shop, time; staff cannot view |
 | FR16 | As Super Admin, I manage offline subscriptions | Could | Owner taps "Paid, notify Ezyo"; confirm adds a month; reminders 5 days before and on lapse; hidden after 3-day grace |
 | FR17 | As owner and Super Admin, I see dashboards | Should | Metrics listed under admin needs |
