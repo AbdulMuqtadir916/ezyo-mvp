@@ -15,11 +15,12 @@ import { EmptyState } from "@/components/empty-state";
 import { InstallCard } from "@/components/install-card";
 import { OfferCard } from "@/components/offer-card";
 import { LoadFailed, LoadingCards } from "@/components/signed-in";
+import { SimilarNote } from "@/components/similar-note";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SearchBar } from "@/components/ui/search-bar";
 import { WithPlace } from "@/components/with-place";
-import { findShopsSelling, findShopsWith } from "@/lib/customer/browse";
+import { findShopsWith, searchShops } from "@/lib/customer/browse";
 import {
   categoryImage,
   findCategory,
@@ -471,26 +472,19 @@ function TileContent({ name, isChosen = false }: TileContentProps) {
   );
 }
 
-/** Shops with this name or category, and shops that sell something that fits. */
 function Found({ shops, text }: { shops: NearbyShop[]; text: string }) {
   const settled = useSettled(text);
-  const ids = shops.map((shop) => shop.id);
-  const selling = useLoad(`${ids.join()} ${settled}`, () =>
-    findShopsSelling(ids, settled),
+  const search = useLoad(
+    `${shops.map((shop) => shop.id).join()} ${settled}`,
+    () => searchShops(shops, settled),
   );
 
-  if (selling.status === "loading") return <LoadingCards />;
-  if (selling.status === "error") {
-    return <LoadFailed title="We could not search" retry={selling.reload} />;
+  if (search.status === "loading") return <LoadingCards />;
+  if (search.status === "error") {
+    return <LoadFailed title="We could not search" retry={search.reload} />;
   }
-  const words = settled.toLowerCase().split(/\s+/);
-  const found = shops.filter((shop) => {
-    const about = `${shop.name} ${shop.category}`.toLowerCase();
-    return (
-      selling.data.has(shop.id) || words.every((word) => about.includes(word))
-    );
-  });
-  if (found.length === 0) {
+  const { found, onlySimilar } = search.data;
+  if (found.size === 0) {
     return (
       <EmptyState
         icon={SearchX}
@@ -501,10 +495,17 @@ function Found({ shops, text }: { shops: NearbyShop[]; text: string }) {
   }
   return (
     <div className="flex flex-col gap-4 p-4">
-      <h1 className="text-heading-lg">
-        {found.length} {found.length === 1 ? "shop" : "shops"} found
-      </h1>
-      <ShopGrid shops={found} selling={selling.data} text={settled} />
+      <div className="flex flex-col gap-1">
+        <h1 className="text-heading-lg">
+          {found.size} {found.size === 1 ? "shop" : "shops"} found
+        </h1>
+        {onlySimilar ? <SimilarNote text={settled} /> : null}
+      </div>
+      <ShopGrid
+        shops={shops.filter((shop) => found.has(shop.id))}
+        selling={found}
+        text={settled}
+      />
     </div>
   );
 }
@@ -512,7 +513,7 @@ function Found({ shops, text }: { shops: NearbyShop[]; text: string }) {
 type ShopGridProps = {
   shops: NearbyShop[];
   /** What each shop sells that fits the search. */
-  selling?: Map<string, string>;
+  selling?: Map<string, string | undefined>;
   text?: string;
 };
 
