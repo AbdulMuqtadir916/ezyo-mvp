@@ -10,6 +10,7 @@ import { describeError } from "@/lib/supabase/describe-error";
 import type { Address } from "./addresses";
 import { findCategory } from "./category-image";
 import type { NearbyShop } from "./nearby-shops";
+import { findSimilar } from "./similar";
 
 const NODE = "id, parent_id, name, image_urls, is_hidden";
 const DETAILS = `brand, unit, variant_mode, mrp, selling_price, in_stock,
@@ -17,6 +18,11 @@ const DETAILS = `brand, unit, variant_mode, mrp, selling_price, in_stock,
   weight_config(unit, price_per_unit, min_qty, max_qty, step)`;
 const ITEM = `${NODE}, product_details(${DETAILS})`;
 const MOST_RESULTS = 200;
+const MOST_SIMILAR = 50;
+/** The API does not give more at once. */
+const MOST_ROWS = 1000;
+/** People try a search several times, and then open a shop with it. */
+const KEEP_NAMES_MS = 5 * 60 * 1000;
 const MOST_RECENT = 10;
 /** Enough to find those ten, unless someone orders the same few things every time. */
 const ORDERS_TO_LOOK_AT = 20;
@@ -36,6 +42,9 @@ const visibleNodes = (shopId: string, columns: string) =>
     .eq("is_visible", true);
 
 const SIZES = { referencedTable: "product_details.size_variant" };
+
+/** Products, and the categories that have something in them. */
+const NOT_EMPTY = "node_type.eq.product,child_kind.neq.empty";
 
 /** The shop as seen from this place. Null when it does not deliver there. */
 export async function loadShop(
@@ -156,11 +165,25 @@ export async function loadPhotos(productIds: string[]) {
   return new Map(nodes.map(({ id, image_urls }) => [id, image_urls[0]]));
 }
 
-/**
- * Products at any depth that fit every word: with their name, their brand, or the name of a
- * category they are in. What has every word in its own name comes first.
- */
+/** Products at any depth that fit a search. When there are none, those that are similar. */
 export async function searchProducts(
+  shopId: string,
+  text: string,
+  categories: Category[],
+) {
+  const products = await findProducts(shopId, text, categories);
+  if (products.length > 0) return { products, onlySimilar: false };
+  return {
+    products: await findSimilarProducts(shopId, text, categories),
+    onlySimilar: true,
+  };
+}
+
+/**
+ * What fits every word: with its name, its brand, or the name of a category it is in. What
+ * has every word in its own name comes first.
+ */
+async function findProducts(
   shopId: string,
   text: string,
   categories: Category[],
@@ -197,15 +220,122 @@ export async function searchProducts(
     .map(({ details, ...item }) => ({ ...item, product_details: details }));
 }
 
+async function findSimilarProducts(
+  shopId: string,
+  text: string,
+  categories: Category[],
+) {
+  const products = (await loadNames(shopId))
+    .filter(({ product_details }) => product_details)
+    .map(({ id, parent_id, name, product_details }) => {
+      const path = pathTo(categories, parent_id) ?? [];
+      const more = [product_details?.brand, ...path.map((one) => one.name)];
+      return { id, name, more: more.join(" ") };
+    });
+  const ids = findSimilar(text, products)
+    .slice(0, MOST_SIMILAR)
+    .map(({ id }) => id);
+  if (ids.length === 0) return [];
+
+  const { data } = await visibleNodes(shopId, ITEM)
+    .in("id", ids)
+    .order("sort_order", SIZES)
+    .throwOnError();
+  const items = new Map(
+    (data as unknown as ShopItem[]).map((item) => [item.id, item]),
+  );
+  return ids.flatMap((id) => items.get(id) ?? []);
+}
+
+/**
+ * The shops with a name or a kind that fits a search, and those that sell something that
+ * fits, each with that thing. When there are none, those where it is similar.
+ */
+export async function searchShops(shops: NearbyShop[], text: string) {
+  const ids = shops.map(({ id }) => id);
+  const selling = await findShopsSelling(ids, text);
+  const words = wordsOf(text.toLowerCase());
+  const fitting = shops.filter(({ id, name, category }) => {
+    const about = `${name} ${category}`.toLowerCase();
+    return selling.has(id) || words.every((word) => about.includes(word));
+  });
+  if (fitting.length > 0) {
+    const found = new Map(fitting.map(({ id }) => [id, selling.get(id)]));
+    return { found, onlySimilar: false };
+  }
+
+  const nodes = await Promise.all(ids.map(loadNames));
+  const similar = findSimilar(text, [
+    ...shops.map(({ id, name, category }) => ({
+      shopId: id,
+      name,
+      more: category,
+      item: undefined,
+    })),
+    ...nodes.flat().map(({ shop_id, name, product_details }) => ({
+      shopId: shop_id,
+      name,
+      more: product_details?.brand ?? undefined,
+      item: name,
+    })),
+  ]);
+  const found = new Map<string, string | undefined>();
+  for (const { shopId, item } of similar) {
+    if (!found.get(shopId)) found.set(shopId, item);
+  }
+  return { found, onlySimilar: true };
+}
+
+type NamedNode = {
+  id: string;
+  shop_id: string;
+  parent_id: string | null;
+  name: string;
+  /** Null for a category. */
+  product_details: { brand: string | null } | null;
+};
+
+const names = new Map<string, { until: number; nodes: Promise<NamedNode[]> }>();
+
+/** Everything a shop sells, and its categories, to compare the names with a search. */
+function loadNames(shopId: string): Promise<NamedNode[]> {
+  const known = names.get(shopId);
+  if (known && Date.now() < known.until) return known.nodes;
+
+  const nodes = loadAllNames(shopId);
+  names.set(shopId, { until: Date.now() + KEEP_NAMES_MS, nodes });
+  nodes.catch(() => names.delete(shopId));
+  return nodes;
+}
+
+async function loadAllNames(shopId: string) {
+  const nodes: NamedNode[] = [];
+  let page: NamedNode[];
+  do {
+    const { data } = await visibleNodes(
+      shopId,
+      "id, shop_id, parent_id, name, product_details(brand)",
+    )
+      .or(NOT_EMPTY)
+      .order("name")
+      .order("id")
+      .range(nodes.length, nodes.length + MOST_ROWS - 1)
+      .throwOnError();
+    page = data as unknown as NamedNode[];
+    nodes.push(...page);
+  } while (page.length === MOST_ROWS);
+  return nodes;
+}
+
 /** One product or category that fits every word, for each of these shops that has one. */
-export async function findShopsSelling(shopIds: string[], text: string) {
+async function findShopsSelling(shopIds: string[], text: string) {
   const filters = toFilters(text);
   let nodes = getSupabase()
     .from("catalog_node")
     .select(withBrands("shop_id, name", filters))
     .in("shop_id", shopIds)
     .eq("is_visible", true)
-    .or("node_type.eq.product,child_kind.neq.empty");
+    .or(NOT_EMPTY);
   for (const { brand, pattern, either } of filters) {
     nodes = nodes.ilike(`${brand}.brand`, pattern).or(either);
   }

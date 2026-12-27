@@ -4,12 +4,14 @@ vi.mock("@/lib/supabase/client", () => ({ getSupabase: vi.fn() }));
 
 import type { Category, ProductDetails } from "@/lib/shop/catalogue";
 import { getSupabase } from "@/lib/supabase/client";
+import type { NearbyShop } from "./nearby-shops";
 import {
   inTreeOrder,
   isId,
   pickAlike,
   pickRecent,
   searchProducts,
+  searchShops,
   toFilters,
   withRecent,
   type ShopItem,
@@ -18,6 +20,38 @@ import {
 afterEach(() => {
   vi.useRealTimers();
 });
+
+/** What was called to make a request, such as ["eq", "shop_id", "a"]. */
+type Call = [method: string, ...values: unknown[]];
+
+/** Answers every request to the API by what was called for it. */
+function mockApi(answer: (calls: Call[]) => unknown[]) {
+  vi.mocked(getSupabase).mockImplementation(() => {
+    const calls: Call[] = [];
+    const request: object = new Proxy(
+      {},
+      {
+        get:
+          (_, method: string) =>
+          (...values: unknown[]) => {
+            if (method === "throwOnError") {
+              return Promise.resolve().then(() => ({ data: answer(calls) }));
+            }
+            calls.push([method, ...values]);
+            return request;
+          },
+      },
+    );
+    return request as ReturnType<typeof getSupabase>;
+  });
+}
+
+/** The first of these calls with this method, and with this first value if there is one. */
+const asks = (calls: Call[], method: string, first?: unknown, skip = 0) =>
+  calls.filter(
+    ([name, value]) =>
+      name === method && (first === undefined || value === first),
+  )[skip];
 
 const category = (
   id: string,
@@ -86,26 +120,140 @@ it("shows what has the words in its own name first, also when the rest is cut of
   const all = Array.from({ length: 199 }, (_, index) => item(`Atta ${index}`));
   all.push(item("Brown rice"));
 
-  vi.mocked(getSupabase).mockImplementation(() => {
-    let answer = all;
-    const request: object = new Proxy(
-      {},
-      {
-        get: (_, method) => (column: unknown) => {
-          if (method === "ilike" && column === "name") answer = named;
-          return method === "throwOnError"
-            ? Promise.resolve({ data: answer })
-            : request;
-        },
-      },
-    );
-    return request as ReturnType<typeof getSupabase>;
-  });
-  const found = (await searchProducts("shop", " RICE", [])).map(
-    ({ name }) => name,
-  );
+  mockApi((calls) => (asks(calls, "ilike", "name") ? named : all));
+  const { products, onlySimilar } = await searchProducts("shop", " RICE", []);
+  const found = products.map(({ name }) => name);
   expect(found.slice(0, 3)).toEqual(["Brown rice", "Rice flour", "Atta 0"]);
   expect(found).toHaveLength(200);
+  expect(onlySimilar).toBe(false);
+});
+
+const node = (
+  shop_id: string,
+  name: string,
+  { parent_id = null as string | null, brand = null as string | null } = {},
+) => ({ id: name, shop_id, parent_id, name, product_details: { brand } });
+
+/** An API where nothing fits as typed. It has these names, and the details of all of them. */
+function mockNames(...nodes: { id: string; shop_id: string }[]) {
+  const answers = vi.fn((calls: Call[]) => {
+    const [, from, to] = asks(calls, "range") ?? [];
+    const [, , shopId] = asks(calls, "eq", "shop_id") ?? [];
+    if (from !== undefined) {
+      return nodes
+        .filter(({ shop_id }) => shop_id === shopId)
+        .slice(Number(from), Number(to) + 1);
+    }
+    const [, , ids] = asks(calls, "in", "id") ?? [];
+    return nodes.filter(({ id }) =>
+      (ids as string[] | undefined)?.includes(id),
+    );
+  });
+  mockApi(answers);
+  return {
+    /** How often names were asked for. */
+    loads: () =>
+      answers.mock.calls.filter(([calls]) => asks(calls, "range")).length,
+  };
+}
+
+const typedIn = async (
+  shopId: string,
+  text: string,
+  categories = [vegetables],
+) => {
+  const { products, onlySimilar } = await searchProducts(
+    shopId,
+    text,
+    categories,
+  );
+  expect(onlySimilar).toBe(true);
+  return products.map(({ name }) => name);
+};
+const vegetables = category("vegetables", null, "Vegetables");
+
+it("shows similar products when nothing fits: by name, brand or category", async () => {
+  mockNames(
+    node("a", "Butter"),
+    node("a", "Butter 100 g", { brand: "Amul" }),
+    node("a", "Tomatoes", { parent_id: "vegetables" }),
+    // A category has no details. It is no product.
+    { ...node("a", "Vegetables"), product_details: null } as never,
+  );
+  expect(await typedIn("a", "tamatos")).toEqual(["Tomatoes"]);
+  expect(await typedIn("a", "amool buter")).toEqual(["Butter 100 g"]);
+  expect(await typedIn("a", "vegitables")).toEqual(["Tomatoes"]);
+  expect(await typedIn("a", "petrol")).toEqual([]);
+});
+
+it("loads the names of a big shop in parts, and keeps them for five minutes", async () => {
+  vi.useFakeTimers();
+  const many = Array.from({ length: 1000 }, (_, index) =>
+    node("big", `Rice ${index}`),
+  );
+  const api = mockNames(...many, node("big", "Tomatoes"));
+  expect(await typedIn("big", "tamatos")).toEqual(["Tomatoes"]);
+  expect(api.loads()).toBe(2);
+  // Similar things are less likely to be the right ones, so there are not many of them.
+  expect(await typedIn("big", "ryce")).toHaveLength(50);
+  expect(api.loads()).toBe(2);
+  vi.advanceTimersByTime(5 * 60 * 1000);
+  await typedIn("big", "ryce");
+  expect(api.loads()).toBe(4);
+});
+
+it("asks for the names again when that failed", async () => {
+  mockApi((calls) => {
+    if (asks(calls, "range")) throw new TypeError("Failed to fetch");
+    return [];
+  });
+  await expect(searchProducts("later", "tamatos", [])).rejects.toThrow(
+    "Failed to fetch",
+  );
+  mockNames(node("later", "Tomatoes"));
+  expect(await typedIn("later", "tamatos")).toEqual(["Tomatoes"]);
+});
+
+const shops = [
+  { id: "basket", name: "Fresh Basket", category: "Grocery" },
+  { id: "corner", name: "Style Corner", category: "Clothing" },
+] as NearbyShop[];
+
+it("finds shops by name, by kind and by what they sell", async () => {
+  mockApi((calls) =>
+    String(asks(calls, "or", undefined, 1)).includes("%shirt%")
+      ? [{ shop_id: "corner", name: "T-shirt" }]
+      : [],
+  );
+  const found = async (text: string) => {
+    const search = await searchShops(shops, text);
+    expect(search.onlySimilar).toBe(false);
+    return [...search.found];
+  };
+  expect(await found("Basket fresh")).toEqual([["basket", undefined]]);
+  expect(await found("cloth")).toEqual([["corner", undefined]]);
+  expect(await found("shirt")).toEqual([["corner", "T-shirt"]]);
+});
+
+it("shows similar shops when nothing fits", async () => {
+  mockNames(
+    node("basket", "Tomatoes"),
+    node("basket", "Tomato ketchup"),
+    node("corner", "Cotton shirt"),
+  );
+  const found = async (text: string) => {
+    const search = await searchShops(shops, text);
+    expect(search.onlySimilar).toBe(true);
+    return [...search.found];
+  };
+  expect(await found("fresh baskit")).toEqual([["basket", undefined]]);
+  expect(await found("grocry")).toEqual([["basket", undefined]]);
+  expect(await found("tamatoes")).toEqual([["basket", "Tomatoes"]]);
+  expect(await found("tamatoes shirrt")).toEqual([
+    ["basket", "Tomatoes"],
+    ["corner", "Cotton shirt"],
+  ]);
+  expect(await found("petrol")).toEqual([]);
 });
 
 it("knows an id from other text", () => {
