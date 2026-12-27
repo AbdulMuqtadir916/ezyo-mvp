@@ -261,7 +261,7 @@ it("shows similar shops when nothing fits", async () => {
   expect(await found("fresh baskit")).toEqual([["basket", undefined]]);
   expect(await found("grocry")).toEqual([["basket", undefined]]);
   expect(await found("vegitables")).toEqual([["basket", "Vegetables"]]);
-  expect(await found("tamatoes shirrt")).toEqual([
+  expect(await found("tamatoes shrit")).toEqual([
     ["basket", "Tomatoes"],
     ["corner", "Cotton shirt"],
   ]);
