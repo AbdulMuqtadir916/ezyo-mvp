@@ -9,11 +9,12 @@ Ezyo is for **every kind of shop, in and around Hyderabad**: kirana stores, meat
 ## In short
 
 - **Start with Borzo.** Its order form gave a price for all 11 trips we tried, in every part of Hyderabad and on its edges, and it takes groceries, food, medicine and clothes. Only Borzo shows its prices, a price before booking and a test server in public. It asks for no minimum, names no fee for its API and needs the least customer data.
-- **On one condition:** Borzo confirms in writing which goods our shops may send. Fresh goods are the open point: its pages disagree about meat, chicken, fish, milk, fruit and vegetables.
+- **On two conditions, both in writing:** Borzo says which goods our shops may send, and it allows an app with many shops to use its service. With the goods, the open point is fresh ones: its pages disagree about meat, chicken, fish, milk, fruit and vegetables.
 - **Write to Adloggs and Prorouting on the same day.** Each reaches several couriers through one connection. Adloggs is the second choice: it names almost every kind of shop, from kirana stores and butchers to chemists, and areas all over Hyderabad. Both give their prices only on request, and the wallet at Adloggs is filled in advance.
 - **Riders are switched on per kind of shop**, once the partner has confirmed its goods. All other shops go on delivering themselves.
 - **Medical shops need a decision of their own**, because the law on medicines ordered through an app is not settled.
-- **The shop books the rider** with a tap, after seeing the price, and pays it. A rider costs ₹50 to ₹59 for 2 km and ₹80 to ₹94 for 5 km, depending on the time of day. The customer pays the delivery fee from the checkout, as today.
+- **The shop books the rider** with a tap, after seeing the price, and pays it. In four checks a rider cost ₹50 to ₹59 for 2 km and ₹80 to ₹94 for 5 km. It can be more at busy times. The customer pays the delivery fee from the checkout, as today.
+- **Extra charges are the shop's cost too:** waiting, cancelling late and the way back. Borzo bills them to the account, so each shop should have [one of its own](#borzo-in-detail).
 - **At first only for orders paid by UPI**, before the rider leaves. Cash collected by a rider comes later.
 - **The launch does not wait.** Shops deliver themselves until a partner is tested.
 
@@ -29,7 +30,7 @@ A dash means that there is no way in for us yet, so the question did not come up
 | **Hyderabad** | [Yes](https://borzodelivery.com/in/hyderabad), prices in [every part of the city](#borzo-in-detail) | [Yes](https://www.shiprocket.in/quick/), one of 7 cities. It names no areas | [Yes](https://porter.in/two-wheelers/hyderabad), names about 30 areas, from Patancheru and Miyapur to Secunderabad and Charminar | Parcels: *not confirmed* | Uber Direct: not found, [Bengaluru](https://www.outlookbusiness.com/news/uber-launches-uber-direct-on-ondc-in-bengaluru-adds-metro-ticketing-on-its-app) since Dec 2025. [Uber Parcel](https://www.uber.com/in/en/b/courier-services/hyderabad-telangana-in/) is here, also in the suburbs, but only booked by hand | Not found, [Bengaluru](https://www.entrepreneur.com/en-in/news-and-trends/ola-introduces-all-electric-parcel-services-in-bengaluru/463303) since Oct 2023 |
 | **Hours** | [Day and night](https://borzodelivery.com/in/terms-and-conditions), if a rider is free | [Day and night](https://www.shiprocket.in/quick/food-delivery-services/) | [Day and night](https://porter.in/spot-faq) | – | – | – |
 | **Time** | The [order form](https://borzodelivery.com/in/order) promised a rider in 2 minutes, at the shop after 10 to 70. Delivered in [60 to 90](https://borzodelivery.com/in/hyderabad) | [10 minutes to 1 hour](https://www.shiprocket.in/quick/food-delivery-services/) | Not given | – | – | – |
-| **Price up to 5 kg** | 1 to 2 km ₹50 to ₹59, 3 km ₹60 to ₹70, 5 km ₹80 to ₹94 ([price list](https://borzodelivery.com/in/tariffs), [order form](https://borzodelivery.com/in/order)) | [From ₹10 per km](https://www.shiprocket.in/quick/food-delivery-services/), the same at busy times. The real price needs an account | [From ₹48](https://porter.in/two-wheelers/hyderabad) with 1 km and 25 minutes | Only in its app | – | – |
+| **Price up to 5 kg** | In four checks 1 to 2 km ₹50 to ₹59, 3 km ₹60 to ₹70, 5 km ₹80 to ₹94 ([price list](https://borzodelivery.com/in/tariffs), [order form](https://borzodelivery.com/in/order)). It can be more at busy times | [From ₹10 per km](https://www.shiprocket.in/quick/food-delivery-services/), the same at busy times. The real price needs an account | [From ₹48](https://porter.in/two-wheelers/hyderabad) with 1 km and 25 minutes | Only in its app | – | – |
 | **Fees for the account or the API** | None named. Its [app for Shopify shops](https://apps.shopify.com/borzo-in) is free and bills only the deliveries | [Plans](https://www.shiprocket.in/pricing/): free up to 5 orders a month, then from ₹199 a month. Quick: *not confirmed* | None named | – | – | – |
 | **Other fees** | Waiting, cancelling, the way back, see [below](#borzo-in-detail) | [The way back](https://apidocs.shiprocket.in/) | [₹50](https://porter.in/spot-faq) for cancelling once a rider is found. Tolls and parking | – | – | – |
 | **Weight** | [Up to 20 kg](https://borzodelivery.com/in/business-api/doc) | [Usually 12 to 15 kg](https://www.shiprocket.in/quick/food-delivery-services/) | [Up to 20 kg](https://porter.in/two-wheelers/hyderabad) | – | – | – |
@@ -37,7 +38,7 @@ A dash means that there is no way in for us yet, so the question did not come up
 | **Cash at the door** | [Yes](https://borzodelivery.com/in/business-api/doc), with an extra agreement. The rider sends it to the shop [within 2 to 3 hours](https://borzodelivery.com/in/cod). Fee: *not confirmed* | Yes. [Paid to the bank of the account](https://support.shiprocket.in/support/solutions/articles/43000463560-how-soon-can-i-receive-my-cod-amount-in-my-bank-account-) up to 10 working days later (June 2024). Quick: *not confirmed* | [No, prepaid only](https://www.clickpost.ai/carrier-integration/porter) | – | – | – |
 | **Price first, book, cancel** | [All three](https://borzodelivery.com/in/business-api/doc) | [All three](https://apidocs.shiprocket.in/) | [All three](https://www.clickpost.ai/carrier-integration/porter) | – | – | – |
 | **Live status, rider's name and phone** | [Yes](https://borzodelivery.com/in/business-api/doc), with a link to follow the rider | [Yes](https://apidocs.shiprocket.in/) | [Live status and details of the rider](https://www.clickpost.ai/carrier-integration/porter) | – | – | – |
-| **Test environment** | [Yes](https://borzodelivery.com/in/business-api/doc), open after registering | [No](https://apidocs.shiprocket.in/guides/rate-limits-and-retries/), every call is real and costs money | *Not confirmed* | – | – | – |
+| **Test environment** | [Yes](https://borzodelivery.com/in/business-api/doc), open after registering | [No](https://apidocs.shiprocket.in/guides/rate-limits-and-retries/), every call is real, and a booking costs money | *Not confirmed* | – | – | – |
 | **Customer data it needs** | Phone, address, what is inside | Also name, city, state, pincode, email, and every item with its price | *Not confirmed* | – | – | – |
 
 None of the pages names a limit for the size of a parcel. The developer pages of Uber and the parcel page of Ola did not open. Porter's own page about its API showed other text on 28 Dec, so some of its cells come from ClickPost, a service that connects to Porter.
@@ -79,6 +80,8 @@ It was written for licensed shops, not for apps. Rules for [selling medicines on
 3. When Borzo has agreed, we build, and test with practice bookings.
 4. We email Borzo that it works, and it opens the real API for us. *Not confirmed*: how long that takes.
 
+**An app with many shops.** Every booking has its own pick-up address, and Borzo offers a [main account with several store accounts](https://borzodelivery.com/in/ecommerce-delivery). [Xirify](https://www.prnewswire.com/in/news-releases/xirify-is-on-a-massive-integration-spree-to-bring-a-sustainable-cost-effective-online-shopping-solution-855125003.html), an app for local shops in Pune, announced in April 2022 that it was adding Borzo. But by the [general terms](https://borzodelivery.com/in/terms-and-conditions) and the [terms for neighbourhood deliveries](https://borzodelivery.com/in/terms-and-conditions-hyperlocal) we need Borzo's written permission before we build its service into our software or let others use it. So we ask for that first.
+
 **Area.** The order form gave a price for all 11 trips, on Monday 28 Dec between 1:27 and 1:32 pm. In the same minute a kilometre cost the same everywhere:
 
 | Part of the city | From, to | Price |
@@ -104,8 +107,9 @@ This shows that Borzo takes orders there, not how many riders are around. Only t
 | Sunday 27 Dec, 10:50 pm | 1.00 | ₹50 | ₹60 | ₹80 | ₹110 |
 | Monday 28 Dec, 12:35 pm | 1.12 | ₹56 | ₹67 | ₹90 | ₹123 |
 | Monday 28 Dec, 1:31 pm | 1.17 | ₹59 | ₹70 | ₹94 | ₹129 |
+| Monday 28 Dec, 7:18 pm | 1.00 | ₹50 | ₹60 | ₹80 | ₹110 |
 
-The terms name the time, demand, traffic and weather as reasons for a change. *Not confirmed*: how high the price can go. We did not try the evening of a working day. The form adds ₹3 for a text message to the customer, which is in the prices of the 11 trips and which the API can leave out. Above 5 kg the price list adds ₹100, above 10 kg ₹150, above 15 kg ₹200. A delivery within 4 hours, ordered before 4 pm, starts at ₹41.
+The terms name the time, demand, traffic and weather as reasons for a change. On Monday evening it was at its lowest in all four parts of the city that we tried, but that is only one evening. *Not confirmed*: how high the price can go at busy times. The form adds ₹3 for a text message to the customer, which is in the prices of the 11 trips and which the API can leave out. Above 5 kg the price list adds ₹100, above 10 kg ₹150, above 15 kg ₹200. A delivery within 4 hours, ordered before 4 pm, starts at ₹41.
 
 **Fees.** Borzo bills each delivery. None of its pages names a fee for the account, the test site or the API, but none says that they are free either, so we ask. It also sells [cashback plans](https://borzodelivery.com/in/plans), such as ₹49 for ₹300 back after 25 deliveries in 30 days. *Not confirmed*: whether bookings through the API count.
 
@@ -118,6 +122,11 @@ The terms name the time, demand, traffic and weather as reasons for a change. *N
 **Waiting, cancelling, the way back.** The first 15 minutes of waiting at the shop are free, every further 15 minutes cost ₹50. Cancelling is free until a rider accepts. After that it can cost up to the full price by the terms; the [cancellation page](https://borzodelivery.com/in/refund-and-cancellation) charges the pick-up fee once the rider is at the shop. When the customer refuses, the way back is charged like another stop. When nobody can be reached, the terms allow up to the full price on top.
 
 **Paying the rider.** An order can say that the rider is paid in cash at the pick-up. So the shop can pay at its counter, and no money goes through Ezyo. The API guide also names a limit above which an order is paid from a balance at Borzo. *Not confirmed*: how high it is.
+
+**Who pays the extra charges.** The cash at the counter covers the price from the booking. Waiting, cancelling after a rider accepted and the way back come on top or later, and Borzo bills them to the account. By its [terms](https://borzodelivery.com/in/terms-and-conditions), an account that owes money cannot book again until it has paid. So with one account for Ezyo, one unpaid charge could stop the riders of all shops. Proposed:
+
+1. **A store account for each shop** under Ezyo's main account, so that Borzo bills the shop itself. *Not confirmed*: whether Borzo bills each store account separately, so that one shop's debt does not stop the others, which papers it needs, and whether it works through the API with one key.
+2. **If Borzo does not offer that:** one account for Ezyo. Ezyo pays the extra charges at once and settles them with the shop outside the app, together with the monthly subscription. The [API](https://borzodelivery.com/in/business-api/doc) names the charges for waiting and for the way back of each booking, so Ezyo knows what each shop owes.
 
 **Cash from the customer.** There are two ways, and each needs an agreement with Borzo:
 
@@ -132,7 +141,7 @@ The terms name the time, demand, traffic and weather as reasons for a change. *N
 
 | Service | Reaches | What we know | *Not confirmed* |
 |---|---|---|---|
-| [Adloggs](https://adloggs.com/) | [Shadowfax, Porter, Borzo, Rapido, Ola, Shiprocket, LoadShare, Delhivery](https://adloggs.com/resources/help-center/) and others, depending on the city | Works in [Hyderabad](https://adloggs.com/hyperlocal-delivery-services-in/hyderabad): names HITEC City, Gachibowli, Madhapur, Banjara Hills, Kukatpally, Secunderabad and the Old City. Has pages for every kind of shop [above](#what-may-be-sent) except eggs and electronics. [API](https://adloggs.com/resources/api-documentation/) with test keys from its dashboard, booking, cancelling, live status, rider's name and phone, cash. The price [depends on the number of orders](https://adloggs.com/resources/help-center/). Paid from a wallet, and money in it is [not paid back](https://adloggs.com/terms-and-conditions/) | How high its price is, a price before booking, minimum, which couriers the API books, how the shop gets cash, which courier takes which goods in which part of the city |
+| [Adloggs](https://adloggs.com/) | [Shadowfax, Porter, Borzo, Rapido, Ola, Shiprocket, LoadShare, Delhivery](https://adloggs.com/resources/help-center/) and others, depending on the city | Works in [Hyderabad](https://adloggs.com/hyperlocal-delivery-services-in/hyderabad): names HITEC City, Gachibowli, Madhapur, Banjara Hills, Kukatpally, Secunderabad and the Old City. Has pages for every kind of shop [above](#what-may-be-sent) except eggs and electronics. [API](https://adloggs.com/resources/api-documentation/), also meant for ordering apps and marketplaces, with test keys from its dashboard, booking, cancelling, live status, rider's name and phone, cash. The price [depends on the number of orders](https://adloggs.com/resources/help-center/). Paid from a wallet, and money in it is [not paid back](https://adloggs.com/terms-and-conditions/) | How high its price is, a price before booking, minimum, which couriers the API books, how the shop gets cash, which courier takes which goods in which part of the city |
 | [Prorouting](https://prorouting.in/) | Uber, Ola, Rapido, Porter, Borzo, Shiprocket Quick, Shadowfax, LoadShare, Delhivery and others | [API](https://documenter.getpostman.com/view/30345080/2sA3Qv8B13) with a price that holds for 15 minutes, a test environment on request, food, grocery and pharmacy as categories, cash if it is switched on. Tries the next courier when one cancels. Bills a platform fee plus the courier's price, or exactly the price it quoted | Hyderabad ([select cities](https://prorouting.in/shipping-delivery) only), how high the fee and the prices are, minimum, papers, fresh goods |
 | Shiprocket Quick | [Ola, Borzo, LoadShare and others](https://www.shiprocket.in/blog/hyperlocal-delivery-hyderabad/) | See the tables above | See the tables above |
 | [uEngage Flash](https://www.uengage.io/flash) | Rapido, Shadowfax, Porter, LoadShare | Names [meat](https://www.uengage.io/solutions/meat-chicken), grocery shops and pharmacies. ₹3 to ₹5 per delivery on top of the rider, but only [inside a plan for restaurants](https://www.uengage.io/pricing) from ₹21,999 a year | Hyderabad. Its API guide is behind a login |
@@ -143,7 +152,7 @@ The terms name the time, demand, traffic and weather as reasons for a change. *N
 
 **One service for several, or one connection per partner?** In the long run one service is better: when one courier has no rider, the next one may, and there is only one connection to look after. For the start a direct connection is faster, because Borzo's prices, guide and test server are open to everyone. So Borzo first, then one service for the others, and no third connection of our own.
 
-**If Borzo says no** to fresh goods, or does not answer within a week (proposed), we start with Adloggs for all shops. It names almost every kind of shop, and one connection is less work than two. If Adloggs cannot show the price before booking, we take Prorouting, as long as it works in Hyderabad. If Borzo only refuses something rarer, such as laptops, those shops go on delivering themselves.
+**If Borzo says no** to fresh goods or to an app with many shops, or does not answer within a week (proposed), we start with Adloggs for all shops. It names almost every kind of shop, and one connection is less work than two. If Adloggs cannot show the price before booking, we take Prorouting, as long as it works in Hyderabad. If Borzo only refuses something rarer, such as laptops, those shops go on delivering themselves.
 
 **Paying in advance.** Adloggs, Shiprocket and Porter take the price from a wallet that has to be filled first. Ezyo handles no payments ([ADR-008](decisions/ADR-008-offline-payment-only.md)), so each shop would need its own wallet. The [API of Adloggs](https://adloggs.com/resources/api-documentation/) tells merchants apart, so that may work. *Not confirmed*. With Borzo the shop can pay the rider at its counter.
 
@@ -168,11 +177,11 @@ Booking needs `orders.update`, a kind of shop and a shop that Ezyo has switched 
 - **No rider after 15 minutes** (a setting, like the other time limits): Ezyo cancels the booking, which is free until a rider accepts. The shop gets a notification and chooses: try again, deliver it itself, or cancel the order with a reason.
 - **The rider cancels before the pick-up:** the partner looks for another one, and the 15 minutes start again.
 - **The shop cancels the order:** the rider is cancelled too. The shop sees first that this can cost something.
-- **The customer is not there or refuses:** the goods come back, and the shop pays the way back. Then it cancels the order with a reason. This step, from Out for delivery to Cancelled, does not exist today. The shop pays the customer back by UPI itself, because Ezyo handles no payments ([ADR-008](decisions/ADR-008-offline-payment-only.md)).
+- **The customer is not there or refuses:** the goods come back, and the shop pays the way back, [as proposed above](#borzo-in-detail). Then it cancels the order with a reason. This step, from Out for delivery to Cancelled, does not exist today. The shop pays the customer back by UPI itself, because Ezyo handles no payments ([ADR-008](decisions/ADR-008-offline-payment-only.md)).
 
 ### Who pays
 
-The customer pays the delivery fee that was fixed at checkout, and the shop pays the rider. The difference is the shop's cost. Three examples:
+The customer pays the delivery fee that was fixed at checkout, and the shop pays the rider. The difference is the shop's cost. Three examples, with the prices from our four checks:
 
 | Distance | The rider costs | The customer pays | The shop adds |
 |---|---|---|---|
@@ -180,7 +189,7 @@ The customer pays the delivery fee that was fixed at checkout, and the shop pays
 | 5 km | ₹80 to ₹94 | ₹20 | ₹60 to ₹74 |
 | 5 km, free delivery | ₹80 to ₹94 | ₹0 | ₹80 to ₹94 |
 
-That is a lot for a small order, so the shop decides each time, with both amounts in front of it. It can raise its delivery fee in its settings. Charging the customer the real price would need the partner's price at checkout, and that price can change until the order is packed. So it is not part of the first version.
+At busy times it can be more, and waiting, cancelling late or the way back come on top. That is a lot for a small order, so the shop decides each time, with both amounts in front of it. It can raise its delivery fee in its settings. Charging the customer the real price would need the partner's price at checkout, and that price can change until the order is packed. So it is not part of the first version.
 
 ### Cash or UPI
 
@@ -204,10 +213,10 @@ An order for self pickup ([issue 85](https://github.com/AbdulMuqtadir916/ezyo-mv
 
 ### Tables
 
-- **`rider_booking`** (new): `id, order_id, shop_id, partner, partner_ref?, status, max_weight_kg, quoted_fee, final_fee?, rider_name?, rider_phone?, tracking_url?, booked_by, created_at, search_deadline, picked_up_at?, finished_at?`. An order has at most one open booking. Fees are in paise.
+- **`rider_booking`** (new): `id, order_id, shop_id, partner, partner_ref?, status, max_weight_kg, quoted_fee, final_fee?, rider_name?, rider_phone?, tracking_url?, booked_by, created_at, search_deadline, picked_up_at?, finished_at?`. An order has at most one open booking. Fees are in paise, and `final_fee` includes waiting, cancelling and the way back.
 - **Its status:** `requested, searching, rider_found, at_shop, picked_up, delivered, returning, returned, no_rider, cancelled`.
 - **`shop_category`:** `rider_goods?`, the word that the partner uses for these goods, such as "Groceries" or "Medicine". Empty at first, and then no shop of this kind can book a rider.
-- **`shop`:** `can_book_riders`, off at first, switched on by the Super Admin.
+- **`shop`:** `can_book_riders`, off at first, switched on by the Super Admin. With store accounts, the number of the shop's account at the partner is saved here too.
 - **`app_setting`:** `rider_search_timeout_min` = 15.
 - **`order_event`:** no actor means the timeout job today. A step that the partner made needs its own mark.
 - **Access:** people with `orders.view` read the bookings of their shop, the Super Admin reads all. Customers get the name and phone of the rider and the link for their own order, through a function, while it is on the way. Every change goes through a database function.
@@ -272,8 +281,8 @@ If the first partner is not Borzo, issue 3 changes, the address form has to ask 
 1. **May we write to Borzo, Adloggs and Prorouting now**, with the questions below?
 2. **May we register on Borzo's test server?** It needs an account and its terms, with a phone number and an email address.
 3. **In whose name does the account run, a person or a company?** That decides which papers are needed and who pays the 5% GST. With one company account for all shops, Ezyo pays it.
-4. **One account for Ezyo or one per shop?** Proposed: one for Ezyo, and each shop pays the rider in cash at its counter. With Adloggs it would be one wallet per shop.
-5. **Is it right that the shop pays the difference** between its delivery fee and the price of the rider?
+4. **One account for Ezyo or one per shop, and who pays the extra charges?** The shop pays the rider in cash at its counter. But waiting, cancelling late and the way back are billed to the account. Proposed: a store account for each shop under Ezyo's main account, so that Borzo bills the shop. If Borzo does not offer that, Ezyo pays them and settles with the shop once a month, outside the app. With Adloggs it would be one wallet per shop.
+5. **Is it right that the shop pays the difference** between its delivery fee and the price of the rider, and the extra charges?
 6. **Is UPI only fine for the first version?**
 7. **May a shop cancel an order that is out for delivery** when the goods came back? Today it cannot.
 8. **Which shop tries it first?** Proposed: a kirana or grocery shop with packed goods.
@@ -288,17 +297,18 @@ To send once Abdul agrees: [Borzo](https://borzodelivery.com/in/contacts), [Adlo
 1. Which of these may our shops send, if they are packed properly: groceries and eggs; milk, fruit, vegetables and frozen goods; raw meat, chicken and fish, also whole; cooked food and cakes; medicines with and without a prescription; clothes and shoes; phones and other electronics? What may never be sent? Please answer in writing, and tell us which terms apply to orders through the API.
 2. In which parts of Hyderabad and its suburbs do you have riders all day, and in which not? How long does a pick-up take there?
 3. Which papers and which contract do you need from us, and is there a minimum number of orders?
-4. Can one account book riders for several shops, and can each shop pay for its own riders?
+4. Ezyo is an app in which many independent shops sell. May we build your service into it and let these shops use it, and do we get that permission in writing? Can one account book riders for several shops, and can each shop pay for its own riders?
 5. What does a delivery of 1, 3 and 5 km cost in Hyderabad, with tax, waiting time and the way back? How high can the price go at busy times, and is there a fixed price for businesses? Does the account, the test access or the API cost anything on top?
 6. Can the rider collect cash from the customer? How and when does the shop get it, what does it cost, and who pays when a rider keeps it?
 7. How long do you keep the phone number and address of a customer?
 
 **Only Borzo**
 
-8. Can the shop pay the rider in cash at the pick-up when the order comes through the API, and up to which amount?
-9. Do you offer your deliveries up to 4 km for businesses in Hyderabad, and through the API?
+8. Can the shop pay the rider in cash at the pick-up when the order comes through the API, and up to which amount? Who gets the bill for waiting, cancelling and the way back then, and when?
+9. Can each shop have a store account under our main account, so that you bill the shop itself? Can the others go on booking when one shop owes you something? Which papers does each one need, and does it work through the API with one key?
+10. Do you offer your deliveries up to 4 km for businesses in Hyderabad, and through the API?
 
 **Only Adloggs and Prorouting**
 
-10. Which couriers does your API book in which parts of Hyderabad, and which goods does each of them take?
-11. What is your own fee per delivery, and can we see the full price before we book?
+11. Which couriers does your API book in which parts of Hyderabad, and which goods does each of them take?
+12. What is your own fee per delivery, and can we see the full price before we book?
