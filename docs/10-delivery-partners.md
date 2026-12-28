@@ -225,7 +225,7 @@ An order for self pickup ([issue 85](https://github.com/AbdulMuqtadir916/ezyo-mv
 
 - **One small part of the server** talks to the partner: price, book, cancel, look up, read a message. Orders and screens do not know which partner it is, so a second one fits in without changing them.
 - **No double bookings.** Borzo does not recognise the same booking sent twice. So Ezyo saves the booking first and sends its own number with it. If the answer gets lost, the server looks for that number before it tries again.
-- **Messages from the partner are signed.** The server refuses one without the right signature. The same message twice changes nothing, and an old one never overwrites a newer one.
+- **Messages from the partner are signed**, see [Borzo's guide](https://borzodelivery.com/in/business-api/doc#order-callback). The server refuses one without the right signature. The same message twice changes nothing, and an old one never overwrites a newer one.
 - **A check every minute** asks for the open bookings, in case a message got lost.
 - **The keys** (`BORZO_API_KEY`, `BORZO_CALLBACK_SECRET`) live only in Vercel. Previews use Borzo's test server.
 
