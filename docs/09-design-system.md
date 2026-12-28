@@ -116,10 +116,10 @@ From the customer mock-ups of 24 Dec 2026 (Home, Shop, Cart, Checkout), which ab
 | Customer | Product | All photos, brand, price, sizes or weight; more from the same category | Photo row (small photos beside it on a wide screen), chips, stepper, bottom bar, item cards | Light theme |
 | Customer | Size and weight pickers | Choose a size or weight step | Bottom sheet, chips, stepper | Build from components |
 | Customer | Cart | Check and change the items. Not signed in: the button says "Sign in to order" | Cart rows, price summary, bottom bar | Mock-up |
-| Customer | Checkout | Choose how to pay, and order | Address, payment cards, items, price summary, bottom bar | Mock-up |
+| Customer | Checkout | Choose how to pay, and order | Address, payment cards, for UPI the shop's QR code and UPI ID with a Copy button, items, price summary, bottom bar | Mock-up |
 | Customer | Order confirmation | Order placed | Illustration, order ID, status, notifications card | Specified |
 | Customer | My orders | Active and past orders | Order cards with status badge | Light theme |
-| Customer | Order tracking | Live status | Status stepper, items, price summary and shop details in cards | Light theme |
+| Customer | Order tracking | Live status | Status stepper, items, price summary and shop details in cards. For UPI: the shop's QR code, its UPI ID with a Copy button, and how much to pay once the order is accepted and weighed | Light theme |
 | Customer | Changed order | Confirm or cancel after items are removed | Removed-item list, new total, countdown, two buttons | Build from components |
 | Customer | Profile | Name and number, the last orders, addresses, notifications and their sound, sign out; the way to My shop or Admin | White name card with "Change name", sections with cards, two columns on a wide screen | Light theme |
 | Everyone | Privacy and terms | What Ezyo saves and why, who sees it, what Google gets, and whom to write to. Also without a login | Text and rows in one white card, one narrow column | Light theme |
