@@ -1,7 +1,7 @@
 -- Issue #34: who changes the delivery settings, and what the next checkout does with them.
 begin;
 \ir fixtures.psql
-select plan(15);
+select plan(19);
 
 update public.shop set delivery_radius_km = 5,
   opening_hours = '{"mon": [["00:00", "12:00"], ["12:00", "00:00"]], "tue": [["00:00", "12:00"], ["12:00", "00:00"]], "wed": [["00:00", "12:00"], ["12:00", "00:00"]], "thu": [["00:00", "12:00"], ["12:00", "00:00"]], "fri": [["00:00", "12:00"], ["12:00", "00:00"]], "sat": [["00:00", "12:00"], ["12:00", "00:00"]], "sun": [["00:00", "12:00"], ["12:00", "00:00"]]}';
@@ -52,12 +52,20 @@ select tests.login('owner_a');
 select matches(tests.outcome($$ update public.shop set accepted_payment_methods = '{}' where id = tests.id('shop_a') $$),
   '^23514', 'a shop takes cash or UPI');
 select matches(tests.outcome($$ update public.shop set accepted_payment_methods = '{upi}', upi_id = null where id = tests.id('shop_a') $$),
-  '^23514', 'UPI needs an ID or a QR code');
+  '^23514', 'UPI needs a phone number, an ID or a QR code');
+select is(tests.outcome($$ update public.shop set accepted_payment_methods = '{upi}', upi_id = null,
+    upi_phone = '+911234567890' where id = tests.id('shop_a') $$), 'done', 'a phone number alone is enough');
+select matches(tests.outcome($$ update public.shop set upi_phone = '1234567890' where id = tests.id('shop_a') $$),
+  '^23514', 'the phone number has the country code');
+select matches(tests.outcome($$ update public.shop set upi_phone = '+16505550101' where id = tests.id('shop_a') $$),
+  '^23514', 'and is an Indian one');
+select matches(tests.outcome($$ update public.shop set upi_phone = null where id = tests.id('shop_a') $$),
+  '^23514', 'and the only way to pay cannot be taken away');
 select matches(tests.outcome($$ update public.shop set upi_qr_url = tests.id('shop_b') || '/upi/code.jpg' where id = tests.id('shop_a') $$),
   '^23514', 'the QR code is one of the shop itself');
 select matches(tests.outcome($$ update public.shop set upi_qr_url = tests.id('shop_a') || '/photo.jpg' where id = tests.id('shop_a') $$),
   '^23514', 'and never a photo that staff can replace');
-select is(tests.outcome($$ update public.shop set accepted_payment_methods = '{upi}', upi_id = null,
+select is(tests.outcome($$ update public.shop set accepted_payment_methods = '{upi}', upi_phone = null, upi_id = null,
     upi_qr_url = tests.id('shop_a') || '/upi/code.jpg' where id = tests.id('shop_a') $$), 'done', 'a QR code alone is enough');
 select tests.logout();
 
