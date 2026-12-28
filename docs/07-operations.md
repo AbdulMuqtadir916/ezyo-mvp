@@ -6,10 +6,16 @@ Source: studio steps 10, 12 and 13.
 
 | Environment | Where | How |
 |---|---|---|
-| Preview | Vercel preview URL per pull request | Automatic on every PR |
-| Production | Vercel production URL + Supabase (Mumbai) | Merge to `main` |
+| Development | Vercel preview URL per pull request, and laptops. Own Supabase and Firebase projects, with the test data | Automatic on every PR |
+| Production | Vercel production URL. Own Supabase (Mumbai) and Firebase projects, with real shops and customers only | Merge to `main` |
 
-Database changes are SQL migration files in the repo, applied with the Supabase CLI before the deploy that needs them. Each build day ends with something deployed to production.
+Why: [ADR-023](decisions/ADR-023-two-environments.md). How to set up production: [supabase/README.md](../supabase/README.md#setting-up-production).
+
+Database changes are SQL migration files in the repo. Each one goes this way:
+
+1. Apply it to development and try the pull request on its preview.
+2. When abdul has approved the pull request, apply it to production.
+3. Merge. Vercel deploys the app that needs it.
 
 ## Reliability
 

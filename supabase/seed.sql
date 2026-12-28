@@ -1,5 +1,5 @@
 -- Test data for development (issue #6). `supabase db reset` loads it.
--- Running it again adds what is missing. Take care with that on the shared database:
+-- Running it again adds what is missing. Take care with that on the development database:
 -- whatever someone renamed or removed comes back. A renamed item is then there twice,
 -- and a product that went from weight to one price gets its weight settings back.
 --
