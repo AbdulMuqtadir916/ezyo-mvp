@@ -28,6 +28,7 @@ import {
   whyEnded,
   type Order,
 } from "@/lib/customer/orders";
+import { upiNote } from "@/lib/customer/upi-note";
 import { useLiveOrders } from "@/lib/customer/use-live-orders";
 import { formatPaise } from "@/lib/money";
 import {
@@ -149,6 +150,7 @@ function Details({ order, onChanged }: DetailsProps) {
             shopName={shop.name}
             upiId={shop.upi_id}
             qrPath={shop.upi_qr_url}
+            note={upiNote(order)}
           />
         ) : null}
       </section>
