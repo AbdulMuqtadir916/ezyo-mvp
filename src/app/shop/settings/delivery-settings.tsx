@@ -244,6 +244,11 @@ function Form({ shopId, start }: { shopId: string; start: SettingsForm }) {
               onChange={(event) => change({ upiId: event.target.value })}
               error={errors.upi}
             />
+            <p className="text-body-sm text-fg-secondary">
+              Customers can open their UPI app from the order and pay to this
+              ID. The app can decline that for a personal UPI ID, so use a
+              business one if you have it.
+            </p>
             <PhotoPicker
               label="UPI QR code (optional)"
               max={1}
