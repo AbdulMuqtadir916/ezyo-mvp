@@ -1,6 +1,6 @@
 # ADR-008: Payment outside the app
 
-- **Status:** Accepted
+- **Status:** Accepted. Since [ADR-025](ADR-025-open-the-upi-app.md) Ezyo can open the UPI app of the customer
 - **Date:** 2026-12-21
 - **Decider:** abdul
 

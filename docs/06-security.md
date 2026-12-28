@@ -9,7 +9,7 @@ Source: studio step 11.
 | Roles | Super Admin, Owner (all permissions for their shop), Staff (preset + tick boxes), Customer. One phone can be customer and staff. |
 | Data isolation | Customers see only non-hidden nodes; a shop sees only its own orders and customers who ordered from it. Editing an id in a URL returns nothing. Without a login only shops and prices can be seen, see [Without signing in](#without-signing-in). |
 | Personal data | Phone, name and addresses, stored in Supabase Mumbai (India DPDP Act 2023). Shown to a shop only for its own orders. People can read what Ezyo saves at `/privacy`: change that page, with its date, when Ezyo saves something new. It names Google, because Google's terms ask for that, and no other company. |
-| Payments | None in the app. No card or UPI credentials stored; only the method recorded. |
+| Payments | None in the app. No card or UPI credentials stored; only the method recorded. The Pay button hands the UPI ID of the shop, its name, the total and the order number to the UPI app on the phone of the customer ([ADR-025](decisions/ADR-025-open-the-upi-app.md)). |
 | Secrets | Supabase service key, Firebase admin key and the database webhook secret only in Vercel environment variables, never in the client or the repo. |
 | Audit | Activity log trigger on every change: who, what, before, after, shop, time. Staff cannot view it. |
 | Abuse | Firebase OTP rate limits; checkout idempotency key; Supabase rate limits on auth. Reading without a login has no limit on the number of requests; the database stops each one after 3 seconds. |

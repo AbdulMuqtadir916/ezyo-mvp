@@ -19,7 +19,6 @@ import { NotUpToDate } from "@/components/not-up-to-date";
 import { PriceSummary } from "@/components/price-summary";
 import { LoadFailed, LoadingCards, SignedIn } from "@/components/signed-in";
 import { Button } from "@/components/ui/button";
-import { UpiDetails } from "@/components/upi-details";
 import { isId } from "@/lib/customer/browse";
 import {
   loadOrder,
@@ -44,6 +43,7 @@ import { useNow } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
 import { OrderActions } from "./order-actions";
 import { OrderSteps } from "./order-steps";
+import { PayByUpi } from "./pay-by-upi";
 
 export function OrderPage() {
   const { id } = useParams<{ id: string }>();
@@ -131,6 +131,7 @@ function Details({ order, onChanged }: DetailsProps) {
           isEstimate={isEstimate(order)}
         />
       </section>
+      <PayByUpi order={order} />
       <OrderActions order={order} onChanged={onChanged} />
       {status === "new" || FINISHED.includes(status) ? null : offer}
       <section
@@ -144,13 +145,6 @@ function Details({ order, onChanged }: DetailsProps) {
           address={address.address}
         />
         {payment ? <Place icon={Wallet} name={payment} /> : null}
-        {order.payment_method === "upi" && !FINISHED.includes(status) ? (
-          <UpiDetails
-            shopName={shop.name}
-            upiId={shop.upi_id}
-            qrPath={shop.upi_qr_url}
-          />
-        ) : null}
       </section>
     </>
   );

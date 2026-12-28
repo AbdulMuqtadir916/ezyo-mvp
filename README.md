@@ -95,6 +95,7 @@ No open issues.
 | [ADR-019](docs/decisions/ADR-019-rules-in-database-functions.md) | Catalogue and order rules run as database functions | Proposed |
 | [ADR-021](docs/decisions/ADR-021-look-around-without-signing-in.md) | Look around without signing in; log in to order | Accepted |
 | [ADR-022](docs/decisions/ADR-022-google-maps.md) | Google Maps for the map, the search and the address | Accepted |
+| [ADR-025](docs/decisions/ADR-025-open-the-upi-app.md) | Open the UPI app of the customer to pay | Accepted |
 
 
 ## Environment variables
