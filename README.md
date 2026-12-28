@@ -5,7 +5,7 @@ Shops deliver themselves and customers pay cash or UPI at the door. Pilot: 10 sh
 
 **Status:** M4 Order loop, due Fri 25 Dec 2026, 5 of 6 done · M2 Catalogue core is past its date with 4 of 5 done · 6 issues open, 31 closed · launch Wed 30 Dec 2026
 
-## Documents (17)
+## Documents (18)
 
 | File | What it answers | Owner | Last updated |
 |---|---|---|---|
@@ -19,6 +19,7 @@ Shops deliver themselves and customers pay cash or UPI at the door. Pilot: 10 sh
 | [docs/07-operations.md](docs/07-operations.md) | Environments, reliability, observability, launch runbook, cut order | abdul | 2026-12-22 |
 | [docs/08-team-and-plan.md](docs/08-team-and-plan.md) | Team, milestones, update channels | abdul | 2026-12-22 |
 | [docs/09-design-system.md](docs/09-design-system.md) | Colours, type, components, screen list, approved colour fixes | abdul | 2026-12-22 |
+| [docs/10-delivery-partners.md](docs/10-delivery-partners.md) | Delivery partners compared, the plan for riders, open questions | Arbaz | 2026-12-28 |
 | [docs/design.json](docs/design.json) | The studio project, for importing again | abdul | 2026-12-22 |
 | [docs/decisions/](docs/decisions/) | 19 decision records (ADRs) | abdul | 2026-12-22 |
 | [docs/source/](docs/source/) | The two specs and the design system | abdul | 2026-12-22 |
@@ -95,6 +96,7 @@ No open issues.
 | [ADR-019](docs/decisions/ADR-019-rules-in-database-functions.md) | Catalogue and order rules run as database functions | Proposed |
 | [ADR-021](docs/decisions/ADR-021-look-around-without-signing-in.md) | Look around without signing in; log in to order | Accepted |
 | [ADR-022](docs/decisions/ADR-022-google-maps.md) | Google Maps for the map, the search and the address | Accepted |
+| [ADR-024](docs/decisions/ADR-024-delivery-partners-borzo-first.md) | Riders from a delivery partner, Borzo first | Proposed |
 
 
 ## Environment variables
