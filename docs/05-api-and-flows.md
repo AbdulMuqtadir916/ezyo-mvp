@@ -11,7 +11,7 @@ Source: studio step 7, the [developer spec](source/developer-spec-catalogue-orde
 | POST | `quote_cart(shop_id, lat, lng, cart)` | What a cart costs at a place on the map, and what blocks it. See [Prices of a cart](#prices-of-a-cart). Database function | Anyone | n/a |
 | POST | `quote_order(shop_id, address_id, cart)` | The same for a saved address, and how the shop gets paid. Database function | Customer | n/a |
 | GET | `catalog_node?parent_id` | Children of a node. Customer pages filter on `is_visible`, see [Reading the tree](#catalogue-functions) | Anyone | n/a |
-| GET | `catalog_node?name` | Product search: products of the shop with every word in the name, at any depth. Also filtered on `is_visible` | Anyone | n/a |
+| GET | `catalog_node?shop_id` | Product search. The browser loads the names, brands and categories of everything a shop sells, keeps them for a minute and searches in them, see `src/lib/customer/search.ts`. It finds products at any depth that have every word in their name, their brand or the name of a category they are in. When there are none, it shows what is similar, see `src/lib/customer/similar.ts`. On Home the same finds shops, by their name, their kind, a product or a category, and a tapped category finds the shops that sell something in it. Searching in the database would check every item of every shop again for each word. With many more shops than in the pilot it needs a function of its own there | Anyone | n/a |
 | GET | `order?customer_id&shop_id` | Recently ordered: the products of the person's last 20 orders from the shop, each once, latest first, at most 10. Filtered on `is_visible`, and the page leaves out what is out of stock | Customer (own) | n/a |
 | POST | `nodes` | Add category or product (R1 to R4) | catalogue.edit | No (client key) |
 | PATCH | `nodes/:id` | Edit, hide, stock, convert (R5, R6, R8) | catalogue.edit / stock.edit | Yes |
@@ -255,4 +255,5 @@ classDiagram
 - Permission failures return 403; RLS returns no rows, never another shop's data.
 - Checkout uses an idempotency key so a double tap creates one order.
 - Push sends retry twice with backoff; a failed push never blocks a state change.
+- While someone looks at Ezyo, the page says it with a pop-up and the phone shows no notification: a new order for the shop, and every change of the shop for the customer. The service worker asks the page first. It also tells the windows in the background which change it has shown, so a customer hears about it once. An iPhone shows the notification every time.
 - The shop's side of a push is the owner and the staff with alerts on. A phone that Firebase no longer knows loses its `device` row.

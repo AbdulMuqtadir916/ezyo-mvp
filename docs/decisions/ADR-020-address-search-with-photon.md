@@ -1,6 +1,6 @@
 # ADR-020: Address search with Photon
 
-- **Status:** Accepted
+- **Status:** Replaced by [ADR-022](ADR-022-google-maps.md)
 - **Date:** 2026-12-25
 - **Decider:** abdul
 

@@ -50,7 +50,7 @@ Build Tue 22 to Mon 28 Dec 2026 (6 working days, Sun 27 off), test with real sho
 abdul (lead: setup, data, testing); Arbaz (Dev A) (database, permissions, seller side, catalogue); Samad (Dev B) (login, customer side, admin screens); field member (shop visits, catalogue entry, training). Developers work 12 hours a day, Sundays off.
 
 ### Mandated or existing technology
-Next.js (App Router) + TypeScript, Tailwind + shadcn/ui with Ezyo design tokens (Plus Jakarta Sans, #19E085, #06054B, 390px mobile-first), Supabase (Postgres, RLS, Storage, Realtime, cron) in Mumbai, Firebase Phone Auth and web push, OpenStreetMap, Vercel, Sentry, PostHog. No existing code.
+Next.js (App Router) + TypeScript, Tailwind + shadcn/ui with Ezyo design tokens (Plus Jakarta Sans, #19E085, #06054B, 390px mobile-first), Supabase (Postgres, RLS, Storage, Realtime, cron) in Mumbai, Firebase Phone Auth and web push, Google Maps, Vercel, Sentry, PostHog. No existing code.
 
 ### Regulatory and compliance
 India DPDP Act 2023 for customer phone numbers and addresses; data hosted in Mumbai. No payments pass through the app, so no PCI DSS. Firebase OTP avoids DLT registration.

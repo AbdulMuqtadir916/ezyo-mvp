@@ -96,6 +96,7 @@ Open issues only.
 | [ADR-018](docs/decisions/ADR-018-one-agents-md.md) | One AGENTS.md for all AI coding agents | Accepted |
 | [ADR-019](docs/decisions/ADR-019-rules-in-database-functions.md) | Catalogue and order rules run as database functions | Proposed |
 | [ADR-021](docs/decisions/ADR-021-look-around-without-signing-in.md) | Look around without signing in; log in to order | Accepted |
+| [ADR-022](docs/decisions/ADR-022-google-maps.md) | Google Maps for the map, the search and the address | Accepted |
 
 
 ## Environment variables
@@ -116,6 +117,7 @@ Names only. Values live in Vercel; never put them in git, an issue, Slack or a p
 | `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID` | Firebase web config |
 | `NEXT_PUBLIC_FIREBASE_APP_ID` | Firebase web config |
 | `NEXT_PUBLIC_FIREBASE_VAPID_KEY` | Web push |
+| `NEXT_PUBLIC_GOOGLE_MAPS_KEY` | Map and address search. Limited to our websites and three services in the Google Cloud console ([ADR-022](docs/decisions/ADR-022-google-maps.md)) |
 | `NEXT_PUBLIC_SENTRY_DSN` | Error reporting |
 | `NEXT_PUBLIC_POSTHOG_KEY` | Analytics |
 | `NEXT_PUBLIC_POSTHOG_HOST` | Analytics |

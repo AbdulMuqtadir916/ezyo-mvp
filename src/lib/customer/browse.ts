@@ -10,7 +10,8 @@ const ITEM = `id, parent_id, name, image_urls, is_hidden, product_details(
   size_variant(id, label, mrp, selling_price, in_stock, image_url),
   weight_config(unit, price_per_unit, min_qty, max_qty, step)
 )`;
-const MOST_RESULTS = 50;
+/** The address of a request with many more gets too long for the API. */
+const MOST_IDS = 100;
 const MOST_RECENT = 10;
 /** Enough to find those ten, unless someone orders the same few things every time. */
 const ORDERS_TO_LOOK_AT = 20;
@@ -150,37 +151,24 @@ export async function loadPhotos(productIds: string[]) {
   return new Map(nodes.map(({ id, image_urls }) => [id, image_urls[0]]));
 }
 
-/** Products at any depth whose name has every word. */
-export async function searchProducts(shopId: string, text: string) {
-  let products = visibleNodes(shopId, ITEM).eq("node_type", "product");
-  for (const pattern of toPatterns(text)) {
-    products = products.ilike("name", pattern);
+/** These products, in this order. Not those that are gone, hidden or a category by now. */
+export async function loadProducts(shopId: string, ids: string[]) {
+  const parts: string[][] = [];
+  for (let start = 0; start < ids.length; start += MOST_IDS) {
+    parts.push(ids.slice(start, start + MOST_IDS));
   }
-  const { data } = await products
-    .order("name")
-    .order("sort_order", SIZES)
-    .limit(MOST_RESULTS)
-    .throwOnError();
-  return data as unknown as ShopItem[];
-}
-
-/** One product that fits, for each of these shops that has one. */
-export async function findShopsSelling(shopIds: string[], text: string) {
-  let products = getSupabase()
-    .from("catalog_node")
-    .select("shop_id, name")
-    .in("shop_id", shopIds)
-    .eq("is_visible", true)
-    .eq("node_type", "product");
-  for (const pattern of toPatterns(text)) {
-    products = products.ilike("name", pattern);
-  }
-  const { data } = await products.order("name").limit(500).throwOnError();
-  const found = new Map<string, string>();
-  for (const { shop_id, name } of data as { shop_id: string; name: string }[]) {
-    if (!found.has(shop_id)) found.set(shop_id, name);
-  }
-  return found;
+  const loaded = await Promise.all(
+    parts.map((part) =>
+      visibleNodes(shopId, ITEM)
+        .eq("node_type", "product")
+        .in("id", part)
+        .order("sort_order", SIZES)
+        .throwOnError(),
+    ),
+  );
+  const items = loaded.flatMap(({ data }) => data as unknown as ShopItem[]);
+  const byId = new Map(items.map((item) => [item.id, item]));
+  return ids.flatMap((id) => byId.get(id) ?? []);
 }
 
 type PastOrder = { order_item: { catalog_node: ShopItem | null }[] };
@@ -237,15 +225,6 @@ export async function withRecent(
     items: loaded,
     recent: await Promise.race([recentOrNone, tooLate]),
   };
-}
-
-/** One "contains" pattern per word. %, _ and \ are ordinary characters in a search, and so is
- * *, which the API reads as %. It cannot be escaped, so it matches any one character. */
-export function toPatterns(text: string): string[] {
-  return text
-    .split(/\s+/)
-    .filter(Boolean)
-    .map((word) => `%${word.replace(/[\\%_]/g, "\\$&").replaceAll("*", "_")}%`);
 }
 
 /** Ids come from the address bar, and the database refuses one that is not a UUID. */

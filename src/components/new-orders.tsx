@@ -1,25 +1,17 @@
 "use client";
 
-import { ClipboardList, Timer, X } from "lucide-react";
-import Link from "next/link";
+import { ClipboardList, Timer } from "lucide-react";
 import { usePathname, useSearchParams } from "next/navigation";
-import {
-  createContext,
-  use,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-} from "react";
+import { createContext, use, useMemo, useState, type ReactNode } from "react";
 import { useAuth } from "@/components/auth-provider";
-import { IconCircle } from "@/components/card";
-import { Button } from "@/components/ui/button";
+import { PopUp } from "@/components/pop-up";
 import { useAlerts } from "@/lib/alerts";
 import { useOrderChanges } from "@/lib/shop/order-changes";
 import { useOrderSound } from "@/lib/shop/order-sound";
 import { announce, loadWaiting, type WaitingOrder } from "@/lib/shop/orders";
 import { useLoad } from "@/lib/use-load";
 import { useNow } from "@/lib/use-now";
+import { useWorkerMessages } from "@/lib/use-worker-messages";
 
 const NONE: WaitingOrder[] = [];
 
@@ -41,20 +33,14 @@ export function NewOrders({ children }: { children: ReactNode }) {
     shopId ? loadWaiting(shopId) : NONE,
   );
   useOrderChanges(shopId && `orders:${shopId}`, reload);
-  const hasSound = useOrderSound(toldId, data, useAlerts() === "on");
+  const hasSound = useOrderSound("shop", toldId, data, useAlerts() === "on");
 
   // public/sw.js asks before it shows a notification over the open page.
-  useEffect(() => {
-    if (toldId === null) return;
-    function answer({ data: message, ports }: MessageEvent) {
-      if (message !== "new-order") return;
-      ports[0]?.postMessage("shown");
-      reload();
-    }
-    const { serviceWorker } = navigator;
-    serviceWorker?.addEventListener("message", answer);
-    return () => serviceWorker?.removeEventListener("message", answer);
-  }, [toldId, reload]);
+  useWorkerMessages(({ data: message, ports }) => {
+    if (toldId === null || message !== "new-order") return;
+    ports[0]?.postMessage("shown");
+    reload();
+  });
 
   // Loading again can fail, for example without internet. Then the last answer stays.
   const [latest, setLatest] = useState({ shopId, orders: NONE });
@@ -62,15 +48,17 @@ export function NewOrders({ children }: { children: ReactNode }) {
   const waiting = latest.shopId === shopId ? latest.orders : NONE;
 
   const value = useMemo(() => ({ waiting, hasSound }), [waiting, hasSound]);
-  return (
-    <NewOrdersContext value={value}>
-      {children}
-      {toldId ? <PopUp key={toldId} waiting={waiting} /> : null}
-    </NewOrdersContext>
-  );
+  return <NewOrdersContext value={value}>{children}</NewOrdersContext>;
 }
 
-function PopUp({ waiting }: { waiting: WaitingOrder[] }) {
+/** About the orders that wait for an answer, for the people who get notifications of them. */
+export function NewOrderPopUp() {
+  const shop = useAuth().profile?.shop;
+  const { waiting } = useNewOrders();
+  return shop?.hasAlerts ? <Waiting key={shop.id} waiting={waiting} /> : null;
+}
+
+function Waiting({ waiting }: { waiting: WaitingOrder[] }) {
   const pathname = usePathname();
   const opened = useSearchParams().get("order");
   const now = useNow();
@@ -87,41 +75,17 @@ function PopUp({ waiting }: { waiting: WaitingOrder[] }) {
   const news = unseen.filter((order) => !isOnPage(order));
   if (news.length === 0) return null;
 
-  const { title, text, left, button, href } = announce(news, now);
+  const { left, ...rest } = announce(news, now);
   return (
-    <div
-      role="alert"
-      // Above the tabs, or above the BottomBar, which says how high it is.
-      className="fixed inset-x-4 bottom-[max(4.75rem+env(safe-area-inset-bottom),var(--bottom-bar,0px))] z-30 mx-auto max-w-sm rounded-xl border border-primary-500 bg-app p-4 shadow-xl motion-safe:animate-pop-up md:right-6 md:bottom-[max(1.5rem,var(--bottom-bar,0px))] md:left-auto md:w-96"
-    >
-      <div className="flex items-start gap-3">
-        <IconCircle icon={ClipboardList} />
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <p className="text-heading-sm">{title}</p>
-          {text ? (
-            <p className="text-body-md text-fg-secondary">{text}</p>
-          ) : null}
-          {/* Not read out again every minute. */}
-          <p
-            aria-live="off"
-            className="flex items-center gap-1 text-label-md text-warning"
-          >
-            <Timer aria-hidden className="size-4" />
-            {left}
-          </p>
-        </div>
-        <button
-          type="button"
-          aria-label="Close"
-          onClick={() => see(news)}
-          className="-mt-2 -mr-2 flex size-11 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
-        >
-          <X aria-hidden className="size-5" />
-        </button>
-      </div>
-      <Button asChild size="md" className="mt-3 w-full">
-        <Link href={href}>{button}</Link>
-      </Button>
-    </div>
+    <PopUp icon={ClipboardList} {...rest} onClose={() => see(news)}>
+      {/* Not read out again every minute. */}
+      <p
+        aria-live="off"
+        className="flex items-center gap-1 text-label-md text-warning"
+      >
+        <Timer aria-hidden className="size-4" />
+        {left}
+      </p>
+    </PopUp>
   );
 }

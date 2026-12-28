@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { AuthProvider } from "@/components/auth-provider";
-import { NewOrders } from "@/components/new-orders";
+import { NewOrderPopUp, NewOrders } from "@/components/new-orders";
+import { OrderUpdates } from "@/components/order-updates";
+import { PopUps } from "@/components/pop-up";
 import "./globals.css";
 
 const jakarta = Plus_Jakarta_Sans({
@@ -29,7 +31,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={jakarta.variable}>
       <body className="theme-light">
         <AuthProvider>
-          <NewOrders>{children}</NewOrders>
+          <NewOrders>
+            {children}
+            <PopUps>
+              <OrderUpdates />
+              <NewOrderPopUp />
+            </PopUps>
+          </NewOrders>
         </AuthProvider>
       </body>
     </html>

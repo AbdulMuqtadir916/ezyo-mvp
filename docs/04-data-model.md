@@ -69,7 +69,7 @@ A `?` marks a column that can be empty.
 |---|---|---|
 | Open shops within radius of a customer pin | Every home load | shop(lat, lng); filter in SQL with straight-line distance |
 | Children of a node, ordered | Every tree view | catalog_node(shop_id, parent_id, sort_order) |
-| Search a shop's products by name | Shop page | trigram index on catalog_node(name) per shop |
+| Names of everything a shop sells, to search in them | Shop page and Home, once a minute at most | catalog_node(shop_id, id). The trigram index on catalog_node(name) is for a search in the database |
 | Seller's open orders | Every few seconds via Realtime | order(shop_id, status, created_at) |
 | Expired orders | Every minute | order(status, accept_deadline), order(status, confirm_deadline) |
 | Recently ordered for a customer in a shop | Shop page | order(customer_id, shop_id, created_at) |

@@ -8,27 +8,12 @@ import {
   isId,
   pickAlike,
   pickRecent,
-  toPatterns,
   withRecent,
   type ShopItem,
 } from "./browse";
 
 afterEach(() => {
   vi.useRealTimers();
-});
-
-it("looks for every word on its own", () => {
-  expect(toPatterns("  basmati  rice ")).toEqual(["%basmati%", "%rice%"]);
-  expect(toPatterns("  ")).toEqual([]);
-});
-
-it("takes special characters as typed", () => {
-  expect(toPatterns("50% a_b c\\d 2*3")).toEqual([
-    "%50\\%%",
-    "%a\\_b%",
-    "%c\\\\d%",
-    "%2_3%",
-  ]);
 });
 
 it("knows an id from other text", () => {
