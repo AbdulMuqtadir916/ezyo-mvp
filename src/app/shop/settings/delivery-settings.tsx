@@ -15,6 +15,7 @@ import { useToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
 import { Chip, ChipGroup } from "@/components/ui/chip";
 import { Input } from "@/components/ui/input";
+import { PhoneInput } from "@/components/ui/phone-input";
 import {
   checkSettings,
   loadSettings,
@@ -233,6 +234,17 @@ function Form({ shopId, start }: { shopId: string; start: SettingsForm }) {
         </ChipGroup>
         {form.methods.includes("upi") ? (
           <>
+            <p className="text-body-md text-fg-secondary">
+              Fill in at least one. Customers who pay with UPI see it on their
+              order.
+            </p>
+            <PhoneInput
+              label="Phone number of your PhonePe, Google Pay or Paytm"
+              name="upi-phone"
+              value={form.upiPhone}
+              onChange={(upiPhone) => change({ upiPhone })}
+              error={errors.upiPhone}
+            />
             <Input
               label="UPI ID"
               name="upi-id"
@@ -244,12 +256,8 @@ function Form({ shopId, start }: { shopId: string; start: SettingsForm }) {
               onChange={(event) => change({ upiId: event.target.value })}
               error={errors.upi}
             />
-            <p className="text-body-sm text-fg-secondary">
-              Customers can open their UPI app from the order and pay to this
-              ID. When the app declines that, they copy the ID and pay to it.
-            </p>
             <PhotoPicker
-              label="UPI QR code (optional)"
+              label="UPI QR code"
               max={1}
               photos={form.qr ? [form.qr] : []}
               onAdd={([qr]) => {

@@ -1,6 +1,6 @@
 # ADR-025: Open the customer's UPI app to pay
 
-- **Status:** Accepted
+- **Status:** Replaced by [ADR-026](ADR-026-pay-to-a-phone-number.md)
 - **Date:** 2026-12-28
 - **Decider:** abdul
 

@@ -33,7 +33,7 @@ Super Admin screens for shops and owners, shop categories, admin size templates,
 | FR15 | As an owner and Super Admin, I view the activity log | Should | Every change logged with who, what, before, after, shop, time; staff cannot view |
 | FR16 | As Super Admin, I manage offline subscriptions | Could | Owner taps "Paid, notify Ezyo"; confirm adds a month; reminders 5 days before and on lapse; hidden after 3-day grace |
 | FR17 | As owner and Super Admin, I see dashboards | Should | Metrics listed under admin needs |
-| FR18 | As a customer, I pay the shop from the order page with the UPI app I choose | Should | Only after the shop accepted and the total is final; the app opens with the UPI ID and the total filled in; opening it never marks the order as paid |
+| FR18 | As a customer, I see on my order how to pay the shop with UPI | Should | The phone number, UPI ID and QR code that the shop filled in, and the total; only after the shop accepted and the total is final; the number and the ID can be copied |
 
 ## Quality attributes
 

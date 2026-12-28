@@ -1,46 +1,26 @@
 "use client";
 
 import { Copy } from "lucide-react";
-import { useSyncExternalStore } from "react";
+import Image from "next/image";
 import { CARD } from "@/components/card";
 import { useToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
-import { Chip, ChipGroup } from "@/components/ui/chip";
-import { UpiDetails } from "@/components/upi-details";
 import type { Order } from "@/lib/customer/orders";
-import {
-  paymentOf,
-  payOptions,
-  phoneOf,
-  upiStep,
-  type PayOption,
-} from "@/lib/customer/upi-link";
+import { upiStep } from "@/lib/customer/upi-step";
 import { formatPaise } from "@/lib/money";
-import { readPhone, watchPhone, writePhone } from "@/lib/phone-storage";
+import { splitPhone } from "@/lib/phone";
+import { photoUrl } from "@/lib/shop/photos";
 import { cn } from "@/lib/utils";
 
-const LAST_APP = "ezyo.upi-app";
-
-/** Ezyo only opens the app. It never learns whether the money was sent. */
+/**
+ * How to pay the shop. There is no button that opens a UPI app: the apps decline payments
+ * that start from a link (ADR-026).
+ */
 export function PayByUpi({ order }: { order: Order }) {
-  const showToast = useToast();
   const step = upiStep(order);
   if (!step) return null;
 
-  const { shop } = order;
-  const upiId = shop.upi_id;
-  const amount = formatPaise(order.grand_total);
-  const phone = phoneOf(navigator.userAgent, navigator.maxTouchPoints);
-
-  async function copy(text: string) {
-    try {
-      await navigator.clipboard.writeText(text);
-      showToast("UPI ID copied");
-    } catch {
-      showToast("Hold the UPI ID to copy it");
-    }
-  }
-
+  const { name, upi_phone, upi_id, upi_qr_url } = order.shop;
   return (
     <section
       aria-label="Pay by UPI"
@@ -48,78 +28,67 @@ export function PayByUpi({ order }: { order: Order }) {
     >
       <h3 className="text-heading-md">Pay by UPI</h3>
       {step === "wait" ? (
-        <p>You can pay here once {shop.name} has confirmed the total.</p>
+        <p>You can pay here once {name} has confirmed the total.</p>
       ) : (
         <>
           <p>
-            Pay {amount} to {shop.name} now, or when you get your order. Ezyo
-            does not see the payment, so this page stays the same after it.
+            Open your UPI app and pay {formatPaise(order.grand_total)} to {name}{" "}
+            now, or when you get your order. Check the name in the app before
+            you pay.
           </p>
-          {upiId && phone ? (
-            <AppChoice
-              amount={amount}
-              options={payOptions(phone, paymentOf(order, upiId))}
+          {upi_phone ? (
+            // Without +91, as people type it in a UPI app.
+            <PayTo label="Phone number" text={splitPhone(upi_phone).number} />
+          ) : null}
+          {upi_id ? <PayTo label="UPI ID" text={upi_id} /> : null}
+          {upi_qr_url ? (
+            <Image
+              src={photoUrl(upi_qr_url)}
+              alt={`UPI QR code of ${name}`}
+              width={120}
+              height={120}
+              unoptimized
+              className="size-30 rounded-md"
             />
           ) : null}
-          {upiId && phone ? (
-            <p className="text-fg-secondary">
-              No app opened, or the payment was declined? Copy the UPI ID and
-              pay {amount} to it in your UPI app.
-            </p>
-          ) : null}
-          <UpiDetails
-            shopName={shop.name}
-            upiId={upiId}
-            qrPath={shop.upi_qr_url}
-          />
-          {upiId ? (
-            <Button
-              variant="secondary"
-              size="md"
-              onClick={() => void copy(upiId)}
-            >
-              <Copy aria-hidden />
-              Copy UPI ID
-            </Button>
-          ) : null}
+          <p className="text-fg-secondary">
+            Ezyo does not see the payment, so this page stays the same after it.
+          </p>
         </>
       )}
     </section>
   );
 }
 
-type AppChoiceProps = {
-  amount: string;
-  options: [PayOption, ...PayOption[]];
-};
+function PayTo({ label, text }: { label: string; text: string }) {
+  const showToast = useToast();
 
-function AppChoice({ amount, options }: AppChoiceProps) {
-  const last = useSyncExternalStore(
-    watchPhone,
-    () => readPhone(LAST_APP),
-    () => null,
-  );
-  const chosen = options.find(({ id }) => id === last) ?? options[0];
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast(`${label} copied`);
+    } catch {
+      showToast("Hold the text to copy it");
+    }
+  }
 
   return (
-    <>
-      <ChipGroup label="Choose your UPI app">
-        {options.map(({ id, name }) => (
-          <Chip
-            key={id}
-            type="radio"
-            name="upi-app"
-            checked={id === chosen.id}
-            onChange={() => writePhone(LAST_APP, id)}
-            className="min-h-11"
-          >
-            {name}
-          </Chip>
-        ))}
-      </ChipGroup>
-      <Button asChild>
-        <a href={chosen.href}>Pay {amount}</a>
+    <div className="flex items-center gap-3 rounded-lg border border-line bg-surface-1 p-4">
+      <p className="min-w-0 flex-1">
+        {label}
+        <span className="block text-heading-sm break-all select-all">
+          {text}
+        </span>
+      </p>
+      <Button
+        variant="secondary"
+        size="md"
+        aria-label={`Copy ${label}`}
+        onClick={() => void copy()}
+      >
+        <Copy aria-hidden />
+        Copy
       </Button>
-    </>
+    </div>
   );
 }
