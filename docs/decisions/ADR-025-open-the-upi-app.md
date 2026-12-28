@@ -21,7 +21,7 @@ A payment gateway, which confirms payments but needs contracts, fees and refunds
 
 ## Consequences
 
-- **UPI apps can decline it.** In a test on 28 Dec 2026 an app opened with everything filled in, and then declined the payment to a personal UPI ID "for security reasons". A business UPI ID is not tested yet.
+- **UPI apps can decline it.** No payment from such a link went through in the tests on real phones on 28 Dec 2026: PhonePe declined a personal and a business UPI ID "for security reasons", and Google Pay declined a personal one with a message about the bank limit. Pasting the UPI ID in PhonePe worked, so Copy UPI ID always has to be there. Google Pay with a business UPI ID and Paytm are not tested yet.
 - **Ezyo does not learn whether the customer paid.** The shop looks in its own UPI app and records the method at Delivered, as before.
 - **A weight can still change after the payment**, while the order is Accepted or Preparing. The customer and the shop settle the difference.
 - The link has no payment reference (`tr`). The [UPI specification](https://www.labnol.org/files/linking.pdf) asks for one from businesses, but it is reported to cause trouble with personal UPI IDs.
