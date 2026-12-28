@@ -26,8 +26,8 @@ The current Supabase and Firebase projects become development. Production gets n
 2. **Firebase:** make a project on the Blaze plan. Turn on Phone sign-in, allow SMS only to India, add the live address to the authorised domains, and make a web app, a Web Push key and a service account key. Add no test phone numbers.
 3. **Connect them:** in the new Supabase project, add the new Firebase project under third-party auth. Without this, login works but every page stays empty.
 4. **Vercel:** limit the current value of every `SUPABASE`, `FIREBASE` and `DATABASE_WEBHOOK_SECRET` variable to Preview and Development. Add the new values for Production only, with a new webhook secret.
-5. **Vault:** put `push_url` and `push_secret` into the new database ([Push alerts](#push-alerts)). Remove both from the development database, because its `push_url` is the live site.
-6. **Redeploy** production in Vercel, so that it takes the new values.
+5. **Vault:** put `push_url` and `push_secret` into the new database ([Push alerts](#push-alerts)).
+6. **Redeploy** production in Vercel, so that it takes the new values. Then remove `push_url` and `push_secret` from the development database, because they point to the live site.
 7. **First Super Admin:** see [below](#the-first-super-admin). Then put Ezyo's own UPI ID into `ezyo_upi_id` in the table `app_setting`. The one from the migration is made up.
 8. **Check** on two phones: login with a real SMS, an order, and the alert. The test numbers must not be able to log in on the live site.
 
