@@ -18,7 +18,7 @@ export type Change = {
 export type Entry = {
   at: string;
   shop: string | null;
-  /** Null when nobody did it, such as an order that ran out of time. */
+  /** Null when an order ran out of time, or a rider of a delivery partner moved it on. */
   who: string | null;
   type: ActivityType;
   order_id: string | null;

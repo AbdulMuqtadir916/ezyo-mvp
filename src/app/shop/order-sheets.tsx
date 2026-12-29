@@ -32,12 +32,19 @@ type ReasonSheetProps = {
   order: Order;
   title: string;
   button: string;
+  /** What else happens. */
+  note?: string;
   onSave: (reason: string) => Promise<unknown>;
   onClose: () => void;
 };
 
 /** Asks why, before the shop rejects or cancels an order. */
-export function ReasonSheet({ order, onSave, ...sheet }: ReasonSheetProps) {
+export function ReasonSheet({
+  order,
+  note,
+  onSave,
+  ...sheet
+}: ReasonSheetProps) {
   const name = useId();
   const [picked, setPicked] = useState<string>();
   const [other, setOther] = useState("");
@@ -52,6 +59,9 @@ export function ReasonSheet({ order, onSave, ...sheet }: ReasonSheetProps) {
     >
       {(isChecked) => (
         <>
+          {note ? (
+            <p className="text-body-md text-fg-secondary">{note}</p>
+          ) : null}
           <ChipGroup
             label="Why? The customer may see this."
             error={isChecked && !picked ? "Choose a reason." : undefined}

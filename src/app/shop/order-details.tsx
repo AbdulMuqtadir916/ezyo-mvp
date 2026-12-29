@@ -31,6 +31,7 @@ import {
   type OrderLine,
   type Weights,
 } from "@/lib/shop/orders";
+import { canCancel, hasRider, riderFee, rideOf } from "@/lib/shop/rides";
 import { useNow } from "@/lib/use-now";
 import { useStartAtTop } from "@/lib/use-start-at-top";
 import { cn } from "@/lib/utils";
@@ -41,12 +42,15 @@ import {
   RemoveSheet,
   WeightSheet,
 } from "./order-sheets";
+import { RiderCard } from "./rider-card";
 
 const PAYS = { cash: "in cash", upi: "with UPI" };
 
 type OrderDetailsProps = {
   shop: MyShop;
   order: Order;
+  /** Whether riders of a delivery partner are switched on for this shop. */
+  canBookRiders: boolean;
   /** Says so when the order may have changed meanwhile. */
   warning: ReactNode;
   /** After every try, also one that failed: someone else may have answered the order. */
@@ -56,6 +60,7 @@ type OrderDetailsProps = {
 export function OrderDetails({
   shop,
   order: saved,
+  canBookRiders,
   warning,
   onChanged,
 }: OrderDetailsProps) {
@@ -90,6 +95,7 @@ export function OrderDetails({
   const canWeigh = canAccept && (isNew || isPacking);
   const paidWith = order.payment_method_recorded;
   const weighing = order.order_item.find(({ id }) => id === weighingId);
+  const ride = rideOf(order);
 
   async function save(change: () => PromiseLike<unknown>, done: string) {
     try {
@@ -121,14 +127,20 @@ export function OrderDetails({
                   delivery={order.delivery_fee}
                   total={order.grand_total}
                   fulfilment={order.fulfilment}
+                  riderFee={riderFee(order.rider_booking.at(0))}
                   isEstimate={isEstimate(order)}
                 />
                 {paidWith ? (
                   <p className="text-body-md">Paid {PAYS[paidWith]}.</p>
                 ) : FINISHED.includes(status) ? null : (
                   <p className="text-body-md">
-                    The customer pays {PAYS[order.payment_method]}{" "}
-                    {isPickup ? "when collecting it" : "at the door"}.
+                    The customer pays {PAYS[order.payment_method]}
+                    {isPickup
+                      ? " when collecting it"
+                      : ride
+                        ? ""
+                        : " at the door"}
+                    .
                   </p>
                 )}
                 {/* When the customer marked it, nobody asked how they paid. */}
@@ -192,6 +204,13 @@ export function OrderDetails({
               Ordered {formatDay(order.created_at)}
             </p>
           </section>
+
+          <RiderCard
+            order={order}
+            canBookRiders={canBookRiders}
+            canUpdate={shop.can("orders.update")}
+            onSave={save}
+          />
 
           <section
             aria-label="Customer"
@@ -329,6 +348,11 @@ export function OrderDetails({
           title={`Cancel order ${orderNumber(order.id)}?`}
           button="Cancel order"
           order={order}
+          note={
+            ride && canCancel(ride)
+              ? `The rider is cancelled too.${hasRider(ride) ? " That can cost extra." : ""}`
+              : undefined
+          }
           onSave={(reason) =>
             save(() => cancelOrder(order.id, reason), "Order cancelled")
           }

@@ -62,6 +62,8 @@ const order = {
   payment_method_recorded: null,
   cancel_reason: null,
 };
+const OUT = { status: "out_for_delivery" };
+const DELIVERED = { status: "delivered", payment_method_recorded: "upi" };
 const item = (name: string, more: Row = {}) => ({
   name_snapshot: name,
   actual_weight: null,
@@ -179,6 +181,25 @@ describe("orders", () => {
       deed: "Ezyo cancelled order #A1B2C3",
       values: "No answer",
     });
+  });
+
+  it("is a rider when an order moves on by itself", () => {
+    const pickedUp = changed("order", { ...order, status: "preparing" }, OUT);
+    const delivered = changed("order", { ...order, ...OUT }, DELIVERED);
+    const byRider = (...changes: Change[]) =>
+      tell({ ...entry("orders", changes), who: null }, names);
+
+    expect(byRider(pickedUp).deed).toBe("A rider picked up order #A1B2C3");
+    // Both at once, when the news about the first step never came.
+    for (const changes of [
+      [pickedUp, delivered],
+      [delivered, pickedUp],
+    ]) {
+      expect(byRider(...changes)).toEqual({
+        deed: "A rider delivered order #A1B2C3",
+        values: "paid with UPI",
+      });
+    }
   });
 });
 

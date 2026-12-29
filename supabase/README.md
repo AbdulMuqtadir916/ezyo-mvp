@@ -29,6 +29,8 @@ select vault.create_secret('<the value of DATABASE_WEBHOOK_SECRET in Vercel>', '
 
 To see why alerts do not arrive: `select status_code, error_msg, created from net._http_response order by id desc limit 10;`. A 401 means that the two secrets differ.
 
+Riders of a delivery partner need nothing more here. While one is booked, the database calls `/api/hooks/rides` at the same address every minute, with the same secret.
+
 ## Test data
 
 `seed.sql` has two shops with products in all three variant modes, and eight people. The phone numbers are fictional. Firebase lets each one log in with a fixed code instead of an SMS.

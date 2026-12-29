@@ -1,5 +1,6 @@
 import type { Order, OrderStatus } from "@/lib/shop/orders";
 import { formatPaise } from "@/lib/money";
+import type { RiderBooking } from "@/lib/shop/rides";
 
 /** What push_for_event returns. */
 export type PushEvent = {
@@ -154,3 +155,40 @@ export function alertsFor(eventId: string, event: PushEvent): Alert[] {
     text && alert.tokens.length > 0 ? [{ ...text, ...alert }] : [],
   );
 }
+
+/** What save_ride returns when the shop has to know something about a booked rider at once. */
+export type RideNews = {
+  order_id: string;
+  status: Extract<
+    RiderBooking["status"],
+    "at_shop" | "no_rider" | "cancelled" | "returning"
+  >;
+  tokens: string[];
+};
+
+const RIDE_TEXTS: Record<RideNews["status"], Text> = {
+  at_shop: {
+    title: "The rider is at your shop",
+    body: "Hand over the order. Long waiting can cost extra.",
+  },
+  no_rider: {
+    title: "No rider found",
+    body: "Book again, or deliver the order yourself.",
+  },
+  cancelled: {
+    title: "The rider was cancelled",
+    body: "Book again, or deliver the order yourself.",
+  },
+  returning: {
+    title: "The order comes back",
+    body: "The customer did not take it. The rider brings it to your shop.",
+  },
+};
+
+/** It takes the place of an earlier alert about the same order. */
+export const rideAlert = ({ order_id, status, tokens }: RideNews): Alert => ({
+  ...RIDE_TEXTS[status],
+  tokens,
+  url: `/shop?order=${order_id}`,
+  tag: `shop-order-${order_id}`,
+});

@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   deleted: vi.fn(),
   sendAlert: vi.fn(),
 }));
+vi.mock("server-only", () => ({}));
 vi.mock("@/lib/push/send", () => ({ sendAlert: mocks.sendAlert }));
 vi.mock("@/lib/supabase/admin", () => ({
   getAdminSupabase: () => ({

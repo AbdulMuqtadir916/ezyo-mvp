@@ -3,6 +3,7 @@ import { weightPrice } from "@/lib/customer/weight";
 import { addDays, dayInIndia } from "@/lib/dates";
 import { formatPaise } from "@/lib/money";
 import { getSupabase } from "@/lib/supabase/client";
+import { RIDE_COLUMNS, type RiderBooking } from "./rides";
 
 export type OrderStatus =
   | "new"
@@ -63,6 +64,8 @@ export type Order = {
   } | null;
   customer: { name: string | null; phone: string };
   order_item: OrderLine[];
+  /** Only the last one. */
+  rider_booking: RiderBooking[];
 };
 
 /** Weights by the id of their line. */
@@ -84,7 +87,8 @@ const COLUMNS = `id, status, fulfilment, items_total, delivery_fee, grand_total,
   accept_deadline, confirm_deadline, delivery_address_snapshot,
   customer:profiles!customer_id(name, phone),
   order_item(id, name_snapshot, quantity, ordered_weight, actual_weight, unit_price,
-    line_total, removed_by_seller, catalog_node(product_details(unit)))`;
+    line_total, removed_by_seller, catalog_node(product_details(unit))),
+  rider_booking(${RIDE_COLUMNS})`;
 
 /**
  * Open orders with the oldest first, and the latest finished ones. The one that is opened
@@ -96,25 +100,48 @@ export async function loadOrders(shopId: string, openedId: string | null) {
   const { data } = await getSupabase()
     .from("shop")
     .select(
-      `open:order(${COLUMNS}), finished:order(${COLUMNS}), opened:order(${COLUMNS})`,
+      `has_riders,
+      open:order(${COLUMNS}), finished:order(${COLUMNS}), opened:order(${COLUMNS})`,
     )
     .eq("id", shopId)
     .not("open.status", "in", `(${FINISHED.join()})`)
     .order("created_at", { referencedTable: "open" })
     .order("name_snapshot", { referencedTable: "open.order_item" })
+    .order("created_at", {
+      referencedTable: "open.rider_booking",
+      ascending: false,
+    })
+    .limit(1, { referencedTable: "open.rider_booking" })
     .in("finished.status", FINISHED)
     .order("created_at", { referencedTable: "finished", ascending: false })
     .order("name_snapshot", { referencedTable: "finished.order_item" })
+    .order("created_at", {
+      referencedTable: "finished.rider_booking",
+      ascending: false,
+    })
+    .limit(1, { referencedTable: "finished.rider_booking" })
     .limit(MOST_FINISHED, { referencedTable: "finished" })
     .in("opened.id", openedId && isId(openedId) ? [openedId] : [])
     .order("name_snapshot", { referencedTable: "opened.order_item" })
+    .order("created_at", {
+      referencedTable: "opened.rider_booking",
+      ascending: false,
+    })
+    .limit(1, { referencedTable: "opened.rider_booking" })
     .single()
     .throwOnError();
-  const lists = data as unknown as Record<
+  const { has_riders, open, finished, opened } = data as unknown as Record<
     "open" | "finished" | "opened",
     Order[]
-  >;
-  return { ...lists, openedId };
+  > & { has_riders: boolean };
+  return {
+    open,
+    finished,
+    opened,
+    openedId,
+    /** Ezyo switches riders on for a shop, and each delivery partner. */
+    canBookRiders: has_riders,
+  };
 }
 
 /** An order that waits for an answer of the shop. */
