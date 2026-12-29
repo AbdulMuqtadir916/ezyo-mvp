@@ -26,7 +26,7 @@ type NextStepsProps = {
 /** What the seller can do with the order next. It goes in the BottomBar. */
 export function NextSteps({
   shop,
-  order: { id, status },
+  order: { id, status, fulfilment },
   weights,
   onSave,
   onAsk,
@@ -39,7 +39,10 @@ export function NextSteps({
     void run(name, () => onSave(change, done));
   }
 
-  const move = (next: "preparing" | "out_for_delivery") =>
+  const isPickup = fulfilment === "pickup";
+  const packed = isPickup ? "ready_for_pickup" : "out_for_delivery";
+
+  const move = (next: "preparing" | typeof packed) =>
     act(
       next,
       () => moveOn(id, next),
@@ -70,10 +73,10 @@ export function NextSteps({
       <>
         <Step
           variant={status === "accepted" ? "secondary" : "primary"}
-          loading={running === "out_for_delivery"}
-          onClick={() => move("out_for_delivery")}
+          loading={running === packed}
+          onClick={() => move(packed)}
         >
-          Out for delivery
+          {STATUS_TEXT[packed]}
         </Step>
         {status === "accepted" ? (
           <Step
@@ -85,8 +88,12 @@ export function NextSteps({
         ) : null}
       </>
     );
-  } else if (status === "out_for_delivery") {
-    steps = <Step onClick={() => onAsk("payment")}>Delivered</Step>;
+  } else if (status === packed) {
+    steps = (
+      <Step onClick={() => onAsk("payment")}>
+        {isPickup ? "Picked up" : "Delivered"}
+      </Step>
+    );
   } else {
     return null;
   }

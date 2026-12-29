@@ -24,7 +24,9 @@ it("lets the customer pay once the shop has accepted, until the order ends", () 
   expect(stepOf("awaiting_customer")).toBe("wait");
   expect(stepOf("accepted")).toBe("pay");
   expect(stepOf("out_for_delivery")).toBe("pay");
+  expect(stepOf("ready_for_pickup")).toBe("pay");
   expect(stepOf("delivered")).toBeNull();
+  expect(stepOf("picked_up")).toBeNull();
   expect(stepOf("rejected")).toBeNull();
   expect(stepOf("cancelled")).toBeNull();
 });

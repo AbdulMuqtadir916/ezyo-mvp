@@ -40,7 +40,7 @@ erDiagram
 | size_template | id, name, values[], owner_shop_id?, linked_shop_category_ids[] | Admin presets (no `owner_shop_id`) plus shop custom lists |
 | size_variant | id, product_node_id, size_template_id, label, mrp, selling_price, in_stock, stock_count?, image_url?, sort_order | stock_count stored, no screen. `image_url` holds a path too |
 | weight_config | product_node_id, unit (kg/litre), price_per_unit, mrp_per_unit?, min_qty, max_qty, step (0.25), in_stock | One per weight product |
-| order | id, idempotency_key (unique), shop_id, customer_id, status, items_total, delivery_fee, grand_total, payment_method, payment_method_recorded?, reject_reason?, cancel_reason?, cancelled_by?, delivery_address_snapshot, created_at, accept_deadline, confirm_deadline? | `payment_method` is what the customer chose, `payment_method_recorded` what the seller took at the door. Staff need a `cancel_reason` |
+| order | id, idempotency_key (unique), shop_id, customer_id, status, items_total, delivery_fee, grand_total, payment_method, payment_method_recorded?, reject_reason?, cancel_reason?, cancelled_by?, fulfilment, delivery_address_snapshot?, created_at, accept_deadline, confirm_deadline? | `payment_method` is what the customer chose, `payment_method_recorded` what the seller took at the door. When the customer marks a pickup it is what they chose, and the seller can correct it. `fulfilment` never changes, and a pickup has no `delivery_fee` and no `delivery_address_snapshot`. Staff need a `cancel_reason` |
 | order_item | id, order_id, node_id?, size_variant_id?, quantity?, ordered_weight?, actual_weight?, name_snapshot, unit_price, line_total, removed_by_seller | Snapshot at order time. `node_id` empties if the product is deleted later; the snapshot stays |
 | order_event | id, order_id, from_status?, to_status, actor_id?, created_at | Status history and dashboard timings. No actor means the timeout job did it |
 | staff_member | id, shop_id, user_id, role_preset, permissions{}, receives_order_alerts | Owner-managed. Tick boxes: `orders.view`, `orders.accept`, `orders.update`, `catalogue.edit`, `stock.edit`. Accept and update need view |
@@ -55,7 +55,8 @@ A `?` marks a column that can be empty.
 
 | Column | Values |
 |---|---|
-| order.status | new, awaiting_customer, accepted, preparing, out_for_delivery, delivered, rejected, cancelled |
+| order.status | new, awaiting_customer, accepted, preparing, out_for_delivery, delivered, ready_for_pickup, picked_up, rejected, cancelled. The database refuses the two of the other kind |
+| order.fulfilment | delivery, pickup |
 | order.cancelled_by | customer, staff, system (the timeout job) |
 | payment methods | cash, upi |
 | staff_member.role_preset | order_handler, catalogue_manager, manager |

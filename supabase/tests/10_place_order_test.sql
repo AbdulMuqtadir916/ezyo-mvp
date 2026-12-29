@@ -146,7 +146,7 @@ select is(pg_temp.problem(tests.line('apples', 3, null, 'weight')), 'fine', 'the
 select tests.logout();
 
 select ok(
-  not has_function_privilege('anon', 'public.place_order(uuid, uuid, uuid, jsonb, public.payment_method, bigint)', 'execute'),
+  not has_function_privilege('anon', 'public.place_order(uuid, uuid, uuid, jsonb, public.payment_method, bigint, public.order_fulfilment)', 'execute'),
   'only for people who are logged in');
 select ok(
   not has_table_privilege('authenticated', 'public."order"', 'insert'), 'and there is no way around the function');

@@ -180,11 +180,15 @@ select is(tests.category('Cheese', 'Dairy'), 'done', 'R2: an emptied category ca
 select tests.logout();
 create function tests.open_while() returns table (status public.order_status, is_open boolean)
 language plpgsql as $$
+declare
+  kind public.order_fulfilment;
 begin
   foreach status in array enum_range(null::public.order_status) loop
+    kind := case when status in ('ready_for_pickup', 'picked_up') then 'pickup' else 'delivery' end;
     update public."order" o set status = open_while.status, payment_method_recorded = 'cash',
       reject_reason = 'Closed', cancelled_by = 'staff', cancel_reason = 'Closed',
-      confirm_deadline = now()
+      confirm_deadline = now(),
+      fulfilment = kind, delivery_address_snapshot = case when kind = 'delivery' then '{}'::jsonb end
     where o.id = tests.id('order_1');
     is_open := private.has_open_orders(tests.id('plums'));
     return next;
@@ -192,8 +196,8 @@ begin
 end $$;
 update public.order_item set node_id = tests.id('plums') where id = tests.id('item_1');
 select results_eq($$ select status::text from tests.open_while() where is_open $$,
-  $$ values ('new'), ('awaiting_customer'), ('accepted'), ('preparing'), ('out_for_delivery') $$,
-  'an order is open until it is delivered, rejected or cancelled');
+  $$ values ('new'), ('awaiting_customer'), ('accepted'), ('preparing'), ('out_for_delivery'), ('ready_for_pickup') $$,
+  'an order is open until it is delivered, picked up, rejected or cancelled');
 
 -- Who may do this ---------------------------------------------------------------------
 
