@@ -96,6 +96,7 @@ No open issues.
 | [ADR-021](docs/decisions/ADR-021-look-around-without-signing-in.md) | Look around without signing in; log in to order | Accepted |
 | [ADR-022](docs/decisions/ADR-022-google-maps.md) | Google Maps for the map, the search and the address | Accepted |
 | [ADR-026](docs/decisions/ADR-026-pay-to-a-phone-number.md) | Pay the shop by phone number, UPI ID or QR code | Accepted |
+| [ADR-027](docs/decisions/ADR-027-riders-of-several-partners.md) | Riders of several delivery partners, paid by the shop or the customer | Proposed |
 
 
 ## Environment variables
@@ -129,6 +130,12 @@ Names only. Values live in Vercel; never put them in git, an issue, Slack or a p
 | `FIREBASE_CLIENT_EMAIL` | Firebase Admin SDK |
 | `FIREBASE_PRIVATE_KEY` | Firebase Admin SDK |
 | `DATABASE_WEBHOOK_SECRET` | Checks that webhook calls come from our database. The database needs the same value ([how](supabase/README.md#push-alerts)) |
+| `BORZO_API_KEY` | Booking riders at Borzo. Its server for tests and the real one have different keys |
+| `BORZO_CALLBACK_SECRET` | Checks that messages about riders come from Borzo. Its Personal cabinet shows it next to the address for messages, which is `/api/hooks/borzo` |
+| `BORZO_API_URL` | Leave it out for Borzo's server for tests, where no rider comes. Real riders: `https://robot-in.borzodelivery.com/api/business/1.8` (not a secret) |
+| `SHIPROCKET_EMAIL` | Booking riders at Shiprocket Quick: the login of an API user there, with the modules Orders, Courier and Settings. Leave all three out until Ezyo has an account |
+| `SHIPROCKET_PASSWORD` | The password of that API user |
+| `SHIPROCKET_WEBHOOK_TOKEN` | Checks that messages about riders come from Shiprocket. Make up a long random text, and enter the same one there next to the address `/api/hooks/quick` |
 | `SENTRY_AUTH_TOKEN` | Uploading source maps during the build |
 | `SENTRY_ORG` | Sentry organisation slug, for the source map upload (not a secret) |
 | `SENTRY_PROJECT` | Sentry project slug, for the source map upload (not a secret) |
