@@ -19,10 +19,10 @@ For neighbourhood shops and home businesses (meat shops, grocers, home kitchens)
 - A written edge-case log that becomes the V1 backlog.
 
 ## In scope
-Admin-owned shop categories; seller-built catalogue tree up to 5 levels with rules R1 to R9; variant modes none, size (templates + custom) and weight (steps, ±10% actual weight); Manage Products (edit, hide, out of stock, move, duplicate, delete, reorder); customer shop list filtered by radius and opening hours, search and Recently ordered; order loop with manual accept, reject with reason, remove items with customer confirmation, 15 and 10 minute auto-cancel, staff cancel with reason, customer cancel while New; delivery settings (hours, radius, minimum order, flat fee, free-delivery threshold, Cash/UPI); staff presets with tick boxes; Firebase web push plus in-app sound; full activity log; owner and Super Admin dashboards; offline subscriptions with a 3-day grace period.
+Admin-owned shop categories; seller-built catalogue tree up to 5 levels with rules R1 to R9; variant modes none, size (templates + custom) and weight (steps, ±10% actual weight); Manage Products (edit, hide, out of stock, move, duplicate, delete, reorder); customer shop list filtered by radius and opening hours, search and Recently ordered; order loop with manual accept, reject with reason, remove items with customer confirmation, 15 and 10 minute auto-cancel, staff cancel with reason, customer cancel while New; delivery settings (hours, radius, minimum order, flat fee, free-delivery threshold, Cash/UPI); staff presets with tick boxes; Firebase web push plus in-app sound; full activity log; owner and Super Admin dashboards; offline subscriptions with a 3-day grace period; delivery partners, next to delivery by the shop (added by abdul on 26 Dec 2026, planned in [#86](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/86)); self pickup from the shop (added by abdul on 26 Dec 2026, [#85](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/85)).
 
 ## Non-goals and later
-In-app payments, refunds and settlements; delivery partners, delivery slots and pincode areas; native apps (PWA only); microservices (V1); loud repeating alarm and SMS/WhatsApp fallback; size × colour, size charts and stock count screens; businesses with several branches and ownership transfer; free-text chat; activity log export; CSV catalogue import.
+In-app payments, refunds and settlements; delivery slots and pincode areas; native apps (PWA only); microservices (V1); loud repeating alarm and SMS/WhatsApp fallback; size × colour, size charts and stock count screens; businesses with several branches and ownership transfer; free-text chat; activity log export; CSV catalogue import.
 
 ## Stakeholders
 | Stakeholder | Role | RACI | Main concern |
@@ -50,7 +50,7 @@ Build Tue 22 to Mon 28 Dec 2026 (6 working days, Sun 27 off), test with real sho
 abdul (lead: setup, data, testing); Arbaz (Dev A) (database, permissions, seller side, catalogue); Samad (Dev B) (login, customer side, admin screens); field member (shop visits, catalogue entry, training). Developers work 12 hours a day, Sundays off.
 
 ### Mandated or existing technology
-Next.js (App Router) + TypeScript, Tailwind + shadcn/ui with Ezyo design tokens (Plus Jakarta Sans, #19E085, #06054B, 390px mobile-first), Supabase (Postgres, RLS, Storage, Realtime, cron) in Mumbai, Firebase Phone Auth and web push, OpenStreetMap, Vercel, Sentry, PostHog. No existing code.
+Next.js (App Router) + TypeScript, Tailwind + shadcn/ui with Ezyo design tokens (Plus Jakarta Sans, #19E085, #06054B, 390px mobile-first), Supabase (Postgres, RLS, Storage, Realtime, cron) in Mumbai, Firebase Phone Auth and web push, Google Maps, Vercel, Sentry, PostHog. No existing code.
 
 ### Regulatory and compliance
 India DPDP Act 2023 for customer phone numbers and addresses; data hosted in Mumbai. No payments pass through the app, so no PCI DSS. Firebase OTP avoids DLT registration.

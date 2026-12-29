@@ -1,5 +1,12 @@
 import { expect, it } from "vitest";
-import { parseCart, withLine, type CartLine } from "./cart";
+import { writePhone } from "@/lib/phone-storage";
+import {
+  parseCart,
+  readFulfilment,
+  saveCart,
+  withLine,
+  type CartLine,
+} from "./cart";
 
 const medium: CartLine = {
   productId: "shirt",
@@ -39,4 +46,14 @@ it("reads back what was saved, and nothing else", () => {
       ]),
     ),
   ).toEqual([large]);
+});
+
+it("keeps the choice for a pickup until the cart is empty", () => {
+  expect(readFulfilment("shop")).toBe("delivery");
+  writePhone("ezyo.fulfilment.shop", "pickup");
+  saveCart("shop", [medium]);
+  expect(readFulfilment("shop")).toBe("pickup");
+  expect(readFulfilment("another-shop")).toBe("delivery");
+  saveCart("shop", []);
+  expect(readFulfilment("shop")).toBe("delivery");
 });

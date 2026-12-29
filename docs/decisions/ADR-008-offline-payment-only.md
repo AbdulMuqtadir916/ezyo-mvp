@@ -1,6 +1,6 @@
 # ADR-008: Payment outside the app
 
-- **Status:** Accepted
+- **Status:** Accepted. [ADR-026](ADR-026-pay-to-a-phone-number.md) says how customers pay with UPI
 - **Date:** 2026-12-21
 - **Decider:** abdul
 

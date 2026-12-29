@@ -16,10 +16,13 @@ export type PushEvent = {
   shop_tokens: string[];
 };
 
+/** What a text says something about. */
+export type Change = Omit<PushEvent, "customer_tokens" | "shop_tokens">;
+
 type Text = { title: string; body: string };
 
 /** Kept short, and without names or addresses: anyone can read a locked phone. */
-export function customerText(event: PushEvent): Text | null {
+export function customerText(event: Change): Text | null {
   const { shop_name: shop, to_status, cancelled_by } = event;
   const total = formatPaise(event.grand_total);
   switch (to_status) {
@@ -84,7 +87,7 @@ export function customerText(event: PushEvent): Text | null {
 }
 
 /** The shop hears about new orders, and about what it did not do itself. */
-export function shopText(event: PushEvent): Text | null {
+export function shopText(event: Change): Text | null {
   const total = formatPaise(event.grand_total);
   switch (event.to_status) {
     case "new":
@@ -122,12 +125,15 @@ export type Alert = Text & {
   tokens: string[];
   url: string;
   tag: string;
-  /** An open page of Ezyo has a pop-up for it, so there it needs no notification. */
-  hasPopUp: boolean;
+  /**
+   * When an open page of Ezyo has a pop-up for it, so there it needs no notification: "yes"
+   * for a new order of a shop, and for a customer the id of the change.
+   */
+  popUp?: string;
 };
 
-/** The alerts of one event. Sides without a phone are left out. */
-export function alertsFor(event: PushEvent): Alert[] {
+/** The alerts of one order_event. Sides without a phone are left out. */
+export function alertsFor(eventId: string, event: PushEvent): Alert[] {
   const id = event.order_id;
   return [
     {
@@ -135,14 +141,14 @@ export function alertsFor(event: PushEvent): Alert[] {
       tokens: event.customer_tokens,
       url: `/orders/${id}`,
       tag: `order-${id}`,
-      hasPopUp: false,
+      popUp: eventId,
     },
     {
       text: shopText(event),
       tokens: event.shop_tokens,
       url: `/shop?order=${id}`,
       tag: `shop-order-${id}`,
-      hasPopUp: event.to_status === "new",
+      popUp: event.to_status === "new" ? "yes" : undefined,
     },
   ].flatMap(({ text, ...alert }) =>
     text && alert.tokens.length > 0 ? [{ ...text, ...alert }] : [],

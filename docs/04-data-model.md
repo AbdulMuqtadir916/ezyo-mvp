@@ -34,7 +34,7 @@ erDiagram
 | profiles | id, firebase_uid?, phone (unique), name?, is_super_admin, referred_by_shop? | One row per person, whatever roles they hold. `firebase_uid` is the login id. It is empty until the first OTP login, so owners and staff can be added by phone number first |
 | customer_address | id, user_id, label, address, landmark?, lat, lng | Needed for the radius check |
 | shop_category | id, name, icon? | Admin-owned |
-| shop | id, code (unique), owner_user_id, shop_category_id, name, lat, lng, address, opening_hours, delivery_radius_km, min_order_value?, delivery_fee, free_delivery_above?, accepted_payment_methods[], upi_id?, upi_qr_url? | Exactly one category. `code` is the readable name in `?shop=<code>` links, set by the Super Admin. Accepting UPI needs a UPI ID or a QR code |
+| shop | id, code (unique), owner_user_id, shop_category_id, name, lat, lng, address, opening_hours, delivery_radius_km, min_order_value?, delivery_fee, free_delivery_above?, accepted_payment_methods[], upi_phone?, upi_id?, upi_qr_url? | Exactly one category. `code` is the readable name in `?shop=<code>` links, set by the Super Admin. Accepting UPI needs a phone number (`upi_phone`, Indian, not always the one the owner logs in with), a UPI ID or a QR code |
 | catalog_node | id, shop_id, parent_id?, node_type (category/product), name, image_urls[], sort_order, is_hidden, depth, child_kind (derived) | Categories go 1 to 5 deep; a product inside a level-5 category has depth 6. R1 to R9 enforced in the database and server. `image_urls` holds paths, not web addresses ([catalogue photos](06-security.md#catalogue-photos)) |
 | product_details | node_id, brand?, unit, mrp?, selling_price?, in_stock, variant_mode (none/size/weight) | 1:1 with a product node |
 | size_template | id, name, values[], owner_shop_id?, linked_shop_category_ids[] | Admin presets (no `owner_shop_id`) plus shop custom lists |
@@ -70,7 +70,7 @@ A `?` marks a column that can be empty.
 |---|---|---|
 | Open shops within radius of a customer pin | Every home load | shop(lat, lng); filter in SQL with straight-line distance |
 | Children of a node, ordered | Every tree view | catalog_node(shop_id, parent_id, sort_order) |
-| Search a shop's products by name | Shop page | trigram index on catalog_node(name) per shop |
+| Names of everything a shop sells, to search in them | Shop page and Home, once a minute at most | catalog_node(shop_id, id). The trigram index on catalog_node(name) is for a search in the database |
 | Seller's open orders | Every few seconds via Realtime | order(shop_id, status, created_at) |
 | Expired orders | Every minute | order(status, accept_deadline), order(status, confirm_deadline) |
 | Recently ordered for a customer in a shop | Shop page | order(customer_id, shop_id, created_at) |

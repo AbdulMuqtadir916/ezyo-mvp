@@ -1,11 +1,7 @@
 "use client";
 
 import * as Sentry from "@sentry/nextjs";
-import {
-  RecaptchaVerifier,
-  signInWithPhoneNumber,
-  type ConfirmationResult,
-} from "firebase/auth";
+import { signInWithPhoneNumber, type ConfirmationResult } from "firebase/auth";
 import { CircleAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -17,6 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { PhoneInput } from "@/components/ui/phone-input";
 import { landingPage } from "@/lib/auth/landing-page";
 import { describeLoginError } from "@/lib/auth/login-errors";
+import { startRobotCheck } from "@/lib/auth/robot-check";
 import { checkoutOf, orderFrom } from "@/lib/customer/on-the-way";
 import { saveName } from "@/lib/customer/profile";
 import { getFirebaseAuth, isFirebaseConfigured } from "@/lib/firebase/client";
@@ -38,6 +35,7 @@ export function LoginForm() {
   const [busy, setBusy] = useState<"sending" | "checking" | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(0);
   const recaptchaBox = useRef<HTMLDivElement>(null);
+  const stopCheck = useRef<() => void>(undefined);
 
   useEffect(() => {
     // Someone new says their name first.
@@ -55,6 +53,16 @@ export function LoginForm() {
     return () => clearTimeout(timer);
   }, [secondsLeft]);
 
+  // Google's puzzle would come up over the next page. Next.js keeps this one as it is, so
+  // the button would also still be waiting when the person comes back.
+  useEffect(
+    () => () => {
+      stopCheck.current?.();
+      stopCheck.current = undefined;
+    },
+    [],
+  );
+
   function showError(reason: unknown) {
     const { message, unexpected } = describeLoginError(reason);
     if (unexpected) Sentry.captureException(reason);
@@ -69,22 +77,32 @@ export function LoginForm() {
     }
     setBusy("sending");
     setError(undefined);
-    // Firebase needs a new element for every check, so a second SMS works too.
-    const box = recaptchaBox.current.appendChild(document.createElement("div"));
-    let verifier: RecaptchaVerifier | undefined;
+    let check: ReturnType<typeof startRobotCheck> | undefined;
+    let isStopped = false;
     try {
       const auth = getFirebaseAuth();
-      verifier = new RecaptchaVerifier(auth, box, { size: "invisible" });
-      const confirmation = await signInWithPhoneNumber(auth, to, verifier);
+      const started = startRobotCheck(auth, recaptchaBox.current);
+      check = started;
+      stopCheck.current = () => {
+        isStopped = started.stop();
+        if (isStopped) setBusy(null);
+      };
+      const confirmation = await signInWithPhoneNumber(
+        auth,
+        to,
+        started.verifier,
+      );
       setSent({ phone: to, confirmation });
       setCode("");
       setSecondsLeft(RESEND_AFTER_SECONDS);
     } catch (reason) {
-      showError(reason);
+      if (!isStopped) showError(reason);
     } finally {
-      verifier?.clear();
-      box.remove();
-      setBusy(null);
+      if (!isStopped) {
+        stopCheck.current = undefined;
+        check?.end();
+        setBusy(null);
+      }
     }
   }
 

@@ -3,14 +3,16 @@
 import { Check, MapPin } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/components/auth-provider";
 import { CARD, IconCircle } from "@/components/card";
 import { PinMap } from "@/components/pin-map";
 import { Button } from "@/components/ui/button";
 import { pinProblem, type Pin } from "@/lib/customer/new-address";
 import { pickPlace, toPin, toPlace, usePicked } from "@/lib/customer/place";
+import { setWantsSearch } from "@/lib/customer/wants-search";
 import { goBack } from "@/lib/go-back";
+import { usePageUrl } from "@/lib/use-page-url";
 import { cn } from "@/lib/utils";
 
 /** Where to deliver, without an account. The flat comes with the order. */
@@ -36,6 +38,9 @@ export function ChooseLocation() {
 
   return (
     <div className="flex flex-col gap-4 p-4">
+      <Suspense>
+        <SearchHint />
+      </Suspense>
       <div className={CARD}>
         <PinMap
           box={map}
@@ -70,6 +75,21 @@ export function ChooseLocation() {
   );
 }
 
+/** For someone who tapped the search bar of the start page. */
+function SearchHint() {
+  const wantsSearch = usePageUrl().search.get("for") === "search";
+  useEffect(() => setWantsSearch(wantsSearch), [wantsSearch]);
+  if (!wantsSearch) return null;
+  return (
+    <div className={CARD}>
+      <p className="text-heading-sm">First choose where to deliver</p>
+      <p className="text-body-md text-fg-secondary">
+        Then you can search for shops and items there.
+      </p>
+    </div>
+  );
+}
+
 type PlaceTextProps = {
   place: { label: string; address: string } | null;
   problem?: string | null;
@@ -83,10 +103,7 @@ function PlaceText({ place, problem }: PlaceTextProps) {
       ]
     : problem
       ? ["Almost there", problem]
-      : [
-          "Where should shops deliver?",
-          "Search, or move the map to your place.",
-        ];
+      : ["Where should shops deliver?", "Choose your place above."];
   return (
     <div className="min-w-0 flex-1">
       <p className="text-heading-sm wrap-anywhere first-letter:uppercase">

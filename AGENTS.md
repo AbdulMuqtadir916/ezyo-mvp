@@ -21,7 +21,7 @@ If two documents disagree and the lines above do not settle it, stop and ask the
 - One Next.js app (App Router, TypeScript): `/` customer, `/shop` seller, `/admin` Super Admin.
 - Tailwind and shadcn/ui, themed with the Ezyo tokens.
 - Supabase in Mumbai: Postgres, row-level security, Realtime, Storage, pg_cron.
-- Firebase: phone OTP login and web push. OpenStreetMap for pins. Sentry and PostHog. Hosted on Vercel.
+- Firebase: phone OTP login and web push. Google Maps for the map and addresses. Sentry and PostHog. Hosted on Vercel.
 
 Commands (Node 26, npm):
 

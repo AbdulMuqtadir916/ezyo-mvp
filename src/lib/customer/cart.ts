@@ -1,6 +1,7 @@
 import { useMemo, useSyncExternalStore } from "react";
 import { readPhone, watchPhone, writePhone } from "@/lib/phone-storage";
 import type { Item, ProductDetails } from "@/lib/shop/catalogue";
+import type { Fulfilment } from "@/lib/shop/orders";
 
 /**
  * What the customer picked. There is no price in it: prices come from the database, and
@@ -32,9 +33,27 @@ export function useCart(shopId: string) {
     lines,
     /** Replaces the line of this product and size. An amount of 0 takes it out. */
     setLine: (line: CartLine) =>
-      write(shopId, withLine(parseCart(read(shopId)), line)),
-    clear: () => write(shopId, []),
+      saveCart(shopId, withLine(parseCart(read(shopId)), line)),
+    clear: () => saveCart(shopId, []),
   };
+}
+
+const fulfilmentKey = (shopId: string) => `ezyo.fulfilment.${shopId}`;
+
+export const readFulfilment = (shopId: string): Fulfilment =>
+  readPhone(fulfilmentKey(shopId)) === "pickup" ? "pickup" : "delivery";
+
+/** Kept with the cart, so that changing the address does not turn a pickup into a delivery. */
+export function useFulfilment(shopId: string) {
+  const fulfilment = useSyncExternalStore(
+    watchPhone,
+    () => readFulfilment(shopId),
+    () => "delivery" as const,
+  );
+  return [
+    fulfilment,
+    (chosen: Fulfilment) => writePhone(fulfilmentKey(shopId), chosen),
+  ] as const;
 }
 
 /** How many lines there are in the carts of these shops. Empty carts are left out. */
@@ -95,6 +114,8 @@ const read = (shopId: string) => readPhone(storageKey(shopId)) ?? "";
 export const isCartEmpty = (shopId: string) =>
   parseCart(read(shopId)).length === 0;
 
-function write(shopId: string, lines: CartLine[]) {
+export function saveCart(shopId: string, lines: CartLine[]) {
   writePhone(storageKey(shopId), JSON.stringify(lines));
+  // The next cart starts as a delivery again.
+  if (lines.length === 0) writePhone(fulfilmentKey(shopId), null);
 }

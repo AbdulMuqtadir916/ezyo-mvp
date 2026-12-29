@@ -20,7 +20,6 @@ import { NotUpToDate } from "@/components/not-up-to-date";
 import { PriceSummary } from "@/components/price-summary";
 import { LoadFailed, LoadingCards, SignedIn } from "@/components/signed-in";
 import { Button } from "@/components/ui/button";
-import { UpiDetails } from "@/components/upi-details";
 import { isId } from "@/lib/customer/browse";
 import {
   loadOrder,
@@ -46,6 +45,7 @@ import { useNow } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
 import { OrderActions } from "./order-actions";
 import { OrderSteps } from "./order-steps";
+import { PayByUpi } from "./pay-by-upi";
 
 export function OrderPage() {
   const { id } = useParams<{ id: string }>();
@@ -103,6 +103,9 @@ function Details({ order, onChanged }: DetailsProps) {
   const actions = <OrderActions order={order} onChanged={onChanged} />;
   // Then the button is what the customer opens this page for.
   const isReady = status === "ready_for_pickup";
+  const offer = (
+    <AlertsCard why="We tell you when something happens with your order." />
+  );
 
   return (
     <>
@@ -110,6 +113,8 @@ function Details({ order, onChanged }: DetailsProps) {
       <div role="status" className={CARD}>
         {isChanged ? <Changed order={order} /> : <Headline order={order} />}
       </div>
+      {/* Right after ordering, on the first screen of a small phone too. */}
+      {status === "new" ? offer : null}
       {isReady ? actions : null}
       {isChanged || whyEnded(order) ? null : (
         <div className={CARD}>
@@ -133,10 +138,9 @@ function Details({ order, onChanged }: DetailsProps) {
           isEstimate={isEstimate(order)}
         />
       </section>
+      <PayByUpi order={order} />
       {isReady ? null : actions}
-      {FINISHED.includes(status) ? null : (
-        <AlertsCard why="We tell you when something happens with your order." />
-      )}
+      {status === "new" || FINISHED.includes(status) ? null : offer}
       <section
         aria-label={
           address ? "Shop, delivery and payment" : "Pickup and payment"
@@ -163,13 +167,6 @@ function Details({ order, onChanged }: DetailsProps) {
           </Button>
         )}
         {payment ? <Place icon={Wallet} name={payment} /> : null}
-        {order.payment_method === "upi" && !FINISHED.includes(status) ? (
-          <UpiDetails
-            shopName={shop.name}
-            upiId={shop.upi_id}
-            qrPath={shop.upi_qr_url}
-          />
-        ) : null}
       </section>
     </>
   );

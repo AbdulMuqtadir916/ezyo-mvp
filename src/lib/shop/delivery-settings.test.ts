@@ -26,6 +26,7 @@ const form: SettingsForm = {
   fee: "20",
   freeAbove: "499.50",
   methods: ["cash"],
+  upiPhone: "",
   upiId: "",
   qr: null,
   address: " Test street 1 ",
@@ -45,6 +46,7 @@ test("saves the form in the units of the database, without closed days", () => {
     delivery_fee: 2000,
     free_delivery_above: 49950,
     accepted_payment_methods: ["cash"],
+    upi_phone: null,
     upi_id: null,
   });
 });
@@ -84,15 +86,33 @@ test("asks for both times of a day", () => {
   });
 });
 
-test("UPI needs an ID or a QR code, and one way to pay has to be on", () => {
+test("UPI needs a phone number, an ID or a QR code, and one way to pay has to be on", () => {
   const qr = { id: "1", preview: "", path: "shop/upi/1.jpg" };
   expect(errorsOf({ methods: [] })).toHaveProperty("methods");
-  expect(errorsOf({ methods: ["upi"] })).toHaveProperty("upi");
+  expect(errorsOf({ methods: ["upi"] })).toHaveProperty("upiPhone");
   expect(errorsOf({ methods: ["upi"], upiId: "no-at-sign" })).toHaveProperty(
     "upi",
   );
   expect(errorsOf({ methods: ["upi"], upiId: "shop@example" })).toBeUndefined();
   expect(errorsOf({ methods: ["upi"], qr })).toBeUndefined();
+});
+
+test("takes only an Indian number for UPI, and an empty phone field as none", () => {
+  const upiPhoneOf = (upiPhone: string) =>
+    checkSettings({
+      ...form,
+      methods: ["upi"],
+      upiId: "shop@example",
+      upiPhone,
+    });
+  expect(upiPhoneOf("+911234567890").settings?.upi_phone).toBe("+911234567890");
+  expect(upiPhoneOf("+91").settings?.upi_phone).toBeNull();
+  for (const wrong of ["+9112345", "+16505550101"]) {
+    expect(upiPhoneOf(wrong).errors).toHaveProperty("upiPhone");
+  }
+  expect(
+    errorsOf({ methods: ["upi"], upiPhone: "+911234567890" }),
+  ).toBeUndefined();
 });
 
 test("a pin that was moved while zoomed out is refused", () => {

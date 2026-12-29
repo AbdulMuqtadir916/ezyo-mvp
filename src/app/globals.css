@@ -55,6 +55,9 @@
   --color-neutral-200: #e4e4e4;
   --color-neutral-600: #525252;
 
+  /* Google allows its name only in this grey, in black or in white */
+  --color-google-maps: #5e5e5e;
+
   /* Names that shadcn/ui components expect, mapped to Ezyo tokens */
   --color-background: var(--color-app);
   --color-foreground: var(--color-fg);

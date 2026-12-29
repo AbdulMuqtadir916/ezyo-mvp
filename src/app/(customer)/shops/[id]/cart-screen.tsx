@@ -19,7 +19,7 @@ import { TopBar } from "@/components/top-bar";
 import { Button } from "@/components/ui/button";
 import { WithPlace } from "@/components/with-place";
 import { isId } from "@/lib/customer/browse";
-import { useCart, type CartLine } from "@/lib/customer/cart";
+import { useCart, useFulfilment, type CartLine } from "@/lib/customer/cart";
 import { onTheWay } from "@/lib/customer/on-the-way";
 import {
   changePlace,
@@ -40,7 +40,7 @@ import { cn } from "@/lib/utils";
 export type CartView = {
   shopId: string;
   place: DeliveryPlace;
-  /** Chosen at the checkout. Until then it is a delivery. */
+  /** Chosen at the checkout. The cart always shows a delivery. */
   fulfilment: Fulfilment;
   setFulfilment: (fulfilment: Fulfilment) => void;
   lines: CartLine[];
@@ -91,6 +91,7 @@ export function CartScreen({
               ) : (
                 // The answer for another place says nothing about this one.
                 <Quoted
+                  isCheckout={needsAddress}
                   key={`${id} ${placeKey(place)}`}
                   shopId={id}
                   place={place}
@@ -129,13 +130,14 @@ function ToAddress({ shopId }: { shopId: string }) {
 }
 
 type QuotedProps = Pick<CartView, "shopId" | "place"> &
-  Pick<CartScreenProps, "children">;
+  Pick<CartScreenProps, "children"> & { isCheckout: boolean };
 
-function Quoted({ shopId, place, children }: QuotedProps) {
+function Quoted({ shopId, place, isCheckout, children }: QuotedProps) {
   const router = useRouter();
   const { lines, setLine, clear } = useCart(shopId);
   const [isLeaving, startLeaving] = useTransition();
-  const [fulfilment, setFulfilment] = useState<Fulfilment>("delivery");
+  const [chosen, setFulfilment] = useFulfilment(shopId);
+  const fulfilment = isCheckout ? chosen : "delivery";
   const isEmpty = lines.length === 0;
   const quote = useLoad(
     isEmpty ? null : `${fulfilment} ${JSON.stringify(lines)}`,
