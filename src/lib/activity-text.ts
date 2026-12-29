@@ -170,6 +170,7 @@ const FIELDS: Record<string, Record<string, Field>> = {
           .map((method) => PAYMENT_TEXT[method])
           .join(", "),
     },
+    upi_phone: text("Phone number for UPI"),
     upi_id: text("UPI ID"),
     upi_qr_url: text("UPI QR code"),
     code: text("Shop code"),

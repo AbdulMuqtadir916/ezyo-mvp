@@ -94,6 +94,7 @@ Open issues only.
 | [ADR-019](docs/decisions/ADR-019-rules-in-database-functions.md) | Catalogue and order rules run as database functions | Proposed |
 | [ADR-021](docs/decisions/ADR-021-look-around-without-signing-in.md) | Look around without signing in; log in to order | Accepted |
 | [ADR-022](docs/decisions/ADR-022-google-maps.md) | Google Maps for the map, the search and the address | Accepted |
+| [ADR-026](docs/decisions/ADR-026-pay-to-a-phone-number.md) | Pay the shop by phone number, UPI ID or QR code | Accepted |
 
 
 ## Environment variables

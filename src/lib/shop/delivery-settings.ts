@@ -1,5 +1,6 @@
 import { pinProblem, type Pin } from "@/lib/customer/new-address";
 import { toPaise, toPriceText } from "@/lib/money";
+import { splitPhone, toInternationalPhone } from "@/lib/phone";
 import { getSupabase } from "@/lib/supabase/client";
 import type { PaymentMethod } from "./orders";
 import {
@@ -37,6 +38,7 @@ type SettingsRow = {
   delivery_fee: number;
   free_delivery_above: number | null;
   accepted_payment_methods: PaymentMethod[];
+  upi_phone: string | null;
   upi_id: string | null;
   upi_qr_url: string | null;
 };
@@ -49,6 +51,8 @@ export type SettingsForm = {
   fee: string;
   freeAbove: string;
   methods: PaymentMethod[];
+  /** With the country code in front, as the phone field gives it. */
+  upiPhone: string;
   upiId: string;
   qr: Photo | null;
   address: string;
@@ -62,6 +66,7 @@ export type SettingsErrors = Partial<
     | "fee"
     | "freeAbove"
     | "methods"
+    | "upiPhone"
     | "upi"
     | "address"
     | "pin",
@@ -73,7 +78,7 @@ export async function loadSettings(shopId: string): Promise<SettingsForm> {
   const { data } = await getSupabase()
     .from("shop")
     .select(
-      "lat, lng, address, opening_hours, delivery_radius_km, min_order_value, delivery_fee, free_delivery_above, accepted_payment_methods, upi_id, upi_qr_url",
+      "lat, lng, address, opening_hours, delivery_radius_km, min_order_value, delivery_fee, free_delivery_above, accepted_payment_methods, upi_phone, upi_id, upi_qr_url",
     )
     .eq("id", shopId)
     .single()
@@ -88,6 +93,7 @@ export async function loadSettings(shopId: string): Promise<SettingsForm> {
     fee: toPriceText(row.delivery_fee),
     freeAbove: toPriceText(row.free_delivery_above),
     methods: row.accepted_payment_methods,
+    upiPhone: row.upi_phone ?? "",
     upiId: row.upi_id ?? "",
     qr: row.upi_qr_url ? savedPhoto(row.upi_qr_url) : null,
     address: row.address,
@@ -150,13 +156,20 @@ export function checkSettings(
   if (fee === undefined) errors.fee = wrongAmount;
   if (freeAbove === undefined) errors.freeAbove = wrongAmount;
 
+  // Only the country code is an empty field.
+  const hasPhone = splitPhone(form.upiPhone).number !== "";
+  const upiPhone = hasPhone ? toInternationalPhone(form.upiPhone) : null;
   const upiId = form.upiId.trim();
   if (form.methods.length === 0) errors.methods = "Choose at least one.";
   if (form.methods.includes("upi")) {
-    if (upiId ? !/^[\w.-]+@[\w.-]+$/.test(upiId) : !form.qr) {
-      errors.upi = upiId
-        ? "Enter a UPI ID such as name@bank."
-        : "Enter your UPI ID or add your QR code.";
+    if (hasPhone && !upiPhone?.startsWith("+91")) {
+      errors.upiPhone = "Enter an Indian mobile number with 10 digits.";
+    }
+    if (upiId && !/^[\w.-]+@[\w.-]+$/.test(upiId)) {
+      errors.upi = "Enter a UPI ID such as name@bank.";
+    }
+    if (!hasPhone && !upiId && !form.qr) {
+      errors.upiPhone = "Enter a phone number or UPI ID, or add your QR code.";
     }
   }
 
@@ -188,6 +201,7 @@ export function checkSettings(
       delivery_fee: fee ?? 0,
       free_delivery_above: freeAbove,
       accepted_payment_methods: form.methods,
+      upi_phone: upiPhone,
       upi_id: upiId || null,
     },
   };

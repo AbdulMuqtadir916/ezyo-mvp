@@ -12,7 +12,7 @@ select set_has(
     ('profiles', 'id firebase_uid phone name is_super_admin referred_by_shop'),
     ('customer_address', 'id user_id label address landmark lat lng'),
     ('shop_category', 'id name icon'),
-    ('shop', 'id code owner_user_id shop_category_id name lat lng address opening_hours delivery_radius_km min_order_value delivery_fee free_delivery_above accepted_payment_methods upi_id upi_qr_url'),
+    ('shop', 'id code owner_user_id shop_category_id name lat lng address opening_hours delivery_radius_km min_order_value delivery_fee free_delivery_above accepted_payment_methods upi_phone upi_id upi_qr_url'),
     ('catalog_node', 'id shop_id parent_id node_type name image_urls sort_order is_hidden depth'),
     ('product_details', 'node_id brand unit mrp selling_price in_stock variant_mode'),
     ('size_template', 'id name values owner_shop_id linked_shop_category_ids'),
@@ -112,7 +112,7 @@ select throws_ok(
   '23514', null, 'opening hours refuse an unknown day');
 select throws_ok(
   $$ update public.shop set accepted_payment_methods = '{cash,upi}', upi_id = ' ' $$,
-  '23514', null, 'accepting UPI needs a UPI ID or a QR code');
+  '23514', null, 'accepting UPI needs a phone number, a UPI ID or a QR code');
 select lives_ok(
   $$ update public.shop set accepted_payment_methods = '{cash,upi}', upi_qr_url = id || '/upi/code.png' $$,
   'a QR code alone is enough');

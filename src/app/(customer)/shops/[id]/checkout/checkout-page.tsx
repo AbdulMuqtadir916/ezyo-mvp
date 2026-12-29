@@ -8,7 +8,6 @@ import { CARD } from "@/components/card";
 import { Columns } from "@/components/columns";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { UpiDetails } from "@/components/upi-details";
 import { placeOrder } from "@/lib/customer/place-order";
 import { saveName } from "@/lib/customer/profile";
 import {
@@ -274,11 +273,10 @@ function Payment({ quote, method, onMethod }: PaymentProps) {
           </p>
         ) : null}
         {method === "upi" ? (
-          <UpiDetails
-            shopName={quote.shop_name}
-            upiId={quote.upi_id}
-            qrPath={quote.upi_qr_url}
-          />
+          <p className="text-body-md text-fg-secondary">
+            Your order shows how to pay once {quote.shop_name} has confirmed the
+            total.
+          </p>
         ) : null}
       </div>
     </fieldset>

@@ -23,6 +23,8 @@ export type Order = Omit<
   shop: {
     name: string;
     address: string;
+    /** An Indian number, such as +919876543210. */
+    upi_phone: string | null;
     upi_id: string | null;
     upi_qr_url: string | null;
   };
@@ -62,7 +64,7 @@ export async function loadOrder(customerId: string, id: string) {
     customerId,
     `${SUMMARY}, items_total, delivery_fee, payment_method, payment_method_recorded,
     reject_reason, cancel_reason, cancelled_by, delivery_address_snapshot,
-    shop(name, address, upi_id, upi_qr_url),
+    shop(name, address, upi_phone, upi_id, upi_qr_url),
     order_item(id, name_snapshot, quantity, ordered_weight, actual_weight, unit_price,
       line_total, removed_by_seller, catalog_node(product_details(unit)))`,
   )
