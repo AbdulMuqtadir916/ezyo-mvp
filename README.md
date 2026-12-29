@@ -3,7 +3,7 @@
 A mobile web app where neighbourhood shops list their catalogue and customers order in the app instead of phoning.
 Shops deliver themselves and customers pay cash or UPI at the door. Pilot: 10 shops and 100 customers.
 
-**Status:** M7 Test day, due today, Tue 29 Dec 2026 · M6 Finish and real data is past its date with 6 of 9 done · M4 Order loop and M5 Staff, admin and logs are past their dates with one test left each · 10 issues open, 36 closed · launch Wed 30 Dec 2026
+**Status:** M7 Test day, due today, Tue 29 Dec 2026 · M6 Finish and real data is past its date with 7 of 9 done · M4 Order loop and M5 Staff, admin and logs are past their dates with one test left each · 9 issues open, 37 closed · launch Wed 30 Dec 2026
 
 ## Documents (17)
 
@@ -45,7 +45,7 @@ Shops deliver themselves and customers pay cash or UPI at the door. Pilot: 10 sh
 | M3 Catalogue tools and checkout | 2026-12-24 | Manage Products, size templates, product pickers, cart, checkout | 5 of 5 |
 | M4 Order loop | 2026-12-25 | Seller and customer order screens, timeouts, web push | 5 of 6 |
 | M5 Staff, admin and logs | 2026-12-26 | Staff, activity log, dashboards, Super Admin screens | 5 of 6 |
-| M6 Finish and real data | 2026-12-28 | Subscriptions, Recently ordered, delivery settings, PWA, 10 shops loaded | 6 of 9 |
+| M6 Finish and real data | 2026-12-28 | Subscriptions, Recently ordered, delivery settings, PWA, 10 shops loaded | 7 of 9 |
 | M7 Test day | 2026-12-29 | Real test orders in every shop | 0 of 1 |
 | M8 Launch | 2026-12-30 | Pilot launch with 10 shops and 100 customers | 0 of 1 |
 
@@ -69,7 +69,6 @@ Open issues only.
 
 **Abdus Samad** (@samad-012)
 
-- [#85](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/85) Self pickup: collect the order from the shop (M6)
 - [#95](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/95) Ready-made item lists for each kind of shop, starting with meat, then grocery (no milestone, for the next launch)
 
 ## Decisions
