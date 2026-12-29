@@ -6,7 +6,10 @@ type Note = [start: number, pitch: number, seconds: number];
  */
 type Tone = [times: number, volume: number, share: number];
 
-type Sound = { name: string; volume: number; notes: Note[]; tones: Tone[] };
+type Tune = { name: string; volume: number; notes: Note[]; tones: Tone[] };
+/** A file in "public". */
+type Recording = { name: string; file: string };
+type Sound = Tune | Recording | { name: string };
 
 /**
  * The alarm of a shop: two steel bells that are hit in quick turns, in short rings one after
@@ -32,13 +35,15 @@ const PUSHED = Float32Array.from({ length: 2049 }, (_, index) =>
 );
 
 /**
- * Made for Ezyo, as notes and not as files: nobody else has a right to them, and there is
- * nothing to load. Each is as loud as it can be without distortion, and the alarm is the
- * loudest.
+ * All but the siren are made for Ezyo, as notes and not as files: nobody else has a right to
+ * them, and there is nothing to load. Each is as loud as it can be without distortion, and
+ * the alarm is the loudest.
  */
 export const SOUNDS = {
   // For a busy shop: hard ringing for eight seconds, see `ringHard`.
   alarm: { name: "Order alarm" },
+  // Also eight seconds. By soumages, from Pixabay: ADR-010 has its licence.
+  siren: { name: "Siren", file: "/sounds/siren.mp3" },
   // Three notes for the three syllables of the name, the last one longest.
   ezyo: {
     name: "Ezyo",
@@ -98,33 +103,52 @@ export const SOUNDS = {
       [6.2, 0.12, 0.15],
     ],
   },
-} satisfies Record<string, Sound | { name: string }>;
+} satisfies Record<string, Sound>;
 
 export type SoundId = keyof typeof SOUNDS;
 
 /** A sound that plays or is about to: when it is over, and the way to end it before that. */
 export type Playing = { until: number; end: () => void };
 
-/** Plays it now, or later. Times are seconds on the clock of the context. */
+/** The files that are ready to play. */
+const recordings = new Map<SoundId, AudioBuffer>();
+
+/** Gets the file of a sound that has one, so that it can play at once. */
+export async function loadSound(context: BaseAudioContext, id: SoundId) {
+  const sound: Sound = SOUNDS[id];
+  if (!("file" in sound) || recordings.has(id)) return;
+  const response = await fetch(sound.file);
+  if (!response.ok) throw new Error(`${sound.file}: ${response.status}`);
+  const file = await response.arrayBuffer();
+  recordings.set(id, await context.decodeAudioData(file));
+}
+
+/**
+ * Plays it now, or later. Times are seconds on the clock of the context. As long as the file
+ * of a sound is not there, the alarm rings: an order is never silent.
+ */
 export function startSound(
   context: BaseAudioContext,
   id: SoundId,
   earliest = 0,
 ): Playing {
-  const sound: Sound | { name: string } = SOUNDS[id];
+  const sound: Sound = SOUNDS[id];
+  const recording = recordings.get(id);
   const output = new GainNode(context);
   output.connect(context.destination);
   const begin = Math.max(context.currentTime, earliest);
   const until =
     "notes" in sound
       ? playNotes(context, sound, output, begin)
-      : ringHard(context, output, begin);
+      : recording
+        ? playRecording(context, recording, output, begin)
+        : ringHard(context, output, begin);
   return { until, end: () => output.disconnect() };
 }
 
 function playNotes(
   context: BaseAudioContext,
-  { volume, notes, tones }: Sound,
+  { volume, notes, tones }: Tune,
   output: GainNode,
   begin: number,
 ) {
@@ -149,14 +173,34 @@ function playNotes(
   );
 }
 
-function ringHard(context: BaseAudioContext, output: GainNode, begin: number) {
-  const until = begin + RINGS * RING_EVERY;
+/** What goes through it comes out as strong as a phone can play it. */
+function pushInto(context: BaseAudioContext, output: GainNode) {
   const limit = new WaveShaperNode(context, {
     curve: PUSHED,
     oversample: "4x",
   });
   output.gain.value = 0.86;
   limit.connect(output);
+  return limit;
+}
+
+/** As it is, a recording is quiet next to the alarm. Half of the push keeps its character. */
+function playRecording(
+  context: BaseAudioContext,
+  recording: AudioBuffer,
+  output: GainNode,
+  begin: number,
+) {
+  const player = new AudioBufferSourceNode(context, { buffer: recording });
+  const half = new GainNode(context, { gain: 0.5 });
+  player.connect(half).connect(pushInto(context, output));
+  player.start(begin);
+  return begin + recording.duration;
+}
+
+function ringHard(context: BaseAudioContext, output: GainNode, begin: number) {
+  const until = begin + RINGS * RING_EVERY;
+  const limit = pushInto(context, output);
   BELLS.forEach((pitch, bell) => {
     const level = new GainNode(context, { gain: 0 });
     level.connect(limit);

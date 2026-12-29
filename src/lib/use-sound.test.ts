@@ -1,11 +1,18 @@
 import { beforeEach, expect, it, vi } from "vitest";
 
 const started = vi.hoisted(() => [] as string[]);
+/** The files that were asked for, and whether there is a connection. */
+const files = vi.hoisted(() => ({ asked: [] as string[], areThere: true }));
 vi.mock("@/lib/sounds", async (original) => ({
   ...(await original<object>()),
   startSound: (_context: unknown, id: string, earliest?: number) => {
     started.push(earliest ? `${id} at ${earliest}` : id);
     return { until: 3, end: () => started.push(`${id} ends`) };
+  },
+  loadSound: async (_context: unknown, id: string) => {
+    if (id !== "siren") return;
+    files.asked.push(id);
+    if (!files.areThere) throw new Error("Offline");
   },
 }));
 
@@ -19,6 +26,8 @@ async function open() {
 
 beforeEach(() => {
   started.length = 0;
+  files.asked = [];
+  files.areThere = true;
   now = 0;
   phone = new Map();
   vi.stubGlobal("localStorage", {
@@ -132,6 +141,33 @@ it("ends the alarm when someone taps the page, but not in its first second", asy
   ring("shop");
   turnOff();
   expect(started).toEqual(["alarm", "alarm ends", "alarm", "alarm ends"]);
+});
+
+it("gets the siren ready for a shop that has picked it, and only then", async () => {
+  vi.stubGlobal("document", {
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  });
+  (await open()).turnOn(() => {});
+  expect(files.asked).toEqual([]);
+
+  phone.set("ezyo.sound.shop", "siren");
+  files.areThere = false;
+  const { ring, turnOn } = await open();
+  turnOn(() => {});
+  turnOn(() => {});
+  expect(files.asked).toHaveLength(1);
+  // Every order tries again. What rings without the file is up to `startSound`.
+  ring("shop");
+  expect(started).toEqual(["siren"]);
+  expect(files.asked).toHaveLength(2);
+});
+
+it("says so when a sound that someone taps can't be loaded", async () => {
+  files.areThere = false;
+  const { tryOut } = await open();
+  await expect(tryOut("siren")).rejects.toThrow("Offline");
+  expect(started).toEqual([]);
 });
 
 it("stays silent until the person has tapped the page", async () => {

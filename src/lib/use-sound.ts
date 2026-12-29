@@ -2,14 +2,19 @@
 
 import { useSyncExternalStore } from "react";
 import { readPhone, watchPhone, writePhone } from "@/lib/phone-storage";
-import { startSound, type Playing, type SoundId } from "@/lib/sounds";
+import {
+  loadSound,
+  startSound,
+  type Playing,
+  type SoundId,
+} from "@/lib/sounds";
 
 /** A shop hears about new orders, and a customer about changes of their own. */
 export type Side = "shop" | "customer";
 
 /** What each side can pick from. It starts with the first. */
 export const SOUNDS_FOR: Record<Side, SoundId[]> = {
-  shop: ["alarm", "ezyo", "bell", "door", "wood"],
+  shop: ["alarm", "siren", "ezyo", "bell", "door", "wood"],
   customer: ["ezyo", "bell", "door", "wood"],
 };
 const storageKey = (side: Side) => `ezyo.sound.${side}`;
@@ -47,6 +52,11 @@ export const chooseSound = (side: Side, id: SoundId) =>
 const play = (id: SoundId, earliest?: number) =>
   audio?.state === "running" ? startSound(audio, id, earliest) : undefined;
 
+/** Gets the file of the chosen sound, if it has one. Without it, the alarm rings instead. */
+function prepare(side: Side) {
+  if (audio) loadSound(audio, chosenSound(side)).catch(() => {});
+}
+
 /** Plays the chosen sound from the start, if the browser lets the page. */
 export function ring(side: Side) {
   // A real order goes first. The alarm of a shop goes on for a customer's sound.
@@ -54,6 +64,8 @@ export function ring(side: Side) {
   ringing[side]?.end();
   ringing[side] = play(chosenSound(side));
   rangAt = audio?.currentTime ?? 0;
+  // For the next one, if there was no connection before.
+  prepare(side);
 }
 
 /** Ends what rings for real orders. */
@@ -64,13 +76,13 @@ function stopRinging() {
 
 /**
  * Plays the sound someone taps, after one for a real order that still rings. The tap is also
- * what lets the page make a sound at all.
+ * what lets the page make a sound at all. Fails when the file of the sound can't be loaded.
  */
 export async function tryOut(id: SoundId) {
   stopTrying();
   const mine = tries;
   audio ??= new AudioContext();
-  await audio.resume();
+  await Promise.all([audio.resume(), loadSound(audio, id)]);
   // Not when another one was tapped by now, an order came in, or the sheet has closed.
   if (mine !== tries) return;
   const ends = Object.values(ringing).map((sound) => sound?.until ?? 0);
@@ -94,6 +106,7 @@ export function turnOn(changed: () => void) {
     if (context.currentTime > rangAt + 1) stopRinging();
   };
   users++;
+  if (users === 1) prepare("shop");
   start();
   context.addEventListener("statechange", changed);
   document.addEventListener("click", tap);
