@@ -630,11 +630,12 @@ const DEEDS: Record<ActivityType, (entry: Entry, names: Names) => Deed> = {
   subscription: aboutSubscription,
 };
 
-/** Nobody of the shop did it. A rider moves an order on, and Ezyo only cancels orders. */
+/** Nobody of the shop did it. A rider moves an order on, and Ezyo does all the rest. */
 function byItself({ type, changes }: Entry) {
   const isMovedOn = changes.some(
-    ({ after }) =>
-      after?.status === "out_for_delivery" || after?.status === "delivered",
+    ({ before, after }) =>
+      before?.status !== after?.status &&
+      (after?.status === "out_for_delivery" || after?.status === "delivered"),
   );
   return type === "orders" && isMovedOn ? "A rider" : "Ezyo";
 }

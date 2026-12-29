@@ -2,7 +2,7 @@ import { askServer } from "@/lib/ask-server";
 import { formatPaise } from "@/lib/money";
 import type { RideOffer, RideStatus } from "@/lib/riders/partner";
 import { getSupabase } from "@/lib/supabase/client";
-import { isEstimate, type Order } from "./orders";
+import { isEstimate, minutesLeft, type Order } from "./orders";
 
 /** A rider that the shop has booked for an order. */
 export type RiderBooking = {
@@ -102,6 +102,11 @@ export function rideOf(order: Pick<Order, "status" | "rider_booking">) {
   return isInShop && isNews ? ride : null;
 }
 
+/** A rider has brought it back. The shop can deliver it itself, or cancel it. */
+export const isBack = (order: Pick<Order, "status" | "rider_booking">) =>
+  order.status === "out_for_delivery" &&
+  order.rider_booking.at(0)?.status === "returned";
+
 export const isOpen = (ride: RiderBooking | null) =>
   ride !== null && ride.finished_at === null;
 
@@ -145,8 +150,8 @@ export const riderFee = (
     ? (ride.fee ?? ride.quoted_fee ?? null)
     : null;
 
-/** How the ride is doing, and what the shop can do about it. */
-export function describeRide(ride: RiderBooking, now: number) {
+/** How the ride is doing, and what the shop can do about it until the order is over. */
+export function describeRide(ride: RiderBooking, now: number, isOver = false) {
   const say = (title: string, ...text: string[]) => ({
     title,
     text: text.filter(Boolean).join(" "),
@@ -168,7 +173,7 @@ export function describeRide(ride: RiderBooking, now: number) {
     case "requested":
       return say("Booking a rider", "This can take a minute.");
     case "searching": {
-      const left = Math.ceil((Date.parse(ride.search_deadline) - now) / 60_000);
+      const left = minutesLeft(ride.search_deadline, now);
       return say(
         "Looking for a rider",
         left > 0
@@ -210,8 +215,12 @@ export function describeRide(ride: RiderBooking, now: number) {
       );
     case "returned":
       return say(
-        "The order is back in your shop",
-        "Call the customer.",
+        isOver
+          ? "The rider brought the order back"
+          : "The order is back in your shop",
+        isOver
+          ? ""
+          : "Call the customer. Then deliver it yourself, or cancel the order.",
         isPaidByShop ? `The rider cost ${cash} in all.` : "",
       );
     case "no_rider":

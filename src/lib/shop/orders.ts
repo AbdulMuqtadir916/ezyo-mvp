@@ -273,6 +273,15 @@ export function formatDay(at: string, now?: number) {
 
 const TIME_IS_UP = "Time is up";
 
+/**
+ * Whole minutes, or 0 when the time is up. To the nearest one: "now" can be some seconds
+ * behind, and rounded up, a time of 15 minutes would start with 16.
+ */
+export function minutesLeft(deadline: string, now: number) {
+  const left = Date.parse(deadline) - now;
+  return left > 0 ? Math.max(1, Math.round(left / 60_000)) : 0;
+}
+
 /** Until the order is cancelled by itself. Null when no time is running. */
 export function timeLeft(
   order: Pick<Order, "status" | "accept_deadline" | "confirm_deadline">,
@@ -285,11 +294,8 @@ export function timeLeft(
         ? order.confirm_deadline
         : null;
   if (!deadline) return null;
-  const left = Date.parse(deadline) - now;
-  if (left <= 0) return TIME_IS_UP;
-  // To the nearest minute. "now" can be some seconds behind, and rounded up, a new order
-  // would start with 16 minutes.
-  return `${Math.max(1, Math.round(left / 60_000))} min left`;
+  const left = minutesLeft(deadline, now);
+  return left > 0 ? `${left} min left` : TIME_IS_UP;
 }
 
 /** What the pop-up says about the orders that wait. There is at least one. */

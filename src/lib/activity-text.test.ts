@@ -200,6 +200,13 @@ describe("orders", () => {
         values: "paid with UPI",
       });
     }
+    // Back in the shop: the order stays where it is, and its delivery fee goes back on.
+    const feeIsBack = changed(
+      "order",
+      { ...order, ...OUT, delivery_fee: 0, grand_total: 21000 },
+      { delivery_fee: 2000, grand_total: 23000 },
+    );
+    expect(byRider(feeIsBack).deed).toMatch(/^Ezyo /);
   });
 });
 

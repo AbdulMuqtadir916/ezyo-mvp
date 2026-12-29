@@ -108,17 +108,15 @@ export const quick: RiderPartner = {
         collect_shipping_fees: true,
       },
     );
-    const answer = await ask<{
-      awb_assign_status?: number;
-      status_code?: number;
-      message?: string;
-      response?: { data?: { awb_assign_error?: string } };
-    }>("courier/assign/awb", { shipment_id: order.shipment_id, is_return: 0 });
-    if (answer.awb_assign_status !== 1) {
-      // So that nobody calls a rider for it later, by hand.
-      await ask("orders/cancel", { ids: [order.order_id] }).catch(() => null);
-      const why = answer.response?.data?.awb_assign_error ?? answer.message;
-      throw refusal([`${answer.status_code ?? "no rider called"}: ${why}`]);
+    try {
+      await callRider(order.shipment_id);
+    } catch (error) {
+      // So that nobody calls a rider for it later, by hand. Without an answer, one may be on
+      // the way: then `find` looks.
+      if (error instanceof PartnerRefused) {
+        await ask("orders/cancel", { ids: [order.order_id] }).catch(() => null);
+      }
+      throw error;
     }
     return { ...NO_RIDER_YET, ref: ourRef };
   },
@@ -244,6 +242,19 @@ async function ask<Answer>(path: string, body?: object): Promise<Answer> {
     throw refusal([`${name} ${status}`, ...flatten(answer)]);
   }
   throw new Error("Not reached.");
+}
+
+/** A "no" can come as an error or as a normal answer, such as without money in our wallet. */
+async function callRider(shipmentId: number) {
+  const answer = await ask<{
+    awb_assign_status?: number;
+    status_code?: number;
+    message?: string;
+    response?: { data?: { awb_assign_error?: string } };
+  }>("courier/assign/awb", { shipment_id: shipmentId, is_return: 0 });
+  if (answer.awb_assign_status === 1) return;
+  const why = answer.response?.data?.awb_assign_error ?? answer.message;
+  throw refusal([`${answer.status_code ?? "no rider called"}: ${why}`]);
 }
 
 /** The orders of our account carry our own number, which is all that we keep. */

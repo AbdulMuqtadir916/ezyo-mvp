@@ -31,7 +31,13 @@ import {
   type OrderLine,
   type Weights,
 } from "@/lib/shop/orders";
-import { canCancel, hasRider, riderFee, rideOf } from "@/lib/shop/rides";
+import {
+  canCancel,
+  hasRider,
+  isBack,
+  riderFee,
+  rideOf,
+} from "@/lib/shop/rides";
 import { useNow } from "@/lib/use-now";
 import { useStartAtTop } from "@/lib/use-start-at-top";
 import { cn } from "@/lib/utils";
@@ -155,7 +161,8 @@ export function OrderDetails({
                   </Button>
                 ) : null}
               </section>
-              {(isPacking || isReady) && shop.can("orders.update") ? (
+              {(isPacking || isReady || isBack(order)) &&
+              shop.can("orders.update") ? (
                 <Button
                   variant="destructive"
                   onClick={() => setQuestion("cancel")}
@@ -351,7 +358,9 @@ export function OrderDetails({
           note={
             ride && canCancel(ride)
               ? `The rider is cancelled too.${hasRider(ride) ? " That can cost extra." : ""}`
-              : undefined
+              : ride && isBack(order)
+                ? `The customer has paid you ${formatPaise(ride.paid)} by UPI. Agree with them on what you give back.`
+                : undefined
           }
           onSave={(reason) =>
             save(() => cancelOrder(order.id, reason), "Order cancelled")

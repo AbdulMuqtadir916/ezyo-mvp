@@ -12,7 +12,7 @@ import { Stepper } from "@/components/ui/stepper";
 import { Switch } from "@/components/ui/switch";
 import { formatPaise } from "@/lib/money";
 import type { RideOffer } from "@/lib/riders/partner";
-import type { Order } from "@/lib/shop/orders";
+import { FINISHED, type Order } from "@/lib/shop/orders";
 import {
   bookRide,
   canCancel,
@@ -60,7 +60,7 @@ export function RiderCard({
 
   const why = whyNoRider(order);
   const { title, text } = ride
-    ? describeRide(ride, now)
+    ? describeRide(ride, now, FINISHED.includes(order.status))
     : {
         title: "Delivery",
         text: why ?? "Deliver this order yourself, or book a rider.",
@@ -70,7 +70,11 @@ export function RiderCard({
   return (
     <section aria-label="Rider" className={cn(CARD, "flex flex-col gap-3")}>
       <div>
-        <h3 className="text-heading-md">{title}</h3>
+        {/* It changes by itself while the seller watches. The text counts minutes down, and
+            nobody wants to hear each of them. */}
+        <div role="status">
+          <h3 className="text-heading-md">{title}</h3>
+        </div>
         <p className="text-body-md text-fg-secondary">{text}</p>
       </div>
       {ride?.rider_phone ? (
@@ -260,53 +264,41 @@ function BookSheet({ order, onSave, onClose }: BookSheetProps) {
             Riders don&apos;t take alcohol, tobacco, knives, animals or anything
             that burns easily.
           </p>
-          <div className="flex flex-col gap-2">
-            {customerPays ? (
-              <Confirm
-                label={`The customer agrees to pay the rider ${fee}`}
-                isOn={isAgreed}
-                onChange={(isOn) => setAgreedFee(isOn ? offer.fee : undefined)}
-                missing={isChecked && "Call the customer first."}
+          {failure ? null : (
+            <div className="flex flex-col gap-2">
+              {customerPays ? (
+                <Switch
+                  label={`The customer agrees to pay the rider ${fee}`}
+                  checked={isAgreed}
+                  onChange={({ target }) =>
+                    setAgreedFee(target.checked ? offer.fee : undefined)
+                  }
+                  error={
+                    isChecked && !isAgreed
+                      ? "Call the customer first."
+                      : undefined
+                  }
+                />
+              ) : null}
+              <Switch
+                label={`The customer has paid you ${formatPaise(total)} by UPI`}
+                // The amount can still change with the price.
+                disabled={!offer}
+                checked={isPaid}
+                onChange={({ target }) =>
+                  setPaid(target.checked ? total : undefined)
+                }
+                error={
+                  isChecked && offer && !isPaid
+                    ? "Look into your UPI app first. Riders don't take cash for you."
+                    : undefined
+                }
               />
-            ) : null}
-            <Confirm
-              label={`The customer has paid you ${formatPaise(total)} by UPI`}
-              isOn={isPaid}
-              onChange={(isOn) => setPaid(isOn ? total : undefined)}
-              missing={
-                isChecked &&
-                "Look into your UPI app first. Riders don't take cash for you."
-              }
-            />
-          </div>
+            </div>
+          )}
         </>
       )}
     </QuestionSheet>
-  );
-}
-
-type ConfirmProps = {
-  label: string;
-  isOn: boolean;
-  onChange: (isOn: boolean) => void;
-  /** Shown while it is off. */
-  missing: string | false;
-};
-
-function Confirm({ label, isOn, onChange, missing }: ConfirmProps) {
-  return (
-    <div>
-      <Switch
-        label={label}
-        checked={isOn}
-        onChange={(event) => onChange(event.target.checked)}
-      />
-      {missing && !isOn ? (
-        <p role="alert" className="text-label-sm text-error">
-          {missing}
-        </p>
-      ) : null}
-    </div>
   );
 }
 

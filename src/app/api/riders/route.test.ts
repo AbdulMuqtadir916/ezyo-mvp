@@ -95,6 +95,8 @@ it.each([
   { ...asked, weight_kg: "5" },
   { ...asked, fee: "8400" },
   { ...asked, fee: 84.5 },
+  { ...asked, fee: -8400 },
+  { ...asked, paid: -1 },
   { ...asked, paid: null },
   { ...asked, partner: undefined },
   { ...asked, partner: "someone" },

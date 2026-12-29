@@ -239,6 +239,23 @@ describe("booking", () => {
     expect(to("orders/cancel")[0].body).toEqual({ ids: [77] });
   });
 
+  it("takes its order back when the rider is refused, but not without an answer", async () => {
+    answers["courier/assign/awb"] = [
+      status(400, "Not serviceable."),
+      status(502),
+    ];
+    await expect(quick.book(trip, REF)).rejects.toMatchObject({
+      name: "PartnerRefused",
+    });
+    expect(to("orders/cancel")[0].body).toEqual({ ids: [77] });
+
+    // A rider may be on the way.
+    await expect(quick.book(trip, REF)).rejects.toMatchObject({
+      name: "PartnerSilent",
+    });
+    expect(to("orders/cancel")).toHaveLength(1);
+  });
+
   it("needs Indian numbers", async () => {
     const abroad = { ...trip, to: { ...trip.to, phone: "+16505550106" } };
     await expect(quick.book(abroad, REF)).rejects.toMatchObject({

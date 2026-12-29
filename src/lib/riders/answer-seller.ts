@@ -60,7 +60,7 @@ async function readAsked(request: Request): Promise<Asked | Response> {
   if (partner !== undefined && !isPartner(partner)) {
     return refuse(400, "There is no such partner.");
   }
-  if (!isWhole(fee) || !isWhole(paid)) {
+  if (!isAmount(fee) || !isAmount(paid)) {
     return refuse(400, "fee and paid have to be in paise.");
   }
 
@@ -70,6 +70,8 @@ async function readAsked(request: Request): Promise<Asked | Response> {
 const SIGN_IN = "Sign in again.";
 
 const isWhole = (value: unknown): value is number => Number.isInteger(value);
+const isAmount = (value: unknown): value is number =>
+  isWhole(value) && value >= 0;
 
 export const refuse = (status: number, error: string) =>
   Response.json({ error }, { status });

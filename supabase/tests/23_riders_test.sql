@@ -1,7 +1,7 @@
 -- Issue #86: booking a rider for an order, and what the news about the ride does.
 begin;
 \ir fixtures.psql
-select plan(109);
+select plan(116);
 
 -- Three orders in shop A that a rider could take.
 insert into public."order" (id, idempotency_key, shop_id, customer_id, items_total, delivery_fee,
@@ -202,8 +202,28 @@ select is(tests.now('ride_3'), 'preparing / cancelled', 'cancelled with a rider 
 select tests.reopen('ride_3');
 select tests.news('ride_3', 'returning', rider => 'Ravi');
 select is(tests.now('ride_3'), 'out_for_delivery / returning Ravi', 'the goods come back');
+select tests.login('handler_a');
+select is(tests.outcome(format('select public.cancel_order(%L, ''Too busy'')', tests.id('ride_3'))),
+  '422 status This order is already out for delivery.', 'on the way back, the shop can''t cancel the order yet');
+select tests.logout();
 select tests.news('ride_3', 'returned', 16854, 'Ravi');
 select is(tests.now('ride_3'), 'out_for_delivery / returned Ravi 16854', 'and the shop decides what happens then');
+select is(tests.who_can(format('select public.set_order_status(%L, ''delivered'', ''upi'')', tests.id('ride_3'))),
+  'handler_a manager_a owner_a', 'people with orders.update can deliver it themselves');
+select is(tests.who_can(format('select public.cancel_order(%L, ''Could not be delivered'')', tests.id('ride_3'))),
+  'handler_a manager_a owner_a', 'or cancel it');
+select tests.login('handler_a');
+select is(tests.outcome(format('select public.cancel_order(%L, '' '')', tests.id('ride_3'))),
+  '422 reason Choose a reason.', 'not without a reason');
+select is(tests.outcome(format('select public.cancel_order(%L, ''Could not be delivered'')', tests.id('ride_3'))), 'done',
+  'and the reason is up to the shop');
+select tests.logout();
+select is(tests.now('ride_3'), 'cancelled / returned Ravi 16854', 'the order is cancelled, and the ride stays as it was');
+select is((select row(e.from_status, e.actor_id, o.cancelled_by, o.cancel_reason)::text
+    from public.order_event e join public."order" o on o.id = e.order_id
+    where o.id = tests.id('ride_3') and e.to_status = 'cancelled'),
+  row('out_for_delivery'::text, tests.id('handler_a'), 'staff'::text, 'Could not be delivered'::text)::text,
+  'the history says who did it, and why');
 
 select throws_ok($$ update public.rider_booking set finished_at = null $$, '23514', null, 'a ride that is over has a time');
 

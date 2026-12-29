@@ -15,6 +15,7 @@ import {
   describeRide,
   guessWeight,
   hasRider,
+  isBack,
   isCancelling,
   loadRideOffers,
   rideOf,
@@ -213,6 +214,9 @@ describe("a ride in words", () => {
   };
 
   it("says how long the search goes on", () => {
+    // The phone is some seconds behind.
+    const justBooked = { search_deadline: "2026-12-28T12:15:09Z" };
+    expect(say(justBooked)).toMatch(/ next 15 min,/);
     expect(say({})).toMatch(/^Looking for a rider\. .* next 10 min,/);
     expect(say({}, NOW + 9 * 60_000)).toMatch(/ next 1 min,/);
     expect(say({}, NOW + 10 * 60_000)).toMatch(/We stop looking/);
@@ -225,6 +229,22 @@ describe("a ride in words", () => {
     expect(say({ status: "returned", fee: 16850, ...ended })).toMatch(
       /₹168\.50/,
     );
+  });
+
+  it("says what the shop can do with an order that came back, until it is over", () => {
+    const back = { ...ride, status: "returned", ...ended } as const;
+    expect(describeRide(back, NOW).text).toMatch(/cancel the order\./);
+    expect(describeRide(back, NOW, true)).toEqual({
+      title: "The rider brought the order back",
+      text: "The rider cost ₹84 in all.",
+    });
+    const isBackWhen = (status: Order["status"], ...rides: RiderBooking[]) =>
+      isBack({ status, rider_booking: rides });
+    expect(isBackWhen("out_for_delivery", back)).toBe(true);
+    expect(isBackWhen("cancelled", back)).toBe(false);
+    expect(isBackWhen("out_for_delivery")).toBe(false);
+    const returning = { ...back, status: "returning" } as const;
+    expect(isBackWhen("out_for_delivery", returning, back)).toBe(false);
   });
 
   it("never asks the shop for money that the customer pays", () => {

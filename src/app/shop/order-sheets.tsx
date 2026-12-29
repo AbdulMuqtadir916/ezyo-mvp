@@ -17,14 +17,16 @@ import {
   type OrderLine,
   type PaymentMethod,
 } from "@/lib/shop/orders";
+import { isBack } from "@/lib/shop/rides";
 import { QuestionSheet } from "./question-sheet";
 
 const REASONS = ["Out of stock", "Shop closed", "Too busy"];
 
-const reasonsFor = ({ fulfilment, status }: Order) => [
-  ...(status === "ready_for_pickup" ? ["Not collected"] : []),
+const reasonsFor = (order: Order) => [
+  ...(order.status === "ready_for_pickup" ? ["Not collected"] : []),
+  ...(isBack(order) ? ["Could not be delivered"] : []),
   ...REASONS,
-  ...(fulfilment === "delivery" ? ["Can't deliver to area"] : []),
+  ...(order.fulfilment === "delivery" ? ["Can't deliver to area"] : []),
 ];
 const OTHER = "Other";
 

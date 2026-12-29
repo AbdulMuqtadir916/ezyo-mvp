@@ -504,6 +504,38 @@ $$;
 revoke all on function public.cancel_rider from public, anon;
 grant execute on function public.cancel_rider to authenticated, service_role;
 
+-- An order that a rider brought back is in the shop again, like a pickup that nobody
+-- collected, so the shop can cancel it. Any other order on its way still can't be.
+create or replace function public.cancel_order(order_id uuid, reason text)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  held public."order" := private.order_to_change(order_id, 'orders.update');
+  why text := btrim(reason, E' \t\r\n');
+  -- It is the last ride: nobody can book another one for an order that is out for delivery.
+  is_back boolean := held.status = 'out_for_delivery' and exists (
+    select from public.rider_booking b where b.order_id = held.id and b.status = 'returned'
+  );
+begin
+  if coalesce(why, '') = '' then
+    perform private.refuse('reason', 'Choose a reason.');
+  end if;
+  -- The same answer again: a try that got no answer.
+  if held.status = 'cancelled' and held.cancelled_by = 'staff' and held.cancel_reason = why then
+    return;
+  end if;
+  if not (is_back or held.status in ('accepted', 'preparing', 'ready_for_pickup')) then
+    perform private.refuse_status(held.status);
+  end if;
+  update public."order" o
+  set status = 'cancelled', cancelled_by = 'staff', cancel_reason = why
+  where o.id = held.id;
+end;
+$$;
+
 -- The shop cancels the order, or takes it to the customer itself. When a rider is there, "Out
 -- for delivery" means that the rider has the goods, and only the partner's news is late.
 create function private.drop_rider_of_order()

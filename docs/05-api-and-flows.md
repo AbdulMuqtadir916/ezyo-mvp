@@ -138,6 +138,7 @@ stateDiagram-v2
   Preparing --> ReadyForPickup: pickup
   ReadyForPickup --> PickedUp: customer or staff
   ReadyForPickup --> Cancelled: staff cancel + reason
+  OutForDelivery --> Cancelled: a rider brought it back, staff cancel + reason
   PickedUp --> [*]
   Delivered --> [*]
   Rejected --> [*]
@@ -165,7 +166,7 @@ These rows are database functions as well. Each one holds the order, checks the 
 - `set_order_status` needs `payment_method` for Delivered and Picked up: what the customer paid with. It is kept next to what they chose at checkout.
 - Out for delivery and Delivered are only for a delivery, Ready for pickup and Picked up only for a pickup.
 - When the customer marks the pickup, what they chose at checkout counts as what they paid with. The shop can correct it by calling `set_order_status` with Picked up again. That is not a new step, so nobody gets another alert.
-- An order that nobody collects is still in the shop, so staff can cancel it while it is Ready for pickup.
+- An order that nobody collects is still in the shop, so staff can cancel it while it is Ready for pickup. An order that a rider brought back is in the shop again, so staff can cancel it too, although it is Out for delivery. No other order can be cancelled then.
 - The same answer twice is fine, for example after a try that got no answer. Another answer is refused with a sentence such as "This order was cancelled." It is also another answer when the weights differ, or when `remove_items` finds a stock that does not match `also_out_of_stock`.
 - A 422 has `status`, `weight`, `reason`, `items` or `payment` in `details`.
 - `accept_deadline` and `confirm_deadline` are worked out from `app_setting` when their time starts, so a changed setting does not move a time that is already running. An order past its deadline is cancelled within a minute, with `cancelled_by` set to `system`. Until then the shop can still answer a new one.
@@ -218,7 +219,8 @@ A shop can deliver an order itself, or book a rider of a delivery partner. [ADR-
 | Searching, found, at the shop | Stays Accepted or Preparing |
 | The rider has the goods | Out for delivery |
 | Delivered | Delivered, paid by UPI |
-| Comes back, or is back in the shop | Stays Out for delivery, and the shop decides |
+| Comes back | Stays Out for delivery |
+| Is back in the shop | Stays Out for delivery until the shop delivers it itself, or cancels it with a reason |
 | Nobody accepted within `rider_search_timeout_min`, or the partner cancelled | Stays as it was. The shop books again, or delivers it itself |
 
 - The steps write their `order_event` without an actor.
