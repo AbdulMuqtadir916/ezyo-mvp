@@ -3,7 +3,7 @@
 A mobile web app where neighbourhood shops list their catalogue and customers order in the app instead of phoning.
 Shops deliver themselves and customers pay cash or UPI at the door. Pilot: 10 shops and 100 customers.
 
-**Status:** M7 Test day, due today, Tue 29 Dec 2026 · M6 Finish and real data is past its date with 7 of 9 done · M4 Order loop and M5 Staff, admin and logs are past their dates with one test left each · 9 issues open, 37 closed · launch Wed 30 Dec 2026
+**Status:** M7 Test day, due today, Tue 29 Dec 2026 · M6 Finish and real data is past its date with 7 of 9 done · M4 Order loop and M5 Staff, admin and logs are past their dates with one test left each · 10 issues open, 37 closed · launch Wed 30 Dec 2026
 
 ## Documents (17)
 
@@ -62,6 +62,7 @@ Open issues only.
 - [#38](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/38) Launch the pilot and start the edge-case log (M8)
 - [#97](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/97) Pay button that opens the customer's UPI app with the amount filled in (no milestone)
 - [#103](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/103) Riders: one Ezyo account, and the shop pays the rider (no milestone)
+- [#104](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/104) UPI payments inside Ezyo, confirmed automatically (no milestone)
 
 **Arbaz** (@arbaztrunkq)
 
