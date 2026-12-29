@@ -10,6 +10,7 @@ vi.mock("@/lib/sounds", async (original) => ({
 }));
 
 let phone: Map<string, string>;
+let now = 0;
 /** The app as it opens: with what the phone has saved, and still silent. */
 async function open() {
   vi.resetModules();
@@ -18,6 +19,7 @@ async function open() {
 
 beforeEach(() => {
   started.length = 0;
+  now = 0;
   phone = new Map();
   vi.stubGlobal("localStorage", {
     getItem: (key: string) => phone.get(key) ?? null,
@@ -27,9 +29,17 @@ beforeEach(() => {
     "AudioContext",
     class {
       state = "suspended";
+      get currentTime() {
+        return now;
+      }
       async resume() {
         this.state = "running";
       }
+      async suspend() {
+        this.state = "suspended";
+      }
+      addEventListener() {}
+      removeEventListener() {}
     },
   );
 });
@@ -98,6 +108,30 @@ it("does not start a sound after the sheet has closed", async () => {
   ring("shop");
   await isLate;
   expect(started).toEqual(["door", "door ends", "alarm"]);
+});
+
+it("ends the alarm when someone taps the page, but not in its first second", async () => {
+  let tap = () => {};
+  vi.stubGlobal("document", {
+    addEventListener: (_type: string, listener: () => void) => {
+      tap = listener;
+    },
+    removeEventListener: () => {},
+  });
+  const { ring, turnOn } = await open();
+  const turnOff = turnOn(() => {});
+  now = 5;
+  ring("shop");
+  now = 5.5;
+  tap();
+  expect(started).toEqual(["alarm"]);
+  now = 7;
+  tap();
+  tap();
+  expect(started).toEqual(["alarm", "alarm ends"]);
+  ring("shop");
+  turnOff();
+  expect(started).toEqual(["alarm", "alarm ends", "alarm", "alarm ends"]);
 });
 
 it("stays silent until the person has tapped the page", async () => {
