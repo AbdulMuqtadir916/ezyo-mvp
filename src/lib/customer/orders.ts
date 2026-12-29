@@ -4,7 +4,9 @@ import {
   type Order as ShopOrder,
   type OrderStatus,
 } from "@/lib/shop/orders";
+import { formatPaise } from "@/lib/money";
 import { getSupabase } from "@/lib/supabase/client";
+import { leftToPay, type Rider } from "./rider";
 
 export type OrderSummary = Pick<
   ShopOrder,
@@ -18,7 +20,7 @@ export type OrderSummary = Pick<
 
 export type Order = Omit<
   ShopOrder,
-  "customer" | "delivery_address_snapshot"
+  "customer" | "delivery_address_snapshot" | "rider_booking"
 > & {
   /** Null for a pickup. */
   delivery_address_snapshot: { label: string; address: string } | null;
@@ -32,6 +34,8 @@ export type Order = Omit<
     upi_id: string | null;
     upi_qr_url: string | null;
   };
+  /** Null when no rider of a delivery partner was ever booked. */
+  rider: Rider | null;
 };
 
 const SUMMARY =
@@ -67,7 +71,7 @@ export async function loadOrder(customerId: string, id: string) {
   const { data } = await ordersOf(
     customerId,
     `${SUMMARY}, fulfilment, items_total, delivery_fee, payment_method, payment_method_recorded,
-    reject_reason, cancel_reason, cancelled_by, delivery_address_snapshot,
+    reject_reason, cancel_reason, cancelled_by, delivery_address_snapshot, rider,
     shop(name, address, lat, lng, upi_phone, upi_id, upi_qr_url),
     order_item(id, name_snapshot, quantity, ordered_weight, actual_weight, unit_price,
       line_total, removed_by_seller, catalog_node(product_details(unit)))`,
@@ -137,11 +141,18 @@ export function whyEnded(
 export function paymentText(
   order: Pick<
     Order,
-    "status" | "fulfilment" | "payment_method" | "payment_method_recorded"
+    | "status"
+    | "fulfilment"
+    | "payment_method"
+    | "payment_method_recorded"
+    | "grand_total"
+    | "rider"
   >,
 ): string | null {
   if (order.status === "rejected" || order.status === "cancelled") return null;
-  return COMPLETED.includes(order.status)
+  const left = leftToPay(order);
+  const rest = left < order.grand_total ? `the last ${formatPaise(left)} ` : "";
+  return COMPLETED.includes(order.status) || left === 0
     ? `Paid with ${PAYMENT_TEXT[order.payment_method_recorded ?? order.payment_method]}`
-    : `Pay with ${PAYMENT_TEXT[order.payment_method]} when ${order.fulfilment === "pickup" ? "you collect it" : "it arrives"}`;
+    : `Pay ${rest}with ${PAYMENT_TEXT[order.payment_method]} when ${order.fulfilment === "pickup" ? "you collect it" : "it arrives"}`;
 }

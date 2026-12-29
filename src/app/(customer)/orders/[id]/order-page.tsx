@@ -28,6 +28,7 @@ import {
   whyEnded,
   type Order,
 } from "@/lib/customer/orders";
+import { feeForRider } from "@/lib/customer/rider";
 import { useLiveOrders } from "@/lib/customer/use-live-orders";
 import { formatPaise } from "@/lib/money";
 import {
@@ -46,6 +47,7 @@ import { cn } from "@/lib/utils";
 import { OrderActions } from "./order-actions";
 import { OrderSteps } from "./order-steps";
 import { PayByUpi } from "./pay-by-upi";
+import { RiderCard } from "./rider-card";
 
 export function OrderPage() {
   const { id } = useParams<{ id: string }>();
@@ -121,6 +123,7 @@ function Details({ order, onChanged }: DetailsProps) {
           <OrderSteps fulfilment={order.fulfilment} status={status} />
         </div>
       )}
+      <RiderCard order={order} />
       {removed.length > 0 ? (
         <Lines title="Not available" lines={removed} isRemoved />
       ) : null}
@@ -135,6 +138,7 @@ function Details({ order, onChanged }: DetailsProps) {
           delivery={order.delivery_fee}
           total={order.grand_total}
           fulfilment={order.fulfilment}
+          riderFee={feeForRider(order.rider)}
           isEstimate={isEstimate(order)}
         />
       </section>
