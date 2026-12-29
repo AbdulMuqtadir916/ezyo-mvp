@@ -3,13 +3,13 @@
 A mobile web app where neighbourhood shops list their catalogue and customers order in the app instead of phoning.
 Shops deliver themselves and customers pay cash or UPI at the door. Pilot: 10 shops and 100 customers.
 
-**Status:** M6 Finish and real data, due today, Mon 28 Dec 2026, 6 of 9 done · M4 Order loop and M5 Staff, admin and logs are past their dates with one test left each · 7 issues open, 36 closed · launch Wed 30 Dec 2026
+**Status:** M7 Test day, due today, Tue 29 Dec 2026 · M6 Finish and real data is past its date with 6 of 9 done · M4 Order loop and M5 Staff, admin and logs are past their dates with one test left each · 10 issues open, 36 closed · launch Wed 30 Dec 2026
 
 ## Documents (17)
 
 | File | What it answers | Owner | Last updated |
 |---|---|---|---|
-| [README.md](README.md) | What Ezyo is, who builds it, where everything is | abdul | 2026-12-28 |
+| [README.md](README.md) | What Ezyo is, who builds it, where everything is | abdul | 2026-12-29 |
 | [docs/01-problem-and-scope.md](docs/01-problem-and-scope.md) | Why we build it, for whom, success metrics, scope, constraints and risks | abdul | 2026-12-22 |
 | [docs/02-requirements.md](docs/02-requirements.md) | Journeys, functional requirements, quality targets, acceptance criteria | abdul | 2026-12-22 |
 | [docs/03-architecture.md](docs/03-architecture.md) | How the system fits together, capacity, containers, failure points | abdul | 2026-12-22 |
@@ -20,7 +20,7 @@ Shops deliver themselves and customers pay cash or UPI at the door. Pilot: 10 sh
 | [docs/08-team-and-plan.md](docs/08-team-and-plan.md) | Team, milestones, update channels | abdul | 2026-12-22 |
 | [docs/09-design-system.md](docs/09-design-system.md) | Colours, type, components, screen list, approved colour fixes | abdul | 2026-12-22 |
 | [docs/design.json](docs/design.json) | The studio project, for importing again | abdul | 2026-12-22 |
-| [docs/decisions/](docs/decisions/) | 22 decision records (ADRs) | abdul | 2026-12-22 |
+| [docs/decisions/](docs/decisions/) | 24 decision records (ADRs) | abdul | 2026-12-22 |
 | [docs/source/](docs/source/) | The two specs and the design system | abdul | 2026-12-22 |
 | [supabase/README.md](supabase/README.md) | How to run the database on your computer, and its tests | Arbaz | 2026-12-22 |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Branches, pull requests, issues | abdul | 2026-12-22 |
@@ -60,6 +60,8 @@ Open issues only.
 - [#36](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/36) Create the 10 pilot shops and get catalogues entered (M6)
 - [#37](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/37) Test day: two real orders per shop (M7)
 - [#38](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/38) Launch the pilot and start the edge-case log (M8)
+- [#97](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/97) Pay button that opens the customer's UPI app with the amount filled in (no milestone)
+- [#103](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/103) Riders: one Ezyo account, and the shop pays the rider (no milestone)
 
 **Arbaz** (@arbaztrunkq)
 
@@ -68,6 +70,7 @@ Open issues only.
 **Abdus Samad** (@samad-012)
 
 - [#85](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/85) Self pickup: collect the order from the shop (M6)
+- [#95](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/95) Ready-made item lists for each kind of shop, starting with meat, then grocery (no milestone, for the next launch)
 
 ## Decisions
 
