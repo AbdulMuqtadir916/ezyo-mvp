@@ -11,10 +11,15 @@ export type OrderStatus =
   | "preparing"
   | "out_for_delivery"
   | "delivered"
+  | "ready_for_pickup"
+  | "picked_up"
   | "rejected"
   | "cancelled";
 
 export type PaymentMethod = "cash" | "upi";
+
+/** Who brings it: the shop, or the customer collects it. */
+export type Fulfilment = "delivery" | "pickup";
 
 export type OrderLine = {
   id: string;
@@ -35,12 +40,13 @@ export type OrderLine = {
 export type Order = {
   id: string;
   status: OrderStatus;
+  fulfilment: Fulfilment;
   items_total: number;
   delivery_fee: number;
   grand_total: number;
   /** What the customer chose at checkout. */
   payment_method: PaymentMethod;
-  /** What the customer paid with. Null until the order is delivered. */
+  /** What the customer paid with. Null until it is delivered or picked up. */
   payment_method_recorded: PaymentMethod | null;
   reject_reason: string | null;
   cancel_reason: string | null;
@@ -48,12 +54,13 @@ export type Order = {
   created_at: string;
   accept_deadline: string;
   confirm_deadline: string | null;
+  /** Null for a pickup: the shop does not need it. */
   delivery_address_snapshot: {
     address: string;
     landmark: string | null;
     lat: number;
     lng: number;
-  };
+  } | null;
   customer: { name: string | null; phone: string };
   order_item: OrderLine[];
 };
@@ -61,7 +68,9 @@ export type Order = {
 /** Weights by the id of their line. */
 export type Weights = Record<string, number>;
 
-export const FINISHED: OrderStatus[] = ["delivered", "rejected", "cancelled"];
+/** The order reached the customer. */
+export const COMPLETED: OrderStatus[] = ["delivered", "picked_up"];
+export const FINISHED: OrderStatus[] = [...COMPLETED, "rejected", "cancelled"];
 const MOST_FINISHED = 20;
 const IN_THE_SHOP: OrderStatus[] = [
   "new",
@@ -70,7 +79,7 @@ const IN_THE_SHOP: OrderStatus[] = [
   "preparing",
 ];
 
-const COLUMNS = `id, status, items_total, delivery_fee, grand_total, payment_method,
+const COLUMNS = `id, status, fulfilment, items_total, delivery_fee, grand_total, payment_method,
   payment_method_recorded, reject_reason, cancel_reason, cancelled_by, created_at,
   accept_deadline, confirm_deadline, delivery_address_snapshot,
   customer:profiles!customer_id(name, phone),
@@ -156,13 +165,19 @@ export const removeItems = (
     weights,
   });
 
-export const moveOn = (id: string, status: "preparing" | "out_for_delivery") =>
-  call("set_order_status", { order_id: id, status });
+export const moveOn = (
+  id: string,
+  status: "preparing" | "out_for_delivery" | "ready_for_pickup",
+) => call("set_order_status", { order_id: id, status });
 
-export const markDelivered = (id: string, paidWith: PaymentMethod) =>
+/** The last step. For a pickup, doing it again corrects how the customer paid. */
+export const complete = (
+  { id, fulfilment }: Pick<Order, "id" | "fulfilment">,
+  paidWith: PaymentMethod,
+) =>
   call("set_order_status", {
     order_id: id,
-    status: "delivered",
+    status: fulfilment === "pickup" ? "picked_up" : "delivered",
     payment_method: paidWith,
   });
 
@@ -179,6 +194,8 @@ export const STATUS_TEXT: Record<OrderStatus, string> = {
   preparing: "Preparing",
   out_for_delivery: "Out for delivery",
   delivered: "Delivered",
+  ready_for_pickup: "Ready for pickup",
+  picked_up: "Picked up",
   rejected: "Rejected",
   cancelled: "Cancelled",
 };
@@ -271,14 +288,14 @@ export function announce(waiting: WaitingOrder[], now: number) {
   };
 }
 
-/** Why an order ended without a delivery. */
+/** Why an order ended before the customer got it. */
 export function whyEnded(order: Order): string | null {
   return order.cancelled_by === "customer"
     ? "By the customer"
     : (order.reject_reason ?? order.cancel_reason);
 }
 
-/** Opens the way to the customer's pin in Google Maps. */
+/** Opens the way to a pin in Google Maps. */
 export function directionsHref({ lat, lng }: { lat: number; lng: number }) {
   return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
 }

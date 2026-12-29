@@ -103,6 +103,18 @@ describe("orders", () => {
     ["started preparing order #A1B2C3", { status: "preparing" }],
     ["sent order #A1B2C3 out for delivery", { status: "out_for_delivery" }],
     [
+      "marked order #A1B2C3 as ready for pickup",
+      { status: "ready_for_pickup" },
+    ],
+    [
+      "marked order #A1B2C3 as picked up: paid in cash",
+      { status: "picked_up", payment_method_recorded: "cash" },
+    ],
+    [
+      "corrected the payment of order #A1B2C3: paid with UPI",
+      { payment_method_recorded: "upi" },
+    ],
+    [
       "delivered order #A1B2C3: paid in cash",
       { status: "delivered", payment_method_recorded: "cash" },
     ],

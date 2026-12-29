@@ -135,7 +135,7 @@ select throws_ok($$ select pg_temp.quote('shop_b', '[]') $$, 'PT404', null, 'a s
 select tests.login('customer_1');
 select is(
   public.quote_order(tests.id('shop_a'), tests.id('address_1'), pg_temp.line('apples', 1.5)::jsonb)
-    - '{accepted_payment_methods,upi_id,upi_qr_url}'::text[],
+    - '{accepted_payment_methods,upi_id,upi_qr_url,shop_address,shop_lat,shop_lng}'::text[],
   pg_temp.quote('shop_a', pg_temp.line('apples', 1.5)),
   'the price is the same after signing in');
 
