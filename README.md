@@ -3,13 +3,13 @@
 A mobile web app where neighbourhood shops list their catalogue and customers order in the app instead of phoning.
 Shops deliver themselves and customers pay cash or UPI at the door. Pilot: 10 shops and 100 customers.
 
-**Status:** M7 Test day, due today, Tue 29 Dec 2026 · M6 Finish and real data is past its date with 7 of 9 done · M4 Order loop and M5 Staff, admin and logs are past their dates with one test left each · 10 issues open, 37 closed · launch Wed 30 Dec 2026
+**Status:** M8 Launch, due today, Wed 30 Dec 2026 · M7 Test day and M6 Finish and real data are past their dates with 0 of 1 and 7 of 9 done · M4 Order loop and M5 Staff, admin and logs are past their dates with one test left each · 12 issues open, 37 closed
 
 ## Documents (17)
 
 | File | What it answers | Owner | Last updated |
 |---|---|---|---|
-| [README.md](README.md) | What Ezyo is, who builds it, where everything is | abdul | 2026-12-29 |
+| [README.md](README.md) | What Ezyo is, who builds it, where everything is | abdul | 2026-12-30 |
 | [docs/01-problem-and-scope.md](docs/01-problem-and-scope.md) | Why we build it, for whom, success metrics, scope, constraints and risks | abdul | 2026-12-27 |
 | [docs/02-requirements.md](docs/02-requirements.md) | Journeys, functional requirements, quality targets, acceptance criteria | abdul | 2026-12-29 |
 | [docs/03-architecture.md](docs/03-architecture.md) | How the system fits together, capacity, containers, failure points | abdul | 2026-12-27 |
@@ -63,10 +63,12 @@ Open issues only.
 - [#97](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/97) Pay button that opens the customer's UPI app with the amount filled in (no milestone)
 - [#103](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/103) Riders: one Ezyo account, and the shop pays the rider (no milestone)
 - [#104](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/104) UPI payments inside Ezyo, confirmed automatically (no milestone)
+- [#107](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/107) Prepaid orders: the customer uploads a payment screenshot, the shop confirms it (no milestone)
 
 **Arbaz** (@arbaztrunkq)
 
 - [#86](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/86) Research and plan delivery partners (M6)
+- [#105](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/105) Riders: shops book a delivery partner in the app (no milestone, for after the launch)
 
 **Abdus Samad** (@samad-012)
 
