@@ -1,7 +1,7 @@
 -- Issue #95, part 2: Ezyo's ready-made lists, and the meat list to start with.
 begin;
 \ir fixtures.psql
-select plan(58);
+select plan(61);
 grant execute on all functions in schema tests to authenticated, anon;
 
 -- The meat list that the migration made ----------------------------------------------------------
@@ -14,6 +14,21 @@ select is((select count(*)::int from public.list_node where published_at is not 
 select is((select string_agg(name, ', ' order by sort_order) from public.list_node
     where shop_category_id = tests.meat() and parent_id is null),
   'Mutton, Chicken, Beef (buffalo), Fish, Eggs', 'in five categories');
+
+-- The other lists to start with. The drafts are counted above.
+
+select results_eq($$ select c.name, count(*)::int from public.list_node n
+    join public.shop_category c on c.id = n.shop_category_id
+    where n.node_type = 'product' and c.name in ('Fruits', 'Dairy', 'Bakery') group by 1 order by 1 $$,
+  $$ values ('Bakery', 53), ('Dairy', 48), ('Fruits', 55) $$, 'fruits, dairy and bakery have a list too');
+select is((select count(*)::int from public.list_item i join public.shop_category c on c.id = i.shop_category_id
+    where c.name in ('Fruits', 'Dairy', 'Bakery') and i.variant_mode = 'size'),
+  0, 'without sizes, which would all start with the same price');
+select is((select string_agg(n.name, ', ') from public.list_node n
+    where n.node_type = 'product' and exists (select 1 from public.list_node o
+      where o.shop_category_id = n.shop_category_id and o.node_type = 'product' and o.id <> n.id
+        and lower(o.name) = lower(n.name))),
+  null, 'no list has the same name twice');
 select is((select count(*)::int from public.list_node n where n.node_type = 'product'
     and not exists (select 1 from public.list_item i where i.node_id = n.id)), 0, 'each says how it is sold');
 select is_empty($$ select lower(name) from public.list_node where node_type = 'product'

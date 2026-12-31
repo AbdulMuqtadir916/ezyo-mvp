@@ -211,6 +211,53 @@ A suggestion, to be checked with a real shop before it is published. There are 6
 
 **To check with a shop:** which sea fish are sold here, whether curry cut and biryani cut have different prices, the Telugu names, and whether the shops sell buffalo at all. That part stays a draft until then.
 
+## The lists of Fruits, Dairy and Bakery
+
+A suggestion as well: drafts until someone checked them with a real shop. In brackets: how it is sold, for weights the smallest to the largest and the step. They are in `20261231210000_fruit_dairy_bakery_lists.sql`.
+
+Nothing here is sold in sizes. "Needs a price" asks for one price, so half a kilo of cake would cost as much as a kilo. Cakes go by weight, and each pack of milk is an item of its own.
+
+### Fruits
+
+| Category | Items |
+|---|---|
+| Everyday fruits | Yellow banana; Chakkerakeli banana (by the dozen). Apple; Orange; Mosambi/sweet lime; Pomegranate; Guava; Muskmelon; Sapota/chikoo (0.5 to 5 kg, 0.5). Papaya (1 to 5 kg, 0.5). Pineapple (by the piece). Watermelon (2 to 10 kg, 0.5) |
+| Seasonal fruits › Mangoes | Banganapalli mango; Himayat mango; Dasheri mango; Kesar mango; Totapuri mango (1 to 10 kg, 0.5). Raw mango (0.5 to 5 kg, 0.5) |
+| Seasonal fruits › Grapes | Green seedless grapes; Black seedless grapes (0.25 to 5 kg, 0.25) |
+| Seasonal fruits › Other seasonal fruits | Custard apple/sitaphal; Pear (0.5 to 5 kg, 0.5). Jamun/neredu; Jackfruit pieces; Lychee; Plum; Ber/regi pandu (0.25 to 3 kg, 0.25). Strawberry box (by the box). Ice apple/munjalu, 6 (by the pack) |
+| Imported fruits | Kiwi, 3 (by the pack). Dragon fruit; Avocado (by the piece). Blueberry box (by the box). Red globe grapes (0.25 to 5 kg, 0.25). Imported apple; Imported orange (0.5 to 5 kg, 0.5) |
+| Coconut | Tender coconut; Coconut (by the piece) |
+| Cut fruits and juice | Mixed fruit bowl; Cut watermelon; Cut papaya; Cut pineapple (by the bowl). Fresh orange juice; Fresh mosambi juice; Sugarcane juice (by the glass) |
+| Dates and dry fruits | Dates; Almonds; Cashews; Raisins; Pistachios; Dried figs/anjeer; Walnuts (0.25 to 3 kg, 0.25) |
+| Fruit baskets | Small fruit basket; Large fruit basket (by the basket). Pooja fruits set (by the set) |
+
+### Dairy
+
+| Category | Items |
+|---|---|
+| Milk | Toned milk, 500 ml; Toned milk, 1 litre; Full cream milk, 500 ml; Full cream milk, 1 litre; Double toned milk, 500 ml (by the packet). Loose cow milk; Loose buffalo milk (0.5 to 5 litre, 0.5). Flavoured milk, 200 ml (by the bottle) |
+| Curd and buttermilk | Curd, 500 g; Curd, 1 kg; Buttermilk, 200 ml; Sweet lassi, 200 ml (by the packet). Loose curd (0.5 to 5 kg, 0.5). Yogurt cup, 100 g (by the cup) |
+| Paneer and cheese | Loose paneer (0.25 to 3 kg, 0.25). Paneer, 200 g; Malai paneer, 200 g; Cheese slices, 200 g; Cheese cubes, 200 g; Cheese block, 200 g; Mozzarella cheese, 200 g (by the packet) |
+| Butter, ghee and cream | Salted butter, 100 g; Salted butter, 500 g; Fresh cream, 200 ml (by the packet). White butter (0.25 to 2 kg, 0.25). Cow ghee, 500 ml; Cow ghee, 1 litre; Buffalo ghee, 500 ml; Buffalo ghee, 1 litre (by the jar) |
+| Khoya and sweets › Khoya and milk products | Khoya/kova (0.25 to 3 kg, 0.25). Condensed milk, 400 g (by the tin). Milk powder, 500 g (by the packet) |
+| Khoya and sweets › Milk sweets | Doodh peda; Kalakand; Rasgulla; Basundi; Shrikhand (0.25 to 3 kg, 0.25). Rasmalai, 2 (by the pack) |
+| Ice cream and kulfi | Vanilla ice cream, 500 ml; Chocolate ice cream, 500 ml; Butterscotch ice cream, 500 ml; Mango ice cream, 500 ml (by the tub). Malai kulfi (by the piece) |
+| Bread and eggs | White bread; Brown bread (by the packet). Eggs, 6; Eggs, 12; Eggs, 30 (by the pack) |
+
+### Bakery
+
+| Category | Items |
+|---|---|
+| Cakes › Birthday cakes | Chocolate truffle cake; Black forest cake; Butterscotch cake; Pineapple cake; Vanilla cake; Red velvet cake; Fresh fruit cake (0.5 to 5 kg, 0.5). Photo cake (1 to 5 kg, 0.5) |
+| Cakes › Pastries | Chocolate pastry; Black forest pastry; Pineapple pastry; Butterscotch pastry (by the piece) |
+| Cakes › Tea cakes | Plum cake; Sponge cake (0.25 to 3 kg, 0.25). Fruit cake slice; Chocolate muffin; Vanilla cupcake; Chocolate brownie (by the piece) |
+| Bread and buns | White bread; Brown bread; Milk bread (by the packet). Pav, 6; Burger bun, 4 (by the pack). Sweet bun; Cream bun; Dil pasand; Dil khush (by the piece) |
+| Biscuits and rusk | Osmania biscuits; Fruit biscuits; Salt biscuits; Butter biscuits; Coconut biscuits; Cashew biscuits; Chocolate cookies (0.25 to 3 kg, 0.25). Rusk; Khara (by the packet) |
+| Puffs and savouries | Vegetable puff; Egg puff; Chicken puff; Paneer puff; Chicken roll; Vegetable samosa; Onion samosa; Vegetable sandwich; Chicken sandwich; Chicken burger; Vegetable pizza (by the piece) |
+| Party needs | Birthday candles; Party caps, 10; Balloons, 25 (by the pack). Number candle; Cake knife; Party popper (by the piece) |
+
+**To check with a shop:** what is sold by the kilo, the piece or the dozen; the pack sizes of milk and curd; whether loose milk is sold; whether ice cream can be delivered without melting; and which cakes need a day's notice or come without egg.
+
 ## Room for the next issues
 
 - **Item fields ([#108](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/108)):** the values of a field sit beside `list_item`, `waiting_item` and `product_details`, and are copied with the item. No table here has to change its shape.
