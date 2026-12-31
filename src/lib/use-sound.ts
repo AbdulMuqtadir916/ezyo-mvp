@@ -20,8 +20,6 @@ let audio: AudioContext | undefined;
 let users = 0;
 /** The last sound of a real order, for each side. */
 let ringing: Partial<Record<Side, Playing>> = {};
-/** When the last of them started, on the clock of the context. */
-let rangAt = 0;
 /** The last sound that someone tapped to hear it. */
 let tried: Playing | undefined;
 /** Goes up when that one has to end, so that it does not start late either. */
@@ -53,13 +51,6 @@ export function ring(side: Side) {
   stopTrying();
   ringing[side]?.end();
   ringing[side] = play(chosenSound(side));
-  rangAt = audio?.currentTime ?? 0;
-}
-
-/** Ends what rings for real orders. */
-function stopRinging() {
-  Object.values(ringing).forEach((sound) => sound?.end());
-  ringing = {};
 }
 
 /**
@@ -84,26 +75,22 @@ export function stopTrying() {
   tried = undefined;
 }
 
-/** Browsers keep a page silent until the person has tapped it. Exported for the tests. */
-export function turnOn(changed: () => void) {
+/** Browsers keep a page silent until the person has tapped it. */
+function turnOn(changed: () => void) {
   const context = (audio ??= new AudioContext());
   const start = () => void context.resume();
-  const tap = () => {
-    start();
-    // Whoever taps has noticed. Not in the first second: that tap was meant for something else.
-    if (context.currentTime > rangAt + 1) stopRinging();
-  };
   users++;
   start();
   context.addEventListener("statechange", changed);
-  document.addEventListener("click", tap);
+  document.addEventListener("click", start);
   return () => {
     users--;
     context.removeEventListener("statechange", changed);
-    document.removeEventListener("click", tap);
+    document.removeEventListener("click", start);
     if (users > 0) return;
     // Or the rest of it is heard the next time.
-    stopRinging();
+    Object.values(ringing).forEach((sound) => sound?.end());
+    ringing = {};
     stopTrying();
     void context.suspend();
   };

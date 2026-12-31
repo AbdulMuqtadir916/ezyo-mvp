@@ -8,28 +8,16 @@ type Tone = [times: number, volume: number, share: number];
 
 type Sound = { name: string; volume: number; notes: Note[]; tones: Tone[] };
 
-/**
- * The alarm of a shop: two steel bells that are hit in quick turns, in short rings one after
- * the other. Times are in seconds.
- */
-const RINGS = 14;
-const RING_EVERY = 0.56;
-const RING_LASTS = 0.44;
-const HIT_EVERY = 0.04;
-const BELLS = [1050, 1312.5];
-const STEEL: [times: number, volume: number][] = [
-  [1, 0.35],
-  [2, 0.23],
-  [3.01, 0.28],
-  [4.2, 0.14],
-];
-/**
- * Pushes a wave against the limit until it fills it. Nothing can play above that limit, so a
- * full, rough wave is what makes the alarm as strong as a phone can play it.
- */
-const PUSHED = Float32Array.from({ length: 2049 }, (_, index) =>
-  Math.tanh(8 * (index / 1024 - 1)),
-);
+/** Two notes in quick turns, like the bell of a telephone. */
+const ringsAt = (...starts: number[]) =>
+  starts.flatMap((start) =>
+    Array.from({ length: 10 }, (_, index): Note => [
+      start + index * 0.04,
+      // The same note starts again after a whole number of waves, so they add up.
+      index % 2 === 0 ? 1050 : 1312.5,
+      0.3,
+    ]),
+  );
 
 /**
  * Made for Ezyo, as notes and not as files: nobody else has a right to them, and there is
@@ -37,8 +25,17 @@ const PUSHED = Float32Array.from({ length: 2049 }, (_, index) =>
  * loudest.
  */
 export const SOUNDS = {
-  // For a busy shop: hard ringing for eight seconds, see `ringHard`.
-  alarm: { name: "Order alarm" },
+  // For a busy shop: rings like a telephone, twice. Small speakers play its high tones best.
+  alarm: {
+    name: "Order alarm",
+    volume: 0.53,
+    notes: ringsAt(0, 0.6, 1.5, 2.1),
+    tones: [
+      [1, 1, 1],
+      [3, 0.4, 1],
+      [5, 0.2, 1],
+    ],
+  },
   // Three notes for the three syllables of the name, the last one longest.
   ezyo: {
     name: "Ezyo",
@@ -98,7 +95,7 @@ export const SOUNDS = {
       [6.2, 0.12, 0.15],
     ],
   },
-} satisfies Record<string, Sound | { name: string }>;
+} satisfies Record<string, Sound>;
 
 export type SoundId = keyof typeof SOUNDS;
 
@@ -111,24 +108,10 @@ export function startSound(
   id: SoundId,
   earliest = 0,
 ): Playing {
-  const sound: Sound | { name: string } = SOUNDS[id];
-  const output = new GainNode(context);
+  const { volume, notes, tones }: Sound = SOUNDS[id];
+  const output = new GainNode(context, { gain: volume });
   output.connect(context.destination);
   const begin = Math.max(context.currentTime, earliest);
-  const until =
-    "notes" in sound
-      ? playNotes(context, sound, output, begin)
-      : ringHard(context, output, begin);
-  return { until, end: () => output.disconnect() };
-}
-
-function playNotes(
-  context: BaseAudioContext,
-  { volume, notes, tones }: Sound,
-  output: GainNode,
-  begin: number,
-) {
-  output.gain.value = volume;
   for (const [start, pitch, seconds] of notes) {
     for (const [times, loudness, share] of tones) {
       const from = begin + start;
@@ -144,40 +127,9 @@ function playNotes(
       tone.stop(until);
     }
   }
-  return (
-    begin + Math.max(...notes.map(([start, , seconds]) => start + seconds))
-  );
-}
-
-function ringHard(context: BaseAudioContext, output: GainNode, begin: number) {
-  const until = begin + RINGS * RING_EVERY;
-  const limit = new WaveShaperNode(context, {
-    curve: PUSHED,
-    oversample: "4x",
-  });
-  output.gain.value = 0.86;
-  limit.connect(output);
-  BELLS.forEach((pitch, bell) => {
-    const level = new GainNode(context, { gain: 0 });
-    level.connect(limit);
-    for (let ring = 0; ring < RINGS; ring++) {
-      const start = begin + ring * RING_EVERY;
-      for (
-        let hit = start + bell * HIT_EVERY;
-        hit < start + RING_LASTS;
-        hit += BELLS.length * HIT_EVERY
-      ) {
-        level.gain.setValueAtTime(1, hit);
-        level.gain.setTargetAtTime(0, hit, 0.1);
-      }
-      level.gain.setTargetAtTime(0, start + RING_LASTS, 0.02);
-    }
-    for (const [times, volume] of STEEL) {
-      const tone = new OscillatorNode(context, { frequency: pitch * times });
-      tone.connect(new GainNode(context, { gain: volume })).connect(level);
-      tone.start(begin);
-      tone.stop(until);
-    }
-  });
-  return until;
+  return {
+    until:
+      begin + Math.max(...notes.map(([start, , seconds]) => start + seconds)),
+    end: () => output.disconnect(),
+  };
 }
