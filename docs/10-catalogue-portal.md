@@ -1,6 +1,6 @@
 # 10. Catalogue portal (design)
 
-The design for [issue 95](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/95), approved by abdul on 31 Dec 2026. **Built so far: part 1, the kinds of shops.** The reasons are in [ADR-028](decisions/ADR-028-shops-start-from-ezyo-lists.md). Each pull request that builds a part moves it into documents 02, 04, 05, 06 and 09.
+The design for [issue 95](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/95), approved by abdul on 31 Dec 2026. **Built so far: part 1, the kinds of shops, and part 2, Ezyo's lists with the meat list as drafts.** The reasons are in [ADR-028](decisions/ADR-028-shops-start-from-ezyo-lists.md). Each pull request that builds a part moves it into documents 02, 04, 05, 06 and 09.
 
 ## In short
 
@@ -52,7 +52,7 @@ Money is in paise, as everywhere. The database also checks:
 - `barcode` is 8, 12, 13 or 14 digits, and unique within a kind of shop.
 - `waiting_item`: one row per shop and Ezyo item.
 - A kind of shop with shops or list items cannot be deleted, only hidden.
-- **Ezyo's size lists:** a size cannot be removed while `size_variant`, `list_item` or `waiting_item` uses it, or saving a price would fail later. Today only the app checks this, and only for `size_variant`. A trigger on `size_template` takes over. Deleting a size list that one of them uses is refused by the foreign keys.
+- **Ezyo's size lists:** a size cannot be removed while `size_variant`, `list_item` or `waiting_item` uses it, or saving a price would fail later. The trigger `keep_used_sizes` on `size_template` checks this. `waiting_item` joins it in part 3. Deleting a size list that one of them uses is refused by the foreign keys.
 
 | Access pattern | Index |
 |---|---|
@@ -92,7 +92,7 @@ Money is in paise, as everywhere. The database also checks:
 | Grocery | grocer, kirana |
 | General | general |
 
-The migration adds the ones that are missing. Others, such as Clothing, start without words. A migration cannot upload files, so a Super Admin uploads the pictures once. Until a kind of shop has one, the old picture is used. The next pull request removes `category-image.ts` with its pictures and the fixed list of names.
+The migration adds the ones that are missing. Others, such as Clothing, start without words. A migration cannot upload files, so a Super Admin uploads the pictures once. Until a kind of shop has one, the old picture is used. `category-image.ts` with the old pictures goes away once every kind of shop has an uploaded one. Without it, Home would lose its pictures until then.
 
 ## Choosing items
 
@@ -120,12 +120,13 @@ As in [ADR-019](decisions/ADR-019-rules-in-database-functions.md), the app canno
 | Function | Who |
 |---|---|
 | `add_list_category(shop_category_id, parent_id, name, image_url?, new_id?)` | Super Admin |
-| `add_list_item(shop_category_id, parent_id, name, details, new_id?)` | Super Admin |
-| `edit_list_node(node_id, name, image_urls, details?)` | Super Admin |
+| `add_list_item(shop_category_id, parent_id, name, details, image_urls?, new_id?)` | Super Admin |
+| `edit_list_node(node_id, name, image_urls?, details?)`: what is left out stays as it is | Super Admin |
 | `move_list_node(node_id, new_parent_id)`, `list_move_targets(node_id)` | Super Admin |
 | `reorder_list_level(shop_category_id, parent_id, node_ids)` | Super Admin |
 | `delete_list_node(node_id)` | Super Admin |
 | `publish_list(node_id, published)`: one item, or everything in a category | Super Admin |
+| `list_categories(shop_category_id)`, `list_sizes()`: the categories of a list, and how long each list is, with the number of published items | Super Admin. Anyone else gets no rows |
 | `list_for_shop(shop_id, parent_id, as_of?)`: published items only, with the number of items in each category, what the shop has, and `as_of` | `catalogue.edit` in that shop; Super Admin |
 | `fill_shop(shop_id, start_with_all, changed_ticks, as_of)` | `catalogue.edit` in that shop; Super Admin |
 | `price_waiting_item(id, price)`, `drop_waiting_item(id)` | `catalogue.edit` in that shop; Super Admin |
@@ -229,7 +230,7 @@ New files only, and nothing that exists is removed or renamed. The live app keep
 | # | What | Done when |
 |---|---|---|
 | 1 | Kinds of shops: picture, order, hidden; the Catalogue tab; pictures for customers | A Super Admin adds and hides one without code |
-| 2 | Ezyo's lists: tables, functions, the Items screens; `category-image.ts` goes away | Many items can be added in a row, and drafts stay hidden |
-| 3 | Choosing items and "Needs a price", with the meat list as drafts | A new meat shop is filled, and saving twice makes no duplicates |
+| 2 | Ezyo's lists: tables, functions, the Items screens, and the meat list as drafts | Many items can be added in a row, and drafts stay hidden |
+| 3 | Choosing items and "Needs a price" | A new meat shop is filled, and saving twice makes no duplicates |
 
 Each has database tests for who may do what, and is tried at 390px and at computer width. Together the tests cover R1 to R4, R7 and R9 in the lists, drafts, copying, saving twice, items without a price, a Super Admin who fills a shop, a size that is still used, and a shop that stays the same when the list changes.

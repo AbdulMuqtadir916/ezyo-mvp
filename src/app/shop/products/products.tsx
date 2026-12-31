@@ -13,6 +13,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { Breadcrumb } from "@/components/breadcrumb";
 import { CARD_LINK } from "@/components/card";
 import { EmptyState } from "@/components/empty-state";
 import { WidePage } from "@/components/list-page";
@@ -25,7 +26,6 @@ import {
   loadItems,
   pathTo,
   priceLine,
-  type Category,
   type Item,
 } from "@/lib/shop/catalogue";
 import { saveOrder } from "@/lib/shop/manage";
@@ -135,7 +135,11 @@ function Level({ shop, parentId }: { shop: MyShop; parentId: string | null }) {
         ) : (
           <>
             <div className="flex items-start justify-between gap-3 px-4 pt-1">
-              <Breadcrumb path={level.data.path} />
+              <Breadcrumb
+                top="Products"
+                path={level.data.path}
+                href={levelHref}
+              />
               {canEdit && level.data.items.length > 1 ? (
                 <Button
                   variant="tertiary"
@@ -194,28 +198,6 @@ function Level({ shop, parentId }: { shop: MyShop; parentId: string | null }) {
         />
       ) : null}
     </>
-  );
-}
-
-/** The way back up, for a level inside a category. */
-function Breadcrumb({ path }: { path: Category[] }) {
-  if (path.length === 0) return null;
-  const above = [{ id: null, name: "Products" }, ...path.slice(0, -1)];
-
-  return (
-    <nav aria-label="Breadcrumb" className="min-w-0">
-      <ol className="flex flex-wrap items-center text-label-md">
-        {above.map(({ id, name }) => (
-          <li key={id} className="flex items-center text-fg-secondary">
-            <Link href={levelHref(id)} className="flex h-11 items-center">
-              {name}
-            </Link>
-            <ChevronRight aria-hidden className="mx-1 size-4 shrink-0" />
-          </li>
-        ))}
-        <li aria-current="page">{path.at(-1)?.name}</li>
-      </ol>
-    </nav>
   );
 }
 

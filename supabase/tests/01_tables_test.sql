@@ -18,6 +18,8 @@ select set_has(
     ('size_template', 'id name values owner_shop_id linked_shop_category_ids'),
     ('size_variant', 'id product_node_id size_template_id label mrp selling_price in_stock stock_count image_url sort_order'),
     ('weight_config', 'product_node_id unit price_per_unit mrp_per_unit min_qty max_qty step in_stock'),
+    ('list_node', 'id shop_category_id parent_id node_type name image_urls sort_order depth published_at'),
+    ('list_item', 'node_id shop_category_id brand unit variant_mode mrp barcode size_template_id sizes min_qty max_qty step'),
     ('order', 'id idempotency_key shop_id customer_id status items_total delivery_fee grand_total payment_method payment_method_recorded reject_reason cancel_reason cancelled_by fulfilment delivery_address_snapshot created_at accept_deadline confirm_deadline'),
     ('order_item', 'id order_id node_id size_variant_id quantity ordered_weight actual_weight name_snapshot unit_price line_total removed_by_seller'),
     ('order_event', 'id order_id from_status to_status actor_id created_at'),

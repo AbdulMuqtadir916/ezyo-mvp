@@ -579,3 +579,31 @@ describe("the values", () => {
     ).toEqual([["Eggs", 'Shelf life: – → {"days":3}']]);
   });
 });
+
+describe("the lists of Ezyo", () => {
+  const cut = {
+    id: "eggs",
+    name: "Eggs",
+    node_type: "product",
+    parent_id: "dairy",
+    image_urls: [],
+    sort_order: 1,
+    published_at: null,
+  };
+  const sold = { node_id: "eggs", unit: "pack", variant_mode: "none" };
+  const now = { published_at: "2026-12-31T10:00:00+00:00" };
+
+  it("says that it is about a list", () => {
+    expect(
+      line("products", [added("list_node", cut), added("list_item", sold)]),
+    ).toMatch(/^Asha added Eggs.* in Ezyo’s list/);
+    expect(line("products", [changed("list_node", cut, now)])).toBe(
+      "Asha published Eggs in Ezyo’s list",
+    );
+    expect(
+      line("products", [
+        changed("list_node", { ...cut, ...now }, { published_at: null }),
+      ]),
+    ).toBe("Asha made Eggs a draft again in Ezyo’s list");
+  });
+});

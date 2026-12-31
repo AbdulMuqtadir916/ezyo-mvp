@@ -1,7 +1,6 @@
 "use client";
 
-import { ArrowUpDown, Shapes, Store } from "lucide-react";
-import Image from "next/image";
+import { ArrowUpDown, Shapes } from "lucide-react";
 import { useState } from "react";
 import { PhotoPicker } from "@/app/shop/products/photo-picker";
 import { ReorderLevel } from "@/app/shop/products/reorder-list";
@@ -20,10 +19,11 @@ import {
   saveShopCategory,
   type ShopCategory,
 } from "@/lib/admin/categories";
-import { categoryImage } from "@/lib/customer/category-image";
 import { savedPhoto, type Photo } from "@/lib/shop/photos";
 import { useLoad } from "@/lib/use-load";
 import { AdminList } from "../admin-list";
+import { CatalogueNav } from "./catalogue-nav";
+import { CategoryPicture } from "./category-picture";
 
 const TITLE = "Shop categories";
 /** The largest place for it is the card of a shop. */
@@ -68,23 +68,26 @@ export function ShopCategories() {
           text: category.is_hidden ? (
             <Badge variant="closed">Hidden</Badge>
           ) : undefined,
-          picture: <Picture category={category} />,
+          picture: <CategoryPicture category={category} />,
         })}
         top={
-          <div className="flex items-center justify-between gap-3 px-4 pt-1">
-            <p className="text-body-md text-fg-secondary">
-              Customers see them in this order.
-            </p>
-            <Button
-              variant="tertiary"
-              size="md"
-              className="-mr-4 shrink-0 px-4"
-              onClick={() => setSorting(categories.data)}
-            >
-              <ArrowUpDown aria-hidden />
-              Reorder
-            </Button>
-          </div>
+          <>
+            <CatalogueNav current="categories" />
+            <div className="flex items-center justify-between gap-3 px-4 pt-1">
+              <p className="text-body-md text-fg-secondary">
+                Customers see them in this order.
+              </p>
+              <Button
+                variant="tertiary"
+                size="md"
+                className="-mr-4 shrink-0 px-4"
+                onClick={() => setSorting(categories.data)}
+              >
+                <ArrowUpDown aria-hidden />
+                Reorder
+              </Button>
+            </div>
+          </>
         }
       />
       {opened ? (
@@ -99,26 +102,6 @@ export function ShopCategories() {
         />
       ) : null}
     </>
-  );
-}
-
-function Picture({ category }: { category: ShopCategory }) {
-  const image = categoryImage(category.name, category.image_url);
-  return (
-    <span className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-md bg-surface-2">
-      {image ? (
-        <Image
-          src={image}
-          alt=""
-          width={56}
-          height={56}
-          unoptimized
-          className="size-full object-cover"
-        />
-      ) : (
-        <Store aria-hidden className="size-6" />
-      )}
-    </span>
   );
 }
 
@@ -163,7 +146,8 @@ function CategorySheet({
       >
         {() => (
           <p className="text-body-md text-fg-secondary">
-            This only works when no shop is in it. You can also hide it.
+            This only works when it has no shops and no items. You can also hide
+            it.
           </p>
         )}
       </QuestionSheet>

@@ -96,7 +96,7 @@ export async function uploadPhoto(
 export async function deleteUnusedPhotos(paths: string[]): Promise<void> {
   if (paths.length === 0) return;
   try {
-    const [items, sizes, categories] = await Promise.all([
+    const [items, sizes, categories, lists] = await Promise.all([
       getSupabase()
         .from("catalog_node")
         .select("image_urls")
@@ -112,9 +112,16 @@ export async function deleteUnusedPhotos(paths: string[]): Promise<void> {
         .select("image_url")
         .in("image_url", paths)
         .throwOnError(),
+      getSupabase()
+        .from("list_node")
+        .select("image_urls")
+        .overlaps("image_urls", paths)
+        .throwOnError(),
     ]);
     const used = [
-      ...items.data.flatMap((item) => item.image_urls as string[]),
+      ...[...items.data, ...lists.data].flatMap(
+        (item) => item.image_urls as string[],
+      ),
       ...sizes.data.map((size) => size.image_url as string),
       ...categories.data.map((category) => category.image_url as string),
     ];

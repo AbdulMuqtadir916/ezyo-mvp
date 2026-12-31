@@ -132,6 +132,7 @@ From the customer mock-ups of 24 Dec 2026 (Home, Shop, Cart, Checkout), which ab
 | Owner | Delivery settings | Hours, radius, fees, payment methods | Switches, inputs, map with the radius as a circle, map for the pin | Light theme |
 | Owner | Dashboard, activity log, subscription | Numbers, history, payment status | Stat cards, list rows | Light theme |
 | Super Admin | Catalogue | The kinds of shops: picture, name, order, shown or hidden, and the words that find them | Cards with a picture, bottom sheet with a photo and a switch, rows to drag | Light theme |
+| Super Admin | Catalogue, Items | Ezyo's ready-made list for each kind of shop: categories and items, drafts and published | Breadcrumb, cards, bottom sheet, rows to drag. From tablet width a table with cells to type in, and a form that is ready for the next item after Enter | Light theme |
 | Super Admin | Shops, size templates, settings | Run the platform | Cards, forms, bottom sheet | Light theme |
 | Super Admin | Dashboard | Subscriptions, payments, orders waiting over 5 minutes | Stat cards, alert list | Light theme |
 

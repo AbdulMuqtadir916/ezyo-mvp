@@ -52,6 +52,11 @@ const named = (label: string, empty?: string): Field => ({
 });
 
 const STOCK = flag("In stock", "in stock", "out of stock");
+const WAYS_OF_SELLING = {
+  none: "One price",
+  size: "By size",
+  weight: "By weight",
+};
 const DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
 
 /** The columns of each table that say something, the most important ones first. */
@@ -96,17 +101,37 @@ const FIELDS: Record<string, Record<string, Field>> = {
     is_hidden: flag("Hidden", "hidden", "visible"),
     sort_order: text("Place in the list"),
   },
+  list_node: {
+    name: text("Name"),
+    node_type: oneOf("Kind", { category: "Category", product: "Item" }),
+    parent_id: named("In", "Top level"),
+    published_at: time("Published"),
+    image_urls: {
+      label: "Photos",
+      show: (value) => String((value as string[]).length),
+    },
+    sort_order: text("Place in the list"),
+  },
+  list_item: {
+    brand: text("Brand"),
+    unit: text("Unit"),
+    variant_mode: oneOf("Sold", WAYS_OF_SELLING),
+    mrp: money("MRP"),
+    barcode: text("Barcode"),
+    size_template_id: named("Size list"),
+    sizes: text("Sizes"),
+    shop_category_id: named("Shop category"),
+    min_qty: text("Smallest weight"),
+    max_qty: text("Largest weight"),
+    step: text("Step"),
+  },
   product_details: {
     selling_price: money("Price"),
     mrp: money("MRP"),
     in_stock: STOCK,
     brand: text("Brand"),
     unit: text("Unit"),
-    variant_mode: oneOf("Prices", {
-      none: "One price",
-      size: "By size",
-      weight: "By weight",
-    }),
+    variant_mode: oneOf("Prices", WAYS_OF_SELLING),
   },
   weight_config: {
     price_per_unit: money("Price"),
@@ -205,6 +230,9 @@ const FIELDS: Record<string, Record<string, Field>> = {
   app_setting: { value: text("Value") },
 };
 
+/** The tables with products and categories. */
+const NODES = new Set(["catalog_node", "list_node"]);
+
 const SETTINGS: Record<string, string> = {
   order_accept_timeout_min: "Minutes for the shop to answer",
   customer_confirm_timeout_min: "Minutes for the customer to confirm",
@@ -292,16 +320,16 @@ function tidied(entry: Entry, allNames: Names) {
       place(a) - place(b),
   );
   const then = changes
-    .filter(({ entity, id }) => entity === "catalog_node" && id)
+    .filter(({ entity, id }) => NODES.has(entity) && id)
     .map((change) => [change.id, rowOf(change).name]);
   const names: Names = { ...allNames, ...Object.fromEntries(then) };
   return { changes, names };
 }
 
-/** The product or category a row belongs to. */
+/** The product or category a row belongs to, of a shop or of a list of Ezyo. */
 function productOf(change: Change): string | null {
   const { node_id, product_node_id } = rowOf(change);
-  return change.entity === "catalog_node"
+  return NODES.has(change.entity)
     ? change.id
     : ((node_id ?? product_node_id ?? null) as string | null);
 }
@@ -316,6 +344,7 @@ function titleOf(change: Change, names: Names): string {
       return String(row.name_snapshot);
     case "product_details":
     case "weight_config":
+    case "list_item":
       return names[productOf(change) ?? ""] ?? "Product";
     case "size_variant":
       return `${names[productOf(change) ?? ""] ?? "Product"}, ${row.label}`;
@@ -487,7 +516,7 @@ function aboutOrder({ order_id, changes }: Entry): Deed {
 }
 
 function aboutProducts({ changes }: Entry, names: Names): Deed {
-  const nodes = changes.filter(({ entity }) => entity === "catalog_node");
+  const nodes = changes.filter(({ entity }) => NODES.has(entity));
   const ids = [...new Set(changes.map(productOf).filter((id) => id !== null))];
   const [change] = changes;
   if (ids.length === 0) {
@@ -517,6 +546,11 @@ function aboutProducts({ changes }: Entry, names: Names): Deed {
     }
     if (nodes.length === 1 && changesOnly(node, "parent_id", "sort_order")) {
       return [`moved ${items} to ${place()}`];
+    }
+    if (nodes.every((one) => changesOnly(one, "published_at"))) {
+      return [
+        now.published_at ? `published ${items}` : `made ${items} a draft again`,
+      ];
     }
     if (nodes.length === 1 && changesOnly(node, "is_hidden")) {
       return [now.is_hidden ? `hid ${items}` : `made ${items} visible again`];
@@ -622,7 +656,13 @@ function aboutSubscription({ changes: [change] }: Entry, names: Names): Deed {
 
 const DEEDS: Record<ActivityType, (entry: Entry, names: Names) => Deed> = {
   orders: aboutOrder,
-  products: aboutProducts,
+  products: (entry, names) => {
+    const [what, values] = aboutProducts(entry, names);
+    const isList = entry.changes.some(({ entity }) =>
+      entity.startsWith("list_"),
+    );
+    return [isList ? `${what} in Ezyo’s list` : what, values];
+  },
   staff: aboutStaff,
   shop: aboutShop,
   subscription: aboutSubscription,

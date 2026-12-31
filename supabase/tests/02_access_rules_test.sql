@@ -107,13 +107,13 @@ select is(tests.who_can($$ select 1 from public.activity_log where entity = 'fix
 -- Changing: tables that only functions may write ---------------------------------
 
 select is_empty(
-  $$ select t, p from unnest('{catalog_node,product_details,size_variant,weight_config,order,order_item,order_event,activity_log}'::text[]) t,
+  $$ select t, p from unnest('{catalog_node,product_details,size_variant,weight_config,list_node,list_item,order,order_item,order_event,activity_log}'::text[]) t,
        unnest('{insert,update}'::text[]) p
      where has_any_column_privilege('authenticated', format('public.%I', t), p)
      union all
-     select t, 'delete' from unnest('{catalog_node,product_details,size_variant,weight_config,order,order_item,order_event,activity_log}'::text[]) t
+     select t, 'delete' from unnest('{catalog_node,product_details,size_variant,weight_config,list_node,list_item,order,order_item,order_event,activity_log}'::text[]) t
      where has_table_privilege('authenticated', format('public.%I', t), 'delete') $$,
-  'nobody writes to the catalogue, orders or the log directly');
+  'nobody writes to the catalogue, the lists of Ezyo, orders or the log directly');
 
 -- Changing: shops --------------------------------------------------------------
 

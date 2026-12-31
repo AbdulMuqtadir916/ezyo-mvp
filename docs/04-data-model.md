@@ -18,6 +18,10 @@ erDiagram
   catalog_node ||--o{ size_variant : "size mode"
   catalog_node ||--o| weight_config : "weight mode"
   size_template ||--o{ size_variant : labels
+  shop_category ||--o{ list_node : "ready-made list"
+  list_node ||--o{ list_node : parent
+  list_node ||--o| list_item : "if item"
+  size_template ||--o{ list_item : "sizes from"
   shop ||--o{ staff_member : employs
   shop ||--|| subscription : pays
   shop ||--o{ order : receives
@@ -40,6 +44,8 @@ erDiagram
 | size_template | id, name, values[], owner_shop_id?, linked_shop_category_ids[] | Admin presets (no `owner_shop_id`) plus shop custom lists |
 | size_variant | id, product_node_id, size_template_id, label, mrp, selling_price, in_stock, stock_count?, image_url?, sort_order | stock_count stored, no screen. `image_url` holds a path too |
 | weight_config | product_node_id, unit (kg/litre), price_per_unit, mrp_per_unit?, min_qty, max_qty, step (0.25), in_stock | One per weight product |
+| list_node | id, shop_category_id, parent_id?, node_type (category/product), name, image_urls[], sort_order, depth, published_at? | Ezyo's ready-made list for one kind of shop, shaped like `catalog_node` and with the same rules. Only items have `published_at`, and empty means draft. See [10-catalogue-portal.md](10-catalogue-portal.md) |
+| list_item | node_id, shop_category_id, brand?, unit, variant_mode (none/size/weight), mrp?, barcode?, size_template_id?, sizes[], min_qty?, max_qty?, step? | 1:1 with an item in `list_node`. No selling price: that is up to each shop |
 | order | id, idempotency_key (unique), shop_id, customer_id, status, items_total, delivery_fee, grand_total, payment_method, payment_method_recorded?, reject_reason?, cancel_reason?, cancelled_by?, fulfilment, delivery_address_snapshot?, created_at, accept_deadline, confirm_deadline? | `payment_method` is what the customer chose, `payment_method_recorded` what the seller took at the door. When the customer marks a pickup it is what they chose, and the seller can correct it. `fulfilment` never changes, and a pickup has no `delivery_fee` and no `delivery_address_snapshot`. Staff need a `cancel_reason` |
 | order_item | id, order_id, node_id?, size_variant_id?, quantity?, ordered_weight?, actual_weight?, name_snapshot, unit_price, line_total, removed_by_seller | Snapshot at order time. `node_id` empties if the product is deleted later; the snapshot stays |
 | order_event | id, order_id, from_status?, to_status, actor_id?, created_at | Status history and dashboard timings. No actor means the timeout job did it |
