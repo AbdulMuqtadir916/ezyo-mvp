@@ -4,6 +4,7 @@ import {
   BadgeIndianRupee,
   ChevronRight,
   ClipboardList,
+  Store,
   Timer,
 } from "lucide-react";
 import Link from "next/link";
@@ -263,6 +264,12 @@ function Row({ order, now }: { order: Order; now: number }) {
           {count} {count === 1 ? "item" : "items"} ·{" "}
           {PAYMENT_TEXT[order.payment_method_recorded ?? order.payment_method]}
         </span>
+        {order.fulfilment === "pickup" ? (
+          <span className="flex items-center gap-1 text-label-md">
+            <Store aria-hidden className="size-4 text-fg-brand" />
+            Self pickup
+          </span>
+        ) : null}
         <span className="mt-1 flex flex-wrap items-center gap-2 text-label-md">
           <Badge variant={isNew ? "newOrder" : badgeOf(status)}>
             {STATUS_TEXT[status]}

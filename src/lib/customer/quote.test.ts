@@ -23,6 +23,9 @@ const quote: Quote = {
   accepted_payment_methods: ["cash"],
   upi_id: null,
   upi_qr_url: null,
+  shop_address: "9 Shop Street",
+  shop_lat: 17.4,
+  shop_lng: 78.4,
   blocked_by: "minimum",
 };
 
@@ -36,6 +39,9 @@ it("names the address the shop cannot deliver to", () => {
   expect(whyBlocked({ ...quote, blocked_by: "address" }, "Work")).toBe(
     "Fresh Basket can't deliver to Work right now.",
   );
+  expect(
+    whyBlocked({ ...quote, blocked_by: "address" }, "Work", "pickup"),
+  ).toBe("Fresh Basket does not take orders from Work right now.");
 });
 
 it("says nothing when the cart can be ordered", () => {
@@ -105,6 +111,7 @@ describe("loadQuote", () => {
       shop_id: "shop",
       address_id: "home",
       cart: [],
+      fulfilment: "delivery",
     });
   });
 
@@ -116,6 +123,9 @@ describe("loadQuote", () => {
       accepted_payment_methods: [],
       upi_id: null,
       upi_qr_url: null,
+      shop_address: null,
+      shop_lat: null,
+      shop_lng: null,
     });
     expect(rpc).toHaveBeenCalledWith("quote_cart", {
       shop_id: "shop",

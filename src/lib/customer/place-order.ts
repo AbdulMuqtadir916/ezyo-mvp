@@ -1,4 +1,5 @@
 import { readPhone, writePhone } from "@/lib/phone-storage";
+import type { Fulfilment } from "@/lib/shop/orders";
 import { getSupabase } from "@/lib/supabase/client";
 import { isId } from "./browse";
 import type { CartLine } from "./cart";
@@ -9,13 +10,14 @@ type NewOrder = {
   addressId: string;
   lines: CartLine[];
   method: PaymentMethod;
+  fulfilment: Fulfilment;
   /** What the customer saw, in paise. The database refuses the order when it is not right. */
   total: number;
 };
 
 /** Kept while we do not know if an order arrived. The same key never makes a second one. */
 type Attempt = { key: string; sent: Sent };
-type Sent = Pick<NewOrder, "addressId" | "lines" | "method">;
+type Sent = Pick<NewOrder, "addressId" | "lines" | "method" | "fulfilment">;
 
 type Placed = {
   id: string;
@@ -28,8 +30,8 @@ const isSame = (a: unknown, b: unknown) =>
   JSON.stringify(a) === JSON.stringify(b);
 
 export async function placeOrder(order: NewOrder): Promise<Placed> {
-  const { shopId, addressId, lines, method, total } = order;
-  const sent = { addressId, lines, method };
+  const { shopId, addressId, lines, method, fulfilment, total } = order;
+  const sent = { addressId, lines, method, fulfilment };
   const attempt = readAttempt(shopId) ?? { key: crypto.randomUUID(), sent };
   writePhone(storageKey(shopId), JSON.stringify(attempt));
   try {
@@ -41,6 +43,7 @@ export async function placeOrder(order: NewOrder): Promise<Placed> {
         cart: toCart(lines),
         payment_method: method,
         seen_total: total,
+        fulfilment,
       })
       .throwOnError();
     const { id, is_new } = data as { id: string; is_new: boolean };

@@ -12,13 +12,13 @@ select set_has(
     ('profiles', 'id firebase_uid phone name is_super_admin referred_by_shop'),
     ('customer_address', 'id user_id label address landmark lat lng'),
     ('shop_category', 'id name icon'),
-    ('shop', 'id code owner_user_id shop_category_id name lat lng address opening_hours delivery_radius_km min_order_value delivery_fee free_delivery_above accepted_payment_methods upi_id upi_qr_url'),
+    ('shop', 'id code owner_user_id shop_category_id name lat lng address opening_hours delivery_radius_km min_order_value delivery_fee free_delivery_above accepted_payment_methods upi_phone upi_id upi_qr_url'),
     ('catalog_node', 'id shop_id parent_id node_type name image_urls sort_order is_hidden depth'),
     ('product_details', 'node_id brand unit mrp selling_price in_stock variant_mode'),
     ('size_template', 'id name values owner_shop_id linked_shop_category_ids'),
     ('size_variant', 'id product_node_id size_template_id label mrp selling_price in_stock stock_count image_url sort_order'),
     ('weight_config', 'product_node_id unit price_per_unit mrp_per_unit min_qty max_qty step in_stock'),
-    ('order', 'id idempotency_key shop_id customer_id status items_total delivery_fee grand_total payment_method payment_method_recorded reject_reason cancel_reason cancelled_by delivery_address_snapshot created_at accept_deadline confirm_deadline'),
+    ('order', 'id idempotency_key shop_id customer_id status items_total delivery_fee grand_total payment_method payment_method_recorded reject_reason cancel_reason cancelled_by fulfilment delivery_address_snapshot created_at accept_deadline confirm_deadline'),
     ('order_item', 'id order_id node_id size_variant_id quantity ordered_weight actual_weight name_snapshot unit_price line_total removed_by_seller'),
     ('order_event', 'id order_id from_status to_status actor_id created_at'),
     ('staff_member', 'id shop_id user_id role_preset permissions receives_order_alerts'),
@@ -112,7 +112,7 @@ select throws_ok(
   '23514', null, 'opening hours refuse an unknown day');
 select throws_ok(
   $$ update public.shop set accepted_payment_methods = '{cash,upi}', upi_id = ' ' $$,
-  '23514', null, 'accepting UPI needs a UPI ID or a QR code');
+  '23514', null, 'accepting UPI needs a phone number, a UPI ID or a QR code');
 select lives_ok(
   $$ update public.shop set accepted_payment_methods = '{cash,upi}', upi_qr_url = id || '/upi/code.png' $$,
   'a QR code alone is enough');

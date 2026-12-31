@@ -3,7 +3,12 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
-import { cancelOrder, confirmOrder, type Order } from "@/lib/customer/orders";
+import {
+  cancelOrder,
+  confirmOrder,
+  markPickedUp,
+  type Order,
+} from "@/lib/customer/orders";
 import { formatPaise } from "@/lib/money";
 import { useChange } from "@/lib/use-change";
 import { useDoubleTap } from "@/lib/use-double-tap";
@@ -14,7 +19,7 @@ type OrderActionsProps = {
   onChanged: () => void;
 };
 
-/** What the customer can still decide: nothing, once the shop has accepted. */
+/** What the customer can still do. Once the shop has accepted: only collect a pickup. */
 export function OrderActions({ order, onChanged }: OrderActionsProps) {
   const { running, failure, run } = useChange();
   const [isAsking, setAsking] = useState(false);
@@ -33,9 +38,15 @@ export function OrderActions({ order, onChanged }: OrderActionsProps) {
     onChanged();
   }
 
+  async function pickUp() {
+    if (await run("pickup", () => markPickedUp(order.id))) setAsking(false);
+    onChanged();
+  }
+
   const canAnswer = isChanged || status === "new";
-  const isSheetOpen = canAnswer && isAsking;
-  if (!canAnswer && !failure) return null;
+  const canPickUp = status === "ready_for_pickup";
+  const isSheetOpen = (canAnswer || canPickUp) && isAsking;
+  if (!canAnswer && !canPickUp && !failure) return null;
   return (
     <div className="flex flex-col gap-3">
       {/* The shop can be faster than the customer. The sheet is gone by then. */}
@@ -62,12 +73,32 @@ export function OrderActions({ order, onChanged }: OrderActionsProps) {
           Cancel order
         </Button>
       ) : null}
-      {isSheetOpen ? (
-        <CancelSheet
-          shopName={order.shop.name}
+      {canPickUp ? (
+        <Button size="xl" onClick={() => setAsking(true)}>
+          I picked it up
+        </Button>
+      ) : null}
+      {isSheetOpen && canPickUp ? (
+        <AskSheet
+          title="Did you collect your order?"
+          text={`This tells ${order.shop.name} that you have it. You cannot undo this.`}
+          no="Not yet"
+          yes="Yes, I have it"
           isSaving={running !== undefined}
           failure={failure}
-          onCancel={() => void cancel()}
+          onYes={() => void pickUp()}
+          onClose={() => setAsking(false)}
+        />
+      ) : isSheetOpen ? (
+        <AskSheet
+          title="Cancel this order?"
+          text={`${order.shop.name} will not prepare it. You cannot undo this.`}
+          no="Keep order"
+          yes="Cancel order"
+          isDestructive
+          isSaving={running !== undefined}
+          failure={failure}
+          onYes={() => void cancel()}
           onClose={() => setAsking(false)}
         />
       ) : null}
@@ -75,23 +106,27 @@ export function OrderActions({ order, onChanged }: OrderActionsProps) {
   );
 }
 
-type CancelSheetProps = {
-  shopName: string;
+type AskSheetProps = {
+  title: string;
+  text: string;
+  no: string;
+  yes: string;
+  isDestructive?: boolean;
   isSaving: boolean;
   failure: string | undefined;
-  onCancel: () => void;
+  onYes: () => void;
   onClose: () => void;
 };
 
-function CancelSheet(props: CancelSheetProps) {
-  const { shopName, isSaving, failure, onCancel, onClose } = props;
+/** For what cannot be undone. */
+function AskSheet(props: AskSheetProps) {
+  const { title, text, no, yes, isDestructive = false } = props;
+  const { isSaving, failure, onYes, onClose } = props;
   const isDoubleTap = useDoubleTap();
 
   return (
-    <Sheet title="Cancel this order?" onClose={onClose}>
-      <p className="text-body-md">
-        {shopName} will not deliver it. You cannot undo this.
-      </p>
+    <Sheet title={title} onClose={onClose}>
+      <p className="text-body-md">{text}</p>
       {failure ? (
         <p role="alert" className="text-body-md text-error">
           {failure}
@@ -99,16 +134,16 @@ function CancelSheet(props: CancelSheetProps) {
       ) : null}
       <div className="flex flex-col gap-4 md:mt-2 md:flex-row md:gap-3 md:*:flex-auto">
         <Button variant="secondary" onClick={onClose}>
-          Keep order
+          {no}
         </Button>
         <Button
-          variant="destructive"
+          variant={isDestructive ? "destructive" : "primary"}
           loading={isSaving}
           onClick={() => {
-            if (!isDoubleTap()) onCancel();
+            if (!isDoubleTap()) onYes();
           }}
         >
-          Cancel order
+          {yes}
         </Button>
       </div>
     </Sheet>

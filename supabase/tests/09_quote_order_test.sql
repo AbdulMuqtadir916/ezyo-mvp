@@ -111,7 +111,7 @@ select tests.login('customer_1');
 select is(tests.quote(tests.line('apples', 1)) ->> 'blocked_by', 'address', 'blocked when the subscription ran out');
 select tests.logout();
 select ok(
-  not has_function_privilege('anon', 'public.quote_order(uuid, uuid, jsonb)', 'execute'), 'only for people who are logged in');
+  not has_function_privilege('anon', 'public.quote_order(uuid, uuid, jsonb, public.order_fulfilment)', 'execute'), 'only for people who are logged in');
 
 select * from finish();
 rollback;

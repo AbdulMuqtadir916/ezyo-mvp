@@ -25,7 +25,7 @@ export const BOXES: { box: Box; label: string; hint?: string }[] = [
   {
     box: "orders.update",
     label: "Update orders",
-    hint: "Preparing, Out for delivery and Delivered. Also cancel.",
+    hint: "Preparing, Out for delivery, Delivered, and the same for pickups. Also cancel.",
   },
   { box: "catalogue.edit", label: "Add and change products" },
   { box: "stock.edit", label: "Change the stock" },

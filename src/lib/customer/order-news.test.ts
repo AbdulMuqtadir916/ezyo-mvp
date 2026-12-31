@@ -39,6 +39,19 @@ it("says nothing about what the customer did", () => {
   expect(ids([change(own)])).toEqual([]);
 });
 
+it("tells about a pickup, but not when the customer marked it", () => {
+  const pickedUp = { from_status: "ready_for_pickup", to_status: "picked_up" };
+  const titles = (more: Partial<LastChange>) =>
+    newsIn([change(more)], []).map(({ title }) => title);
+  expect(titles({ to_status: "ready_for_pickup" })).toEqual([
+    "Ready for pickup",
+  ]);
+  expect(titles(pickedUp as Partial<LastChange>)).toEqual(["Picked up"]);
+  expect(
+    titles({ ...pickedUp, by_customer: true } as Partial<LastChange>),
+  ).toEqual([]);
+});
+
 it("tells when nobody answered in time", () => {
   const [news] = newsIn(
     [change({ to_status: "cancelled", cancelled_by: "system" })],

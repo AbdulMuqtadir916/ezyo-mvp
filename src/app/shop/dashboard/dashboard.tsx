@@ -79,8 +79,8 @@ type PeriodProps = {
 function Period({ title, note, numbers, empty }: PeriodProps) {
   const { orders, delivered, delivered_value, seconds_to_accept, ended } =
     numbers;
-  const notDelivered = ended.reduce((sum, one) => sum + one.orders, 0);
-  const open = orders - delivered - notDelivered;
+  const notCompleted = ended.reduce((sum, one) => sum + one.orders, 0);
+  const open = orders - delivered - notCompleted;
 
   return (
     <section className="flex flex-col gap-3">
@@ -95,7 +95,7 @@ function Period({ title, note, numbers, empty }: PeriodProps) {
           <dl className="grid grid-cols-2 gap-3">
             <Stat label="Orders" value={orders} note={`${open} still open`} />
             <Stat
-              label="Delivered value"
+              label="Completed value"
               value={formatPaise(delivered_value)}
               note={delivered === 1 ? "1 order" : `${delivered} orders`}
             />
@@ -111,15 +111,15 @@ function Period({ title, note, numbers, empty }: PeriodProps) {
               }
             />
             <Stat
-              label="Not delivered"
-              value={notDelivered}
+              label="Not completed"
+              value={notCompleted}
               note="Rejected or cancelled"
             />
           </dl>
           {ended.length > 0 ? (
             <div className={cn(CARD, "py-2")}>
               <h3 className="py-2 text-label-lg text-fg-secondary">
-                Why orders were not delivered
+                Why orders were not completed
               </h3>
               <ul>
                 {ended.map((one) => (

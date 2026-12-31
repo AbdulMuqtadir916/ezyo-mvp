@@ -6,6 +6,7 @@ const event = (change: Partial<PushEvent>): PushEvent => ({
   from_status: "new",
   to_status: "accepted",
   cancelled_by: null,
+  by_customer: false,
   reason: null,
   grand_total: 23000,
   shop_name: "Fresh Basket",
@@ -31,6 +32,8 @@ test("the customer hears about every step of the shop", () => {
     "preparing",
     "out_for_delivery",
     "delivered",
+    "ready_for_pickup",
+    "picked_up",
     "rejected",
   ] as const;
   for (const to_status of steps) {
@@ -57,6 +60,12 @@ test("a cancelled order tells the side that did not do it, or both", () => {
   expect(titles({ to_status, cancelled_by: "system" })).toEqual({
     customer: "Your order from Fresh Basket was cancelled",
     shop: "Order cancelled",
+  });
+});
+
+test("the shop hears it when the customer marks a pickup", () => {
+  expect(titles({ to_status: "picked_up", by_customer: true })).toEqual({
+    shop: "Picked up",
   });
 });
 
