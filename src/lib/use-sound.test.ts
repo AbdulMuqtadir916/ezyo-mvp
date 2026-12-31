@@ -50,7 +50,7 @@ it("plays the alarm for a shop and a softer one for a customer, until another is
   expect(chosenSound("customer")).toBe("ezyo");
   // From an older or newer version of the app, and one that customers can't pick.
   phone.set("ezyo.sound.shop", "trumpet");
-  phone.set("ezyo.sound.customer", "alarm");
+  phone.set("ezyo.sound.customer", "siren");
   expect(chosenSound("shop")).toBe("alarm");
   expect(chosenSound("customer")).toBe("ezyo");
 });
@@ -63,6 +63,19 @@ it("still knows the choice when Ezyo opens again", async () => {
   await tryOut("bell");
   ring("shop");
   expect(started).toEqual(["bell", "bell ends", "door"]);
+});
+
+it("lets only shops select the siren and restores it for incoming orders", async () => {
+  const { SOUNDS_FOR, chooseSound, tryOut } = await open();
+  expect(SOUNDS_FOR.shop).toContain("siren");
+  expect(SOUNDS_FOR.customer).not.toContain("siren");
+  await tryOut("siren");
+  chooseSound("shop", "siren");
+  const { chosenSound, ring, tryOut: preview } = await open();
+  expect(chosenSound("shop")).toBe("siren");
+  await preview("bell");
+  ring("shop");
+  expect(started).toEqual(["siren", "bell", "bell ends", "siren"]);
 });
 
 it("does not cut off the alarm of a shop for a customer's sound", async () => {

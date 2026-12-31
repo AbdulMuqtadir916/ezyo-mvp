@@ -33,12 +33,12 @@ const PUSHED = Float32Array.from({ length: 2049 }, (_, index) =>
 
 /**
  * Made for Ezyo, as notes and not as files: nobody else has a right to them, and there is
- * nothing to load. Each is as loud as it can be without distortion, and the alarm is the
- * loudest.
+ * nothing to load. The shop alarm and siren are stronger than the other sounds.
  */
 export const SOUNDS = {
   // For a busy shop: hard ringing for eight seconds, see `ringHard`.
   alarm: { name: "Order alarm" },
+  siren: { name: "Siren" },
   // Three notes for the three syllables of the name, the last one longest.
   ezyo: {
     name: "Ezyo",
@@ -118,7 +118,9 @@ export function startSound(
   const until =
     "notes" in sound
       ? playNotes(context, sound, output, begin)
-      : ringHard(context, output, begin);
+      : id === "siren"
+        ? soundSiren(context, output, begin)
+        : ringHard(context, output, begin);
   return { until, end: () => output.disconnect() };
 }
 
@@ -149,14 +151,43 @@ function playNotes(
   );
 }
 
-function ringHard(context: BaseAudioContext, output: GainNode, begin: number) {
-  const until = begin + RINGS * RING_EVERY;
+function pushInto(context: BaseAudioContext, output: GainNode) {
   const limit = new WaveShaperNode(context, {
     curve: PUSHED,
     oversample: "4x",
   });
-  output.gain.value = 0.86;
+  // Oversampling can overshoot the shaper curve, so leave headroom at the output.
+  output.gain.value = 0.8;
   limit.connect(output);
+  return limit;
+}
+
+/** Four rising and falling electronic sweeps, with a short fade at each end. */
+function soundSiren(context: BaseAudioContext, output: GainNode, begin: number) {
+  const until = begin + 8;
+  const low = 680;
+  const high = 1600;
+  const tone = new OscillatorNode(context, { type: "triangle", frequency: low });
+  const envelope = new GainNode(context, { gain: 0 });
+  tone.connect(envelope).connect(pushInto(context, output));
+  for (let sweep = 0; sweep < 4; sweep++) {
+    const start = begin + sweep * 2;
+    tone.frequency.setValueAtTime(low, start);
+    tone.frequency.exponentialRampToValueAtTime(high, start + 0.85);
+    tone.frequency.exponentialRampToValueAtTime(low, start + 2);
+  }
+  envelope.gain.setValueAtTime(0, begin);
+  envelope.gain.linearRampToValueAtTime(0.5, begin + 0.03);
+  envelope.gain.setValueAtTime(0.5, until - 0.15);
+  envelope.gain.linearRampToValueAtTime(0, until);
+  tone.start(begin);
+  tone.stop(until);
+  return until;
+}
+
+function ringHard(context: BaseAudioContext, output: GainNode, begin: number) {
+  const until = begin + RINGS * RING_EVERY;
+  const limit = pushInto(context, output);
   BELLS.forEach((pitch, bell) => {
     const level = new GainNode(context, { gain: 0 });
     level.connect(limit);

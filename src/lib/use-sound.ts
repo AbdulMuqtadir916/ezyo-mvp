@@ -9,7 +9,7 @@ export type Side = "shop" | "customer";
 
 /** What each side can pick from. It starts with the first. */
 export const SOUNDS_FOR: Record<Side, SoundId[]> = {
-  shop: ["alarm", "ezyo", "bell", "door", "wood"],
+  shop: ["alarm", "siren", "ezyo", "bell", "door", "wood"],
   customer: ["ezyo", "bell", "door", "wood"],
 };
 const storageKey = (side: Side) => `ezyo.sound.${side}`;

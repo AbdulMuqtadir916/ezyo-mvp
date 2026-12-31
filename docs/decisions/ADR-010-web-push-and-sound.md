@@ -18,7 +18,9 @@ Changed on 26 Dec 2026: the sound is one of our own, and people pick theirs in P
 
 Changed on 26 Dec 2026: customers get the pop-up and the sound too, when the shop did something with their order. Before, only a notification told them, and only those who had allowed it. Their sound is a softer one, with a choice of its own.
 
-Changed on 29 Dec 2026: the order alarm is much stronger, because the telephone was too mild. Two steel bells ring hard and fast for eight seconds, about twice as loud to the ear. A tap anywhere in Ezyo ends it, and it still ends by itself. How loud it gets is up to the volume of the phone.
+### Proposed amendment (awaiting abdul's approval)
+
+The order alarm becomes stronger, because the telephone was too mild. Two steel bells ring hard and fast for about eight seconds. Shops can also choose an eight-second electronic siren with four rising and falling pitches. Both are made by Ezyo with Web Audio oscillators, so they play immediately and have no recording to load. A tap in Ezyo after the first second stops an order sound, and it still ends by itself. How loud it gets depends on the volume of the phone. Test both on real shop phones before accepting this amendment.
 
 ## Alternatives
 
