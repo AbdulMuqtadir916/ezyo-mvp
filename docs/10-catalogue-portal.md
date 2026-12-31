@@ -25,7 +25,9 @@ Approving this design says yes to these. Each is a choice that the issue leaves 
 | 4 | Picture of an item without a photo | The nearest category above it that has a photo, then the picture of the kind of shop |
 | 5 | The meat list | It is loaded as drafts. A Super Admin publishes it after it was checked with a real shop |
 | 6 | Turning an item into a category in Ezyo's list (R5, R6) | Left out: remove it and add a category. Shops keep "Mark as category" |
-| 7 | How migrations reach the database with real customers | See [Migrations](#migrations) |
+| 7 | Beef (buffalo) | It stays a draft until it was checked with the shops, so no shop gets it selected. Publishing works per category, so this needs nothing extra |
+| 8 | Tiles on Home | All kinds of shops that are shown, in the order of the portal. Fruits, Dairy, Food and General become kinds of shops too, so that Home does not lose them |
+| 9 | How migrations reach the database with real customers | See [Migrations](#migrations) |
 
 ## Tables
 
@@ -33,7 +35,7 @@ Approving this design says yes to these. Each is a choice that the issue leaves 
 
 | Table | New columns | Notes |
 |---|---|---|
-| shop_category | image_url?, sort_order, is_hidden | `image_url` is a path in `ezyo/`, see [Photos](#photos). The unused `icon` stays |
+| shop_category | image_url?, sort_order, is_hidden, find_words[] | `image_url` is a path in `ezyo/`, see [Photos](#photos). `find_words` are explained in [Kinds of shops](#kinds-of-shops). The unused `icon` stays |
 | catalog_node | from_list_node_id? | The Ezyo category or item this was copied from. Empty for what sellers add. Unique per shop. No foreign key, so it outlives the list item, and a second copy is still recognised |
 
 ### New
@@ -50,6 +52,7 @@ Money is in paise, as everywhere. The database also checks:
 - `barcode` is 8, 12, 13 or 14 digits, and unique within a kind of shop.
 - `waiting_item`: one row per shop and Ezyo item.
 - A kind of shop with shops or list items cannot be deleted, only hidden.
+- **Ezyo's size lists:** a size cannot be removed while `size_variant`, `list_item` or `waiting_item` uses it, or saving a price would fail later. Today only the app checks this, and only for `size_variant`. A trigger on `size_template` takes over. Deleting a size list that one of them uses is refused by the foreign keys.
 
 | Access pattern | Index |
 |---|---|
@@ -70,15 +73,33 @@ Money is in paise, as everywhere. The database also checks:
 ## Kinds of shops
 
 - **Hidden** means that it is not offered for a new shop, and customers do not see it among the categories. `save_shop` refuses it for a new shop, or for a shop that changes to it. Shops already in it keep working, and customers still find them under "All" and in the search.
-- **Customers get the picture and order from the database.** `nearby_shops` also returns the picture, the order and whether the category is shown. Home shows categories before it knows a place, so a new function `shown_shop_categories()` returns the name, picture and order of those that are shown. It works without a login and is added to the list in [06-security.md](06-security.md#without-signing-in).
-- **The words in `category-image.ts` go away**, and with them the fixed list of names on Home. A migration cannot upload files, so a Super Admin uploads the pictures once. Until a category has one, the old picture is used. The next pull request removes the old way.
+- **Customers get the pictures from the database.** `nearby_shops` also returns the id, picture and order of the kind of shop, and whether it is shown.
+- **Home before it knows a place** shows every kind of shop that is shown. A new function `shown_shop_categories()` returns their id, name, picture, order and words. It works without a login and is added to the list in [06-security.md](06-security.md#without-signing-in). With a place, Home shows the kinds of the shops nearby, as it does today.
+
+**What replaces the words in `category-image.ts`.** Today they do two jobs: they choose the picture, and they find what a customer taps on Home. The second job moves to `find_words`, which the Super Admin can change in the portal:
+
+1. A tap on a kind of shop shows the shops of that kind nearby, by id.
+2. When there are none, it shows shops that have a category with one of its words in the name, as `findShopsWith` does today. So "Dairy", with the words "dairy" and "milk", still finds a grocery shop with a Dairy category.
+3. A kind of shop without words uses its own name.
+
+| Kind of shop | Words that the migration fills in, the same as today's |
+|---|---|
+| Meat and fish | meat, chicken, fish, mutton |
+| Bakery | bak, cake, sweet |
+| Food | restaurant, food, tiffin |
+| Dairy | dairy, milk |
+| Fruits | fruit, vegetable |
+| Grocery | grocer, kirana |
+| General | general |
+
+The migration adds the ones that are missing. Others, such as Clothing, start without words. A migration cannot upload files, so a Super Admin uploads the pictures once. Until a kind of shop has one, the old picture is used. The next pull request removes `category-image.ts` with its pictures and the fixed list of names.
 
 ## Choosing items
 
-1. The Super Admin gets to the screen after adding a shop, and the owner from My shop while the shop has no products.
+1. The Super Admin gets to the screen after adding a shop, and the owner from My shop. While the shop has no products, a card there leads to it. Afterwards, "Add from Ezyo's list" stays on the Products screen, for everyone with `catalogue.edit`.
 2. Each category shows how many of its items are selected, such as "6 of 8". Categories open one at a time.
 3. The phone remembers only the ticks that were changed, not every item. For each item the nearest changed tick above it counts, or its own.
-4. Saving sends those ticks and the time the list was opened. Items published after that time are not added, because nobody saw them.
+4. The first answer of `list_for_shop` has the time of the database, `as_of`. The phone sends it along when it opens more categories and when it saves. Items published after that time are neither shown nor added. The clock of the phone is never used.
 5. In one transaction, with the shop's catalogue locked:
    - An item that the shop already has, in the catalogue or waiting, is skipped. So saving twice changes nothing.
    - An item with an MRP goes into the catalogue, with the MRP as its price.
@@ -105,12 +126,24 @@ As in [ADR-019](decisions/ADR-019-rules-in-database-functions.md), the app canno
 | `reorder_list_level(shop_category_id, parent_id, node_ids)` | Super Admin |
 | `delete_list_node(node_id)` | Super Admin |
 | `publish_list(node_id, published)`: one item, or everything in a category | Super Admin |
-| `list_for_shop(shop_id, parent_id)`: published items only, with the number of items in each category and what the shop has | `catalogue.edit` in that shop; Super Admin |
-| `fill_shop(shop_id, start_with_all, changed_ticks, opened_at)` | `catalogue.edit` in that shop; Super Admin |
+| `list_for_shop(shop_id, parent_id, as_of?)`: published items only, with the number of items in each category, what the shop has, and `as_of` | `catalogue.edit` in that shop; Super Admin |
+| `fill_shop(shop_id, start_with_all, changed_ticks, as_of)` | `catalogue.edit` in that shop; Super Admin |
 | `price_waiting_item(id, price)`, `drop_waiting_item(id)` | `catalogue.edit` in that shop; Super Admin |
 
 - `new_id` is the client key, as in `add_product`: pressing Enter twice adds one item.
 - Super Admins do not have `catalogue.edit` in every shop today, and this does not change. Only the last four functions let them in.
+
+**Shared code behind the permission check.** `private.add_node` and `private.lock_catalogue` both ask for `catalogue.edit`, so they would refuse a Super Admin. They are split:
+
+| Private function | What it does | Used by |
+|---|---|---|
+| `lock_shop(shop_id)` | Locks the shop's catalogue, without asking who is calling | `lock_catalogue`, `fill_shop`, `price_waiting_item`, `drop_waiting_item` |
+| `insert_node(...)` | Checks R1 to R3 and adds the row, without asking who is calling | `add_node`, `fill_shop`, `price_waiting_item` |
+| `save_details(...)` | Saves unit, price, sizes and weight. Exists, and does not ask either | The same |
+| `require_fill_permission(shop_id)` | Lets in `catalogue.edit` and Super Admins | `list_for_shop`, `fill_shop`, `price_waiting_item`, `drop_waiting_item` |
+
+- Each public function checks the permission before the lock and again after it, as today, because it may be taken away while waiting.
+- `add_product` and `add_category` still ask for `catalogue.edit`. Nobody but the database's own functions can call the private ones.
 - `shop_category` keeps its policies: everyone logged in reads it, and the Super Admin changes it.
 
 ## Who can read and change what
@@ -152,28 +185,30 @@ All are built from components that exist, in the light theme, with loading, empt
 
 A suggestion, to be checked with a real shop before it is published. There are 60 items. In brackets: smallest to largest and step, in kg.
 
+**Every name is complete by itself.** An order saves only the name of the item, not its category. "Curry cut, 1 kg" would not tell the butcher which meat. The portal warns when two items of a list have the same name.
+
 | Category | Items |
 |---|---|
-| Mutton › With bones | Curry cut (0.5 to 5, 0.25), Biryani cut (0.5 to 10, 0.5), Chops (0.5 to 5, 0.25), Leg/raan (1 to 5, 0.5), Soup bones (0.5 to 3, 0.5) |
-| Mutton › Boneless | Boneless pieces (0.25 to 5, 0.25), Keema (0.25 to 5, 0.25) |
-| Mutton › Body parts | Liver/kaleji (0.25 to 2, 0.25), Kidney/gurda (0.25 to 2, 0.25)\*, Boti/tripe (0.5 to 3, 0.25)\*. Single: Paya, set of 4; Brain/bheja, 1 piece\*; Head, 1 piece\* |
-| Chicken › With bones | Curry cut with skin (0.5 to 5, 0.25), Curry cut without skin (0.5 to 5, 0.25), Biryani cut (0.5 to 10, 0.5), Drumsticks (0.5 to 3, 0.25), Wings (0.5 to 3, 0.25), Whole chicken (1 to 5, 0.5)\*, Country chicken/natu kodi (1 to 5, 0.5)\* |
-| Chicken › Boneless | Boneless pieces (0.25 to 5, 0.25), Keema (0.25 to 3, 0.25) |
-| Chicken › Body parts | Liver (0.25 to 2, 0.25), Gizzard (0.25 to 2, 0.25) |
-| Beef (buffalo) › With bones | Curry cut (0.5 to 5, 0.25)\*, Ribs (0.5 to 5, 0.25)\*, Soup bones (0.5 to 3, 0.5)\* |
-| Beef (buffalo) › Boneless | Boneless pieces (0.25 to 5, 0.25)\*, Keema (0.25 to 5, 0.25)\* |
-| Beef (buffalo) › Body parts | Liver (0.25 to 2, 0.25)\*. Single: Paya, set of 4\*; Tongue, 1 piece\* |
+| Mutton › With bones | Mutton curry cut (0.5 to 5, 0.25), Mutton biryani cut (0.5 to 10, 0.5), Mutton chops (0.5 to 5, 0.25), Mutton leg/raan (1 to 5, 0.5), Mutton soup bones (0.5 to 3, 0.5) |
+| Mutton › Boneless | Boneless mutton (0.25 to 5, 0.25), Mutton keema (0.25 to 5, 0.25) |
+| Mutton › Body parts | Mutton liver/kaleji (0.25 to 2, 0.25), Mutton kidney/gurda (0.25 to 2, 0.25)\*, Mutton boti/tripe (0.5 to 3, 0.25)\*. Single: Mutton paya, set of 4; Mutton brain/bheja, 1 piece\*; Mutton head, 1 piece\* |
+| Chicken › With bones | Chicken curry cut with skin (0.5 to 5, 0.25), Chicken curry cut without skin (0.5 to 5, 0.25), Chicken biryani cut (0.5 to 10, 0.5), Chicken drumsticks (0.5 to 3, 0.25), Chicken wings (0.5 to 3, 0.25), Whole chicken (1 to 5, 0.5)\*, Country chicken/natu kodi (1 to 5, 0.5)\* |
+| Chicken › Boneless | Boneless chicken (0.25 to 5, 0.25), Chicken keema (0.25 to 3, 0.25) |
+| Chicken › Body parts | Chicken liver (0.25 to 2, 0.25), Chicken gizzard (0.25 to 2, 0.25) |
+| Beef (buffalo) › With bones | Buffalo curry cut (0.5 to 5, 0.25)\*, Buffalo ribs (0.5 to 5, 0.25)\*, Buffalo soup bones (0.5 to 3, 0.5)\* |
+| Beef (buffalo) › Boneless | Boneless buffalo (0.25 to 5, 0.25)\*, Buffalo keema (0.25 to 5, 0.25)\* |
+| Beef (buffalo) › Body parts | Buffalo liver (0.25 to 2, 0.25)\*. Single: Buffalo paya, set of 4\*; Buffalo tongue, 1 piece\* |
 | Fish › River fish | Rohu, Catla/bocha, Murrel/korameenu, Tilapia, Grass carp/gaddi chepa (each 0.5 to 5, 0.25)\* |
 | Fish › Sea fish | Black pomfret, White pomfret, Seer fish/vanjaram, Tuna, Mackerel, Sardine (each 0.5 to 5, 0.25)\* |
-| Fish › Boneless fish | Murrel, Basa, Seer fish (each 0.25 to 3, 0.25)\* |
-| Fish › Prawns and lobster › With shell | Tiger prawns, White prawns, Small prawns, Lobster (each 0.25 to 3, 0.25)\* |
-| Fish › Prawns and lobster › Without shell | Tiger prawns, White prawns, Small prawns (each 0.25 to 3, 0.25)\* |
+| Fish › Boneless fish | Boneless murrel, Boneless basa, Boneless seer fish (each 0.25 to 3, 0.25)\* |
+| Fish › Prawns and lobster › With shell | Tiger prawns with shell, White prawns with shell, Small prawns with shell, Lobster with shell (each 0.25 to 3, 0.25)\* |
+| Fish › Prawns and lobster › Without shell | Tiger prawns without shell, White prawns without shell, Small prawns without shell (each 0.25 to 3, 0.25)\* |
 | Fish › Crabs | Blue sea crab, Three-spot crab, Mud crab (each 0.5 to 3, 0.25)\* |
-| Eggs | Single: 6 eggs, 12 eggs, 30 eggs\*, 6 country eggs\* |
+| Eggs | Single: Eggs, 6; Eggs, 12; Eggs, 30\*; Country eggs, 6\* |
 
 \* Not in the issue's table, so the item, its weights or both are our suggestion. The issue has "Liver and gizzard" of chicken as one item; here they are two.
 
-**To check with a shop:** which sea fish are sold here, whether curry cut and biryani cut have different prices, the Telugu names, and the name "Beef (buffalo)".
+**To check with a shop:** which sea fish are sold here, whether curry cut and biryani cut have different prices, the Telugu names, and whether the shops sell buffalo at all. That part stays a draft until then.
 
 ## Room for the next issues
 
@@ -194,7 +229,7 @@ New files only, and nothing that exists is removed or renamed. The live app keep
 | # | What | Done when |
 |---|---|---|
 | 1 | Kinds of shops: picture, order, hidden; the Catalogue tab; pictures for customers | A Super Admin adds and hides one without code |
-| 2 | Ezyo's lists: tables, functions, the Items screens; the old pictures in the code go away | Many items can be added in a row, and drafts stay hidden |
+| 2 | Ezyo's lists: tables, functions, the Items screens; `category-image.ts` goes away | Many items can be added in a row, and drafts stay hidden |
 | 3 | Choosing items and "Needs a price", with the meat list as drafts | A new meat shop is filled, and saving twice makes no duplicates |
 
-Each has database tests for who may do what, and is tried at 390px and at computer width. Together the tests cover R1 to R4, R7 and R9 in the lists, drafts, copying, saving twice, items without a price, and a shop that stays the same when the list changes.
+Each has database tests for who may do what, and is tried at 390px and at computer width. Together the tests cover R1 to R4, R7 and R9 in the lists, drafts, copying, saving twice, items without a price, a Super Admin who fills a shop, a size that is still used, and a shop that stays the same when the list changes.
