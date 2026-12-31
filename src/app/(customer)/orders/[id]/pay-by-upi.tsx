@@ -8,6 +8,7 @@ import { useToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
 import { Chip, ChipGroup } from "@/components/ui/chip";
 import type { Order } from "@/lib/customer/orders";
+import { leftToPay } from "@/lib/customer/rider";
 import { appLink, phoneOf, UPI_APPS } from "@/lib/customer/upi-apps";
 import { upiStep } from "@/lib/customer/upi-step";
 import { formatPaise } from "@/lib/money";
@@ -24,7 +25,7 @@ export function PayByUpi({ order }: { order: Order }) {
   if (!step) return null;
 
   const { name, upi_phone, upi_id, upi_qr_url } = order.shop;
-  const amount = formatPaise(order.grand_total);
+  const amount = formatPaise(leftToPay(order));
   // Without +91, as people type it in a UPI app.
   const number = upi_phone ? splitPhone(upi_phone).number : null;
   return (

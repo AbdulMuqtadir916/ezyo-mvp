@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Chip, ChipGroup } from "@/components/ui/chip";
 import { Input } from "@/components/ui/input";
 import { PhoneInput } from "@/components/ui/phone-input";
+import { Switch } from "@/components/ui/switch";
 import type { ShopCategory } from "@/lib/admin/categories";
 import {
   checkShop,
@@ -205,6 +206,16 @@ export function ShopForm({
                 Change the map pin
               </Button>
             )}
+          </div>
+          <div className={CARD}>
+            <Switch
+              label="Can book riders"
+              hint="For orders that customers pay by UPI. It works with the delivery partners that are on in Settings."
+              checked={form.canBookRiders}
+              onChange={(event) =>
+                change({ canBookRiders: event.target.checked })
+              }
+            />
           </div>
           <div className="flex flex-col gap-3">
             {failure ? (

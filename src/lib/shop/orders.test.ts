@@ -60,6 +60,7 @@ const order: Order = {
   },
   customer: { name: null, phone: "+16505550106" },
   order_item: [eggs, tomatoes],
+  rider_booking: [],
 };
 
 it("counts the minutes until the order is cancelled by itself", () => {

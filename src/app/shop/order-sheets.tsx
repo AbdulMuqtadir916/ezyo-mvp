@@ -17,14 +17,16 @@ import {
   type OrderLine,
   type PaymentMethod,
 } from "@/lib/shop/orders";
+import { isBack } from "@/lib/shop/rides";
 import { QuestionSheet } from "./question-sheet";
 
 const REASONS = ["Out of stock", "Shop closed", "Too busy"];
 
-const reasonsFor = ({ fulfilment, status }: Order) => [
-  ...(status === "ready_for_pickup" ? ["Not collected"] : []),
+const reasonsFor = (order: Order) => [
+  ...(order.status === "ready_for_pickup" ? ["Not collected"] : []),
+  ...(isBack(order) ? ["Could not be delivered"] : []),
   ...REASONS,
-  ...(fulfilment === "delivery" ? ["Can't deliver to area"] : []),
+  ...(order.fulfilment === "delivery" ? ["Can't deliver to area"] : []),
 ];
 const OTHER = "Other";
 
@@ -32,12 +34,19 @@ type ReasonSheetProps = {
   order: Order;
   title: string;
   button: string;
+  /** What else happens. */
+  note?: string;
   onSave: (reason: string) => Promise<unknown>;
   onClose: () => void;
 };
 
 /** Asks why, before the shop rejects or cancels an order. */
-export function ReasonSheet({ order, onSave, ...sheet }: ReasonSheetProps) {
+export function ReasonSheet({
+  order,
+  note,
+  onSave,
+  ...sheet
+}: ReasonSheetProps) {
   const name = useId();
   const [picked, setPicked] = useState<string>();
   const [other, setOther] = useState("");
@@ -52,6 +61,9 @@ export function ReasonSheet({ order, onSave, ...sheet }: ReasonSheetProps) {
     >
       {(isChecked) => (
         <>
+          {note ? (
+            <p className="text-body-md text-fg-secondary">{note}</p>
+          ) : null}
           <ChipGroup
             label="Why? The customer may see this."
             error={isChecked && !picked ? "Choose a reason." : undefined}

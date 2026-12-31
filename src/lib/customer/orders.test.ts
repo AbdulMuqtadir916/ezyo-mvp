@@ -35,6 +35,8 @@ it("says when a pickup is paid", () => {
     fulfilment: "pickup" as const,
     payment_method: "cash" as const,
     payment_method_recorded: null,
+    grand_total: 14000,
+    rider: null,
   };
   expect(paymentText(pickup)).toBe("Pay with Cash when you collect it");
   expect(
@@ -44,4 +46,24 @@ it("says when a pickup is paid", () => {
       payment_method_recorded: "upi",
     }),
   ).toBe("Paid with UPI");
+});
+
+it("says what is paid when a rider was booked", () => {
+  const order = {
+    status: "preparing" as const,
+    fulfilment: "delivery" as const,
+    payment_method: "upi" as const,
+    payment_method_recorded: null,
+    grand_total: 14000,
+  };
+  const rider = { status: "cancelled" as const, fee: 8400 };
+  expect(paymentText({ ...order, rider: null })).toBe(
+    "Pay with UPI when it arrives",
+  );
+  expect(paymentText({ ...order, rider: { ...rider, paid: 14000 } })).toBe(
+    "Paid with UPI",
+  );
+  expect(paymentText({ ...order, rider: { ...rider, paid: 12000 } })).toBe(
+    "Pay the last ₹20 with UPI when it arrives",
+  );
 });

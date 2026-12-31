@@ -1,7 +1,7 @@
 -- Issue #29: the Super Admin adds shops, and changes the settings of the platform.
 begin;
 \ir fixtures.psql
-select plan(24);
+select plan(27);
 
 create function tests.save(phone text, code text default 'new-shop', id text default 'new_shop', amount int default 49900,
   owner_name text default 'New owner') returns text language sql as $$
@@ -86,6 +86,22 @@ select tests.login('admin');
 update public.app_setting set value = '20' where key = 'order_accept_timeout_min';
 select tests.logout();
 select is(tests.minutes('after') || ' ' || tests.minutes('before'), '20 15', 'a new one has 20, and the first one keeps its time');
+
+-- Riders (#86) ----------------------------------------------------------------------------------
+
+create function tests.riders(switch text) returns boolean language plpgsql as $$
+begin
+  perform tests.login('admin');
+  execute format('select public.save_shop(s.id, s.code, s.name, s.shop_category_id, s.address, s.lat, s.lng,
+    o.phone, 49900%s) from public.shop s join public.profiles o on o.id = s.owner_user_id where s.id = %L',
+    switch, tests.id('shop_a'));
+  perform tests.logout();
+  return (select s.can_book_riders from public.shop s where s.id = tests.id('shop_a'));
+end;
+$$;
+select is(tests.riders(''), false, 'riders are off for a shop');
+select is(tests.riders(', can_book_riders => true'), true, 'until the Super Admin switches them on');
+select is(tests.riders(''), true, 'and stay on when an older app saves the shop');
 
 select * from finish();
 rollback;

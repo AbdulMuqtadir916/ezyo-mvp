@@ -20,6 +20,7 @@ const form: ShopForm = {
   address: "Test street 1",
   amount: "499",
   pin: { lat: 17.4, lng: 78.4, zoom: 17 },
+  canBookRiders: true,
 };
 
 test("a shop is saved with the number in full and the amount in paise", () => {
@@ -33,6 +34,7 @@ test("a shop is saved with the number in full and the amount in paise", () => {
     owner_phone: "+919876543210",
     owner_name: null,
     monthly_amount: 49900,
+    can_book_riders: true,
   });
 });
 
@@ -62,6 +64,7 @@ test("a new owner does not get the name of the one before", () => {
     lat: 17.4,
     lng: 78.4,
     shop_category_id: "groceries",
+    can_book_riders: false,
     category: { name: "Grocery" },
     owner: { name: "First owner", phone: "+919876543210" },
     subscription: null,

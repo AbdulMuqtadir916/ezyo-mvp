@@ -16,8 +16,14 @@ const line: OrderLine = {
   removed_by_seller: false,
   catalog_node: null,
 };
+const order = {
+  payment_method: "upi" as const,
+  order_item: [line],
+  grand_total: 14000,
+  rider: null,
+};
 const stepOf = (status: OrderStatus, lines = [line]) =>
-  upiStep({ status, payment_method: "upi", order_item: lines });
+  upiStep({ ...order, status, order_item: lines });
 
 it("lets the customer pay once the shop has accepted, until the order ends", () => {
   expect(stepOf("new")).toBe("wait");
@@ -39,6 +45,17 @@ it("waits for the scale", () => {
 
 it("has nothing to pay with UPI for a cash order", () => {
   expect(
-    upiStep({ status: "accepted", payment_method: "cash", order_item: [line] }),
+    upiStep({ ...order, status: "accepted", payment_method: "cash" }),
   ).toBeNull();
+});
+
+it("asks for no more than the shop has not got yet", () => {
+  const paid = (amount: number) =>
+    upiStep({
+      ...order,
+      status: "preparing",
+      rider: { status: "searching", paid: amount, fee: null },
+    });
+  expect(paid(14000)).toBeNull();
+  expect(paid(12000)).toBe("pay");
 });

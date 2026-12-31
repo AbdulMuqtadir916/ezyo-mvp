@@ -119,11 +119,12 @@ From the customer mock-ups of 24 Dec 2026 (Home, Shop, Cart, Checkout), which ab
 | Customer | Checkout | Choose delivery or self pickup and how to pay, and order | Choice cards, address or where the shop is, payment cards, items, price summary, bottom bar | Mock-up |
 | Customer | Order confirmation | Order placed | Illustration, order ID, status, notifications card | Specified |
 | Customer | My orders | Active and past orders | Order cards with status badge | Light theme |
-| Customer | Order tracking | Live status, pay by UPI, and "I picked it up" for a pickup | Status stepper, items, price summary and shop details in cards. For a UPI order also a card with the total, the phone number and UPI ID of the shop, each with a Copy button, and the QR code. On a phone, the number also has chips for the UPI apps and a Pay button | Light theme |
+| Customer | Order tracking | Live status, where the rider is, pay by UPI, and "I picked it up" for a pickup | Status stepper, card with the name of the rider, a call button and the live map, items, price summary and shop details in cards. For a UPI order also a card with the total, the phone number and UPI ID of the shop, each with a Copy button, and the QR code. On a phone, the number also has chips for the UPI apps and a Pay button | Light theme |
 | Customer | Changed order | Confirm or cancel after items are removed | Removed-item list, new total, countdown, two buttons | Build from components |
 | Customer | Profile | Name and number, the last orders, addresses, notifications and their sound, sign out; the way to My shop or Admin | White name card with "Change name", sections with cards, two columns on a wide screen | Light theme |
 | Everyone | Privacy and terms | What Ezyo saves and why, who sees it, what Google gets, and whom to write to. Also without a login | Text and rows in one white card, one narrow column | Light theme |
-| Owner / staff | Orders | Accept, reject, remove items, update status | Navy top with "My shop" and the shop name, order cards (new ones light green with a green frame), countdown, "Self pickup" with a shop icon on a pickup, bottom bar | Light theme |
+| Owner / staff | Orders | Accept, reject, remove items, update status, see where the rider is | Navy top with "My shop" and the shop name, order cards (new ones light green with a green frame, one line for a rider), countdown, "Self pickup" with a shop icon on a pickup, card for the delivery, bottom bar | Light theme |
+| Owner / staff | Book a rider | See the price of each partner, say that the customer has paid, and book | Bottom sheet, stepper for the weight, chips for the partners, price rows, switches | Build from components |
 | Owner / staff | Profile | The same page as for customers, with the tabs of My shop | As for customers | Light theme |
 | Owner / staff | Manage Products | Browse and edit the tree | Breadcrumb, item rows, action sheet | Light theme |
 | Owner / staff | Add item | Category or product, three variant modes | Inputs, toggle, price grid | Light theme |
@@ -131,7 +132,7 @@ From the customer mock-ups of 24 Dec 2026 (Home, Shop, Cart, Checkout), which ab
 | Owner | Staff | Presets and tick boxes | List rows, checkboxes | Light theme |
 | Owner | Delivery settings | Hours, radius, fees, payment methods | Switches, inputs, map with the radius as a circle, map for the pin | Light theme |
 | Owner | Dashboard, activity log, subscription | Numbers, history, payment status | Stat cards, list rows | Light theme |
-| Super Admin | Shops, categories, size templates, settings | Run the platform | Cards, forms, bottom sheet | Light theme |
+| Super Admin | Shops, categories, size templates, settings | Run the platform; switch riders on for a partner (Settings) and a shop | Cards, forms, switches, bottom sheet | Light theme |
 | Super Admin | Dashboard | Subscriptions, payments, orders waiting over 5 minutes | Stat cards, alert list | Light theme |
 
 ## Accessibility and open design issues

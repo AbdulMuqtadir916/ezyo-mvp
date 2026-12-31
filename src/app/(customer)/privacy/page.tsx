@@ -45,7 +45,7 @@ export default function PrivacyPage() {
       <div className="p-4">
         <article className={cn(CARD, "flex flex-col gap-5")}>
           <p className="text-body-sm text-fg-secondary">
-            Last changed: 27 December 2026
+            Last changed: 29 December 2026
           </p>
           <Part title="What Ezyo saves">
             <ul className="divide-y divide-line">
@@ -62,6 +62,11 @@ export default function PrivacyPage() {
               The shop you order from sees your name, number, address and order.
               Other shops don’t. The people who run Ezyo can see it too. A few
               companies help us run the app, for example to store the data.
+            </p>
+            <p className="mt-1">
+              If the rider of a delivery company brings your order, that company
+              gets your address and number, but not your name. It also gets the
+              shop’s name, address and number.
             </p>
           </Part>
           <Part title="Your location">

@@ -28,14 +28,21 @@ Source: studio step 7, the [developer spec](source/developer-spec-catalogue-orde
 | POST | `orders/:id/status` | Preparing, then Out for delivery and Delivered, or Ready for pickup and Picked up (+payment method) | orders.update | Yes |
 | POST | `orders/:id/pick-up` | Customer has collected the order | Customer (own) | Yes |
 | POST | `orders/:id/cancel` | Staff after accept (reason) or customer while New | orders.update / customer | Yes |
+| POST | `/api/riders/price` | What a rider costs for an order now, at every delivery partner that is on. See [Riders](#riders-of-a-delivery-partner). Route handler | orders.update | n/a |
+| POST | `/api/riders` | Books a rider of one partner, for at most the price on the screen. Route handler | orders.update | A second one is refused while one is booked |
+| POST | `cancel_rider(order_id)` | Cancels the rider, until they have the goods. Database function | orders.update | Yes |
 | CRUD | `shop/settings`, `shop/staff` | Delivery settings, staff presets and tick boxes. Staff are added with `add_staff`, see [Security](06-security.md#who-can-read-and-change-what). The app reads, changes and removes rows of `staff_member` directly | Owner | Yes |
 | POST | `subscription/mark-paid` · `confirm` | Owner notifies with `mark_subscription_paid`, see [Subscription](#subscription); Super Admin confirms with `confirm_payment` (+1 month) | Owner / Super Admin | Yes |
 | CRUD | `admin/shops`, `admin/shop-categories`, `admin/size-templates`, `admin/settings` | Platform admin, see [Super Admin](#super-admin) | Super Admin | Yes |
+| GET | `/api/admin/riders` | The delivery partners, who pays their riders, and whether the server has a login for them. Route handler | Super Admin | n/a |
 | GET | `activity-log?shop&actor&type` | View-only log: `read_activity` and `activity_people`, see [Activity log and dashboard](#activity-log-and-dashboard) | Owner (own shop) / Super Admin | n/a |
 | GET | `shop_numbers(shop_id)` | Dashboard of a shop, for today and this week. Database function | Owner (own shop) / Super Admin | n/a |
 | EVENT | push `order.*` | New order, confirmed, declined, auto-cancel, status changes | Firebase | n/a |
 | WEBHOOK | `hooks/order-event` | Called by the database after every `order_event`; sends the push to the side that did not make the change, or to both after an auto-cancel | Shared secret header | Yes (one push per order_event id) |
+| WEBHOOK | `hooks/borzo` · `hooks/quick` | A delivery partner calls it when a booking changes. The app then asks the partner how the ride is doing | Signature of the message, or a secret header | Yes |
+| WEBHOOK | `hooks/rides` | Called by the database every minute while a ride is open, and at once when one has to be cancelled. The app asks the partner about all open rides | Shared secret header | Yes |
 | CRON | `cancel_expired_orders()` | Every minute. Cancels orders that nobody answered in time | Database | Yes |
+| CRON | `check-rides` · `forget-riders` | Every minute: calls `hooks/rides` when a ride is open. Every night: deletes names and phone numbers of riders after 30 days | Database | Yes |
 | CRON | `end_subscriptions()` | Just after midnight in India. An `active` subscription whose paid time is over becomes `lapsed` | Database | Yes |
 
 ### Catalogue functions
@@ -131,6 +138,7 @@ stateDiagram-v2
   Preparing --> ReadyForPickup: pickup
   ReadyForPickup --> PickedUp: customer or staff
   ReadyForPickup --> Cancelled: staff cancel + reason
+  OutForDelivery --> Cancelled: a rider brought it back, staff cancel + reason
   PickedUp --> [*]
   Delivered --> [*]
   Rejected --> [*]
@@ -158,12 +166,72 @@ These rows are database functions as well. Each one holds the order, checks the 
 - `set_order_status` needs `payment_method` for Delivered and Picked up: what the customer paid with. It is kept next to what they chose at checkout.
 - Out for delivery and Delivered are only for a delivery, Ready for pickup and Picked up only for a pickup.
 - When the customer marks the pickup, what they chose at checkout counts as what they paid with. The shop can correct it by calling `set_order_status` with Picked up again. That is not a new step, so nobody gets another alert.
-- An order that nobody collects is still in the shop, so staff can cancel it while it is Ready for pickup.
+- An order that nobody collects is still in the shop, so staff can cancel it while it is Ready for pickup. An order that a rider brought back is in the shop again, so staff can cancel it too, although it is Out for delivery. No other order can be cancelled then.
 - The same answer twice is fine, for example after a try that got no answer. Another answer is refused with a sentence such as "This order was cancelled." It is also another answer when the weights differ, or when `remove_items` finds a stock that does not match `also_out_of_stock`.
 - A 422 has `status`, `weight`, `reason`, `items` or `payment` in `details`.
 - `accept_deadline` and `confirm_deadline` are worked out from `app_setting` when their time starts, so a changed setting does not move a time that is already running. An order past its deadline is cancelled within a minute, with `cancelled_by` set to `system`. Until then the shop can still answer a new one.
 
 **Live updates.** Every new or changed order sends the event `changed` to the private channels `orders:<shop_id>`, for the shop, and `customer:<profile_id>`, for the customer. It has no details: the screen loads the orders again, so the access rules apply. The live connection can be down without telling, so the screen also looks every minute, and when the phone wakes up.
+
+### Riders of a delivery partner
+
+A shop can deliver an order itself, or book a rider of a delivery partner. [ADR-027](decisions/ADR-027-riders-of-several-partners.md) says why it works like this.
+
+![Five screens: the shop books a rider and follows them, the customer sees who comes, the Super Admin switches partners on, and the shop picks between two partners](pictures/riders.png)
+
+**Partners.** The app treats them all alike. `src/lib/riders/partner.ts` says what one has to do: name a price, book, find a booking, follow rides, cancel, and read a message. `src/lib/riders/partners.ts` lists them. A new one needs its own file, a line in that list, and a migration that adds its switch to `app_setting` and `private.rider_partners()`.
+
+| Partner | Who pays the rider | Tried so far |
+|---|---|---|
+| Borzo | The shop, in cash at the pick-up | On Borzo's server for tests |
+| Shiprocket Quick | The customer, at the door | Only with a stand-in. It has no server for tests, and every booking sends a real rider |
+
+**Who can book.** The Super Admin switches on a partner (`riders_borzo`, `riders_quick`) and a shop (`shop.can_book_riders`). Everything is off at first, and a partner without a login on the server can't be switched on. The order has to be a delivery that is Accepted or Preparing, paid by UPI, with all its weights: riders do not take the money for a shop, and before the weights the customer does not know the total.
+
+**Who pays whom.** Ezyo pays for no ride and never holds the money.
+
+| The customer chose | Who brings it | The customer pays | Who pays the rider |
+|---|---|---|---|
+| Cash | The shop | The total to the shop, in cash at the door | No partner rider |
+| UPI | The shop | The total to the shop, by UPI | No partner rider |
+| UPI | Borzo | The total to the shop, by UPI, before the shop books | The shop, in cash at the pick-up. It keeps its delivery fee for that |
+| UPI | Shiprocket Quick | The items to the shop, by UPI, before the shop books | The customer, at the door. The shop's delivery fee comes off the total |
+| Self pickup | Nobody | The items to the shop | No partner rider |
+
+- The app shows the price first. When it has gone up by the time the shop books, nothing is booked and the shop sees the new one.
+- Before booking, the seller says that the customer has paid, with the amount on the screen. When that is not what the order costs any more, nothing is booked.
+- When the customer pays the rider, the shop has to ask them first. When no rider brings the order in the end, the shop's delivery fee goes back on the total, because the shop goes itself, and the customer sees what is left to pay.
+- At Borzo, waiting longer than 15 minutes, the way back, and cancelling after a rider has accepted can cost extra. The app asks for cash at the first stop, and Borzo refuses the booking when our account can't do that.
+
+**What the app does, step by step**
+
+1. `rider_trip(order_id)` checks the person and the order. It returns the partners that are on and what they have to know: both addresses with their places on the map, the phone number of the person who books, the customer's phone number, and the landmark.
+2. The app asks these partners for their price. One that can't take the order is left out.
+3. `request_rider(...)` checks the order again and saves the booking as `requested`, before the partner hears of it. Its id goes along as our number.
+4. The app books, and `save_ride(...)` saves the answer. When no answer comes, the booking stays `requested`, and the check a minute later finds the ride by our number. A ride that the partner does not know after 2 minutes never arrived there, and is over.
+
+`request_rider`, `save_ride` and `open_rides` are only for the server.
+
+**What a ride does to the order**
+
+| Ride | Order |
+|---|---|
+| Searching, found, at the shop | Stays Accepted or Preparing |
+| The rider has the goods | Out for delivery |
+| Delivered | Delivered, paid by UPI |
+| Comes back | Stays Out for delivery |
+| Is back in the shop | Stays Out for delivery until the shop delivers it itself, or cancels it with a reason |
+| Nobody accepted within `rider_search_timeout_min`, or the partner cancelled | Stays as it was. The shop books again, or delivers it itself |
+
+- The steps write their `order_event` without an actor.
+- The shop gets a push alert when the rider waits there, when no rider comes, and when the order comes back. They go to the same phones as new orders.
+- The customer sees where the ride stands, through the computed column `rider` of `order`. The rider's name, number and live map are there from the moment a rider accepts until the order is delivered.
+- Every change of a ride sends the event `changed` to the shop and the customer, as for orders.
+- Cancelling the order cancels the rider too. So does "Out for delivery" while the partner is still searching: the shop then goes itself. When a rider is on the way or in the shop, "Out for delivery" means that the rider has the goods.
+- A partner's messages only say where to look. The app always asks for the ride itself, so a message that is late, comes twice or never comes does no harm. An older answer never replaces a newer one.
+- A 422 of `rider_trip`, `request_rider` or `cancel_rider` has `riders`, `fulfilment`, `status`, `payment`, `weights`, `booking`, `partner` or `paid` in `details`. The two routes answer with `{ "error": "..." }`, in words for the shop: 409 when the price went up, 422 when it cannot be done, 503 when no partner answers.
+- Without `BORZO_API_URL` the app uses Borzo's server for tests. Then no rider comes, nothing costs money, and the screen says so.
+- Goods that riders refuse, such as alcohol, tobacco, knives, animals and anything that burns easily, are named before the booking.
 
 ### Activity log and dashboard
 
@@ -171,7 +239,7 @@ These are database functions too. The owner sends the `shop_id` of their shop. T
 
 - `read_activity(shop_id?, actor_id?, type?, older_than?)` returns `entries`, `names` and `next`.
   - An entry is everything of one type that was saved together: `at`, `shop`, `who`, `type`, `order_id` and `changes`, which are the rows with their values before and after. The types are `orders`, `products`, `staff`, `shop` and `subscription`.
-  - `who` is empty when nobody did it, such as an order that ran out of time. Owners see the Super Admin as "Ezyo". Someone who left the shop keeps their name in the log, but their phone number is not shown.
+  - `who` is empty when nobody of the shop did it: an order ran out of time, or a rider moved it on. Owners see the Super Admin as "Ezyo". Someone who left the shop keeps their name in the log, but their phone number is not shown.
   - `names` has the names for the ids in the rows, also of products that were deleted. The ids in the rows of orders are not in it.
   - It returns the 30 newest saves. For the ones before, send `next` as `older_than`, as the text you got: a JavaScript date drops the last digits.
 - `activity_people(shop_id?)` returns `id` and `name` of everyone who changed something, for the filter. Customers who only ordered or cancelled are left out.
@@ -184,6 +252,7 @@ These are database functions too. The owner sends the `shop_id` of their shop. T
 
 - `save_shop(shop_id, code, name, shop_category_id, address, lat, lng, owner_phone, monthly_amount, owner_name?)` adds a shop with its owner and an unpaid subscription, or changes the one with this id. Make the id when the form opens: a second tap then changes the shop that the first one added. A 422 has `code` or `owner` in `details`.
 - The owner is a phone number. The first login with it finds the profile, and so the shop. A person can own one shop, because the app opens one shop for each person.
+- `save_shop` also takes `can_book_riders?`. Without it, an old shop keeps what it has and a new one can't book riders.
 - A new shop has no opening hours, a radius of 0 and no paid subscription, so customers do not see it until the owner has set it up and Ezyo has confirmed a payment.
 - Shop categories, Ezyo's size lists and `app_setting` have no function. The app writes the tables, and the database refuses to delete a category or a list that is still used.
 - The app does not let a size go from a list while products have it, because those products could not be saved any more.

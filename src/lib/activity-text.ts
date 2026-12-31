@@ -178,6 +178,7 @@ const FIELDS: Record<string, Record<string, Field>> = {
     upi_id: text("UPI ID"),
     upi_qr_url: text("UPI QR code"),
     code: text("Shop code"),
+    can_book_riders: text("Can book riders"),
   },
   shop_category: { name: text("Name"), icon: text("Icon") },
   subscription: {
@@ -203,6 +204,9 @@ const SETTINGS: Record<string, string> = {
   customer_confirm_timeout_min: "Minutes for the customer to confirm",
   ezyo_upi_id: "UPI ID of Ezyo",
   ezyo_upi_name: "Name for the UPI ID of Ezyo",
+  rider_search_timeout_min: "Minutes to look for a rider",
+  riders_borzo: "Riders of Borzo",
+  riders_quick: "Riders of Shiprocket Quick",
 };
 
 /** Ids and other columns that say nothing to a person, or are in the title already. */
@@ -416,7 +420,7 @@ type Deed = [what: string, values?: string[]];
 const paidText = (order: ReturnType<typeof rowOf>) =>
   order.payment_method_recorded === "upi" ? "paid with UPI" : "paid in cash";
 
-function aboutOrder({ order_id, changes }: Entry): Deed {
+function aboutOrder({ order_id, who, changes }: Entry): Deed {
   const order = `order ${orderNumber(order_id ?? "")}`;
   const orders = changes.filter(({ entity }) => entity === "order");
   const items = changes.filter(({ entity }) => entity === "order_item");
@@ -429,9 +433,12 @@ function aboutOrder({ order_id, changes }: Entry): Deed {
     return [`placed ${order} for ${total}`];
   }
 
-  const step = orders.find(
+  const steps = orders.filter(
     ({ before, after }) => before?.status !== after?.status,
   );
+  // News of a rider can bring two steps at once.
+  const step =
+    steps.find(({ after }) => after?.status === "delivered") ?? steps.at(0);
   const now = step ? rowOf(step) : {};
   switch (now.status as OrderStatus | undefined) {
     case "accepted":
@@ -448,7 +455,9 @@ function aboutOrder({ order_id, changes }: Entry): Deed {
     case "preparing":
       return [`started preparing ${order}`];
     case "out_for_delivery":
-      return [`sent ${order} out for delivery`];
+      return [
+        who === null ? `picked up ${order}` : `sent ${order} out for delivery`,
+      ];
     case "delivered":
       return [`delivered ${order}`, [paidText(now)]];
     case "ready_for_pickup":
@@ -621,11 +630,22 @@ const DEEDS: Record<ActivityType, (entry: Entry, names: Names) => Deed> = {
   subscription: aboutSubscription,
 };
 
+/** Nobody of the shop did it. A rider moves an order on, and Ezyo does all the rest. */
+function byItself({ type, changes }: Entry) {
+  const isMovedOn = changes.some(
+    ({ before, after }) =>
+      before?.status !== after?.status &&
+      (after?.status === "out_for_delivery" || after?.status === "delivered"),
+  );
+  return type === "orders" && isMovedOn ? "A rider" : "Ezyo";
+}
+
 /** Who did what, such as "Asha changed Eggs", and "price ₹200 → ₹210" when there is more to say. */
 export function tell(entry: Entry, allNames: Names) {
   const { changes, names } = tidied(entry, allNames);
   const [what, values = []] = DEEDS[entry.type]({ ...entry, changes }, names);
-  return { deed: `${entry.who ?? "Ezyo"} ${what}`, values: listed(values) };
+  const who = entry.who ?? byItself(entry);
+  return { deed: `${who} ${what}`, values: listed(values) };
 }
 
 // In a table -------------------------------------------------------------------

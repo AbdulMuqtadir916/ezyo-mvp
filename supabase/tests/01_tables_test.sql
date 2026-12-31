@@ -12,7 +12,7 @@ select set_has(
     ('profiles', 'id firebase_uid phone name is_super_admin referred_by_shop'),
     ('customer_address', 'id user_id label address landmark lat lng'),
     ('shop_category', 'id name icon'),
-    ('shop', 'id code owner_user_id shop_category_id name lat lng address opening_hours delivery_radius_km min_order_value delivery_fee free_delivery_above accepted_payment_methods upi_phone upi_id upi_qr_url'),
+    ('shop', 'id code owner_user_id shop_category_id name lat lng address opening_hours delivery_radius_km min_order_value delivery_fee free_delivery_above accepted_payment_methods upi_phone upi_id upi_qr_url can_book_riders'),
     ('catalog_node', 'id shop_id parent_id node_type name image_urls sort_order is_hidden depth'),
     ('product_details', 'node_id brand unit mrp selling_price in_stock variant_mode'),
     ('size_template', 'id name values owner_shop_id linked_shop_category_ids'),
@@ -21,6 +21,7 @@ select set_has(
     ('order', 'id idempotency_key shop_id customer_id status items_total delivery_fee grand_total payment_method payment_method_recorded reject_reason cancel_reason cancelled_by fulfilment delivery_address_snapshot created_at accept_deadline confirm_deadline'),
     ('order_item', 'id order_id node_id size_variant_id quantity ordered_weight actual_weight name_snapshot unit_price line_total removed_by_seller'),
     ('order_event', 'id order_id from_status to_status actor_id created_at'),
+    ('rider_booking', 'id order_id shop_id booked_by partner partner_ref status weight_kg quoted_fee fee customer_pays waived_fee paid rider_name rider_phone tracking_url created_at search_deadline asked_at cancel_asked_at picked_up_at finished_at'),
     ('staff_member', 'id shop_id user_id role_preset permissions receives_order_alerts'),
     ('subscription', 'shop_id status paid_until monthly_amount owner_marked_paid_at confirmed_by payment_note'),
     ('activity_log', 'id shop_id actor_id entity entity_id action before after created_at'),
@@ -39,8 +40,9 @@ select is_empty(
 
 select set_eq(
   $$ select key, value from public.app_setting where key like '%_timeout_min' $$,
-  $$ values ('order_accept_timeout_min', '15'), ('customer_confirm_timeout_min', '10') $$,
-  'the two order timeouts start at 15 and 10 minutes'
+  $$ values ('order_accept_timeout_min', '15'), ('customer_confirm_timeout_min', '10'),
+    ('rider_search_timeout_min', '15') $$,
+  'the two order timeouts start at 15 and 10 minutes, and the search for a rider at 15'
 );
 
 select is_empty(

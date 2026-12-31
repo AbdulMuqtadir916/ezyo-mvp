@@ -23,6 +23,7 @@ erDiagram
   shop ||--o{ order : receives
   order ||--o{ order_item : contains
   order ||--o{ order_event : history
+  order ||--o{ rider_booking : "delivered by"
   catalog_node |o--o{ order_item : "ordered as"
   shop ||--o{ activity_log : records
 ```
@@ -34,7 +35,7 @@ erDiagram
 | profiles | id, firebase_uid?, phone (unique), name?, is_super_admin, referred_by_shop? | One row per person, whatever roles they hold. `firebase_uid` is the login id. It is empty until the first OTP login, so owners and staff can be added by phone number first |
 | customer_address | id, user_id, label, address, landmark?, lat, lng | Needed for the radius check |
 | shop_category | id, name, icon? | Admin-owned |
-| shop | id, code (unique), owner_user_id, shop_category_id, name, lat, lng, address, opening_hours, delivery_radius_km, min_order_value?, delivery_fee, free_delivery_above?, accepted_payment_methods[], upi_phone?, upi_id?, upi_qr_url? | Exactly one category. `code` is the readable name in `?shop=<code>` links, set by the Super Admin. Accepting UPI needs a phone number (`upi_phone`, Indian, not always the one the owner logs in with), a UPI ID or a QR code |
+| shop | id, code (unique), owner_user_id, shop_category_id, name, lat, lng, address, opening_hours, delivery_radius_km, min_order_value?, delivery_fee, free_delivery_above?, accepted_payment_methods[], upi_phone?, upi_id?, upi_qr_url?, can_book_riders | Exactly one category. `code` is the readable name in `?shop=<code>` links, set by the Super Admin. Accepting UPI needs a phone number (`upi_phone`, Indian, not always the one the owner logs in with), a UPI ID or a QR code. Only the Super Admin sets `can_book_riders` |
 | catalog_node | id, shop_id, parent_id?, node_type (category/product), name, image_urls[], sort_order, is_hidden, depth, child_kind (derived) | Categories go 1 to 5 deep; a product inside a level-5 category has depth 6. R1 to R9 enforced in the database and server. `image_urls` holds paths, not web addresses ([catalogue photos](06-security.md#catalogue-photos)) |
 | product_details | node_id, brand?, unit, mrp?, selling_price?, in_stock, variant_mode (none/size/weight) | 1:1 with a product node |
 | size_template | id, name, values[], owner_shop_id?, linked_shop_category_ids[] | Admin presets (no `owner_shop_id`) plus shop custom lists |
@@ -42,12 +43,13 @@ erDiagram
 | weight_config | product_node_id, unit (kg/litre), price_per_unit, mrp_per_unit?, min_qty, max_qty, step (0.25), in_stock | One per weight product |
 | order | id, idempotency_key (unique), shop_id, customer_id, status, items_total, delivery_fee, grand_total, payment_method, payment_method_recorded?, reject_reason?, cancel_reason?, cancelled_by?, fulfilment, delivery_address_snapshot?, created_at, accept_deadline, confirm_deadline? | `payment_method` is what the customer chose, `payment_method_recorded` what the seller took at the door. When the customer marks a pickup it is what they chose, and the seller can correct it. `fulfilment` never changes, and a pickup has no `delivery_fee` and no `delivery_address_snapshot`. Staff need a `cancel_reason` |
 | order_item | id, order_id, node_id?, size_variant_id?, quantity?, ordered_weight?, actual_weight?, name_snapshot, unit_price, line_total, removed_by_seller | Snapshot at order time. `node_id` empties if the product is deleted later; the snapshot stays |
-| order_event | id, order_id, from_status?, to_status, actor_id?, created_at | Status history and dashboard timings. No actor means the timeout job did it |
+| order_event | id, order_id, from_status?, to_status, actor_id?, created_at | Status history and dashboard timings. No actor means the timeout job did it, or the rider of a delivery partner |
+| rider_booking | id, order_id, shop_id, booked_by, partner, partner_ref?, status, weight_kg, quoted_fee, fee?, customer_pays, waived_fee, paid, rider_name?, rider_phone?, tracking_url?, created_at, search_deadline, asked_at?, cancel_asked_at?, picked_up_at?, finished_at? | A rider of a delivery partner, booked by a shop for one order. At most one that is open for each order. `quoted_fee` is the price that was agreed to, `fee` what the partner asks for by now, if it says so. The shop pays that, or with `customer_pays` the customer: then `waived_fee` is the delivery fee of the shop that came off the total. `paid` is what the customer had paid the shop at the booking. `partner_ref` is the number at the partner. See [Riders](05-api-and-flows.md#riders-of-a-delivery-partner) |
 | staff_member | id, shop_id, user_id, role_preset, permissions{}, receives_order_alerts | Owner-managed. Tick boxes: `orders.view`, `orders.accept`, `orders.update`, `catalogue.edit`, `stock.edit`. Accept and update need view |
 | subscription | shop_id, status, paid_until?, monthly_amount, owner_marked_paid_at?, confirmed_by?, payment_note? | Offline, 3-day grace |
 | activity_log | id, shop_id?, actor_id?, entity, entity_id?, action, before?, after?, created_at | Written by triggers on every change. No shop for platform changes such as settings |
 | device | id, user_id, fcm_token, created_at, last_seen_at | One row per phone or browser that allowed push |
-| app_setting | key, value | order_accept_timeout_min = 15, customer_confirm_timeout_min = 10, ezyo_upi_id and ezyo_upi_name (where owners pay Ezyo) |
+| app_setting | key, value | order_accept_timeout_min = 15, customer_confirm_timeout_min = 10, rider_search_timeout_min = 15, ezyo_upi_id and ezyo_upi_name (where owners pay Ezyo), riders_borzo and riders_quick (`on` or `off`: which delivery partners shops can use) |
 
 A `?` marks a column that can be empty.
 
@@ -59,6 +61,7 @@ A `?` marks a column that can be empty.
 | order.fulfilment | delivery, pickup |
 | order.cancelled_by | customer, staff, system (the timeout job) |
 | payment methods | cash, upi |
+| rider_booking.status | requested (the partner has not answered yet), searching, rider_found, at_shop, picked_up, delivered, returning, returned, no_rider (nobody accepted in time), cancelled |
 | staff_member.role_preset | order_handler, catalogue_manager, manager |
 | subscription.status | active, payment_sent (the owner tapped "Paid, notify Ezyo"), lapsed (`paid_until` is over and the owner has not said that it is paid; also a new shop that has not paid yet) |
 
@@ -73,12 +76,14 @@ A `?` marks a column that can be empty.
 | Names of everything a shop sells, to search in them | Shop page and Home, once a minute at most | catalog_node(shop_id, id). The trigram index on catalog_node(name) is for a search in the database |
 | Seller's open orders | Every few seconds via Realtime | order(shop_id, status, created_at) |
 | Expired orders | Every minute | order(status, accept_deadline), order(status, confirm_deadline) |
+| Open rides, to ask the partner about them | Every minute while there are any | rider_booking(order_id) where finished_at is empty |
 | Recently ordered for a customer in a shop | Shop page | order(customer_id, shop_id, created_at) |
 
 ## Consistency, retention and backups
 
 - Order state changes run in one transaction with their `order_event` and `activity_log` rows. Triggers write both, so the code that changes an order must not write them itself.
-- The log covers orders and their items, the catalogue with its prices and stock, size templates, shops, staff, subscriptions, shop categories and app settings. Profiles, addresses and devices are personal data and stay out of it, and so does the delivery address on an order.
+- The log covers orders and their items, the catalogue with its prices and stock, size templates, shops, staff, subscriptions, shop categories and app settings. Profiles, addresses and devices are personal data and stay out of it, and so does the delivery address on an order. Riders are not in it either.
+- The name, the phone number and the tracking page of a rider are deleted 30 days after the ride.
 - Strong consistency everywhere: one Postgres primary.
 - Supabase daily backups; migrations kept as SQL files in the repo and applied in order.
 - Activity log kept for the whole pilot; no export screen.

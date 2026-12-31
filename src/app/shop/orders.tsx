@@ -4,6 +4,7 @@ import {
   BadgeIndianRupee,
   ChevronRight,
   ClipboardList,
+  Motorbike,
   Store,
   Timer,
 } from "lucide-react";
@@ -25,6 +26,7 @@ import type { MyShop } from "@/lib/shop/my-shop";
 import { useOrderChanges } from "@/lib/shop/order-changes";
 import {
   badgeOf,
+  FINISHED,
   formatDay,
   loadOrders,
   orderNumber,
@@ -34,6 +36,7 @@ import {
   whyEnded,
   type Order,
 } from "@/lib/shop/orders";
+import { describeRide, rideOf } from "@/lib/shop/rides";
 import {
   loadSubscription,
   standingOf,
@@ -111,6 +114,7 @@ export function Orders({ shop }: { shop: MyShop }) {
           key={opened.id}
           shop={shop}
           order={opened}
+          canBookRiders={latest.canBookRiders}
           warning={warning}
           onChanged={orders.reload}
         />
@@ -242,6 +246,7 @@ function Row({ order, now }: { order: Order; now: number }) {
   ).length;
   const left = timeLeft(order, now);
   const why = whyEnded(order);
+  const ride = FINISHED.includes(status) ? null : rideOf(order);
 
   return (
     <Link
@@ -282,6 +287,12 @@ function Row({ order, now }: { order: Order; now: number }) {
           ) : null}
           {why}
         </span>
+        {ride ? (
+          <span className="flex items-center gap-1.5 text-label-md">
+            <Motorbike aria-hidden className="size-4 shrink-0" />
+            {describeRide(ride, now).title}
+          </span>
+        ) : null}
       </span>
       <span className="text-heading-sm">{formatPaise(order.grand_total)}</span>
       <ChevronRight aria-hidden className="size-5 shrink-0" />

@@ -12,6 +12,7 @@ export type AdminShop = {
   lat: number;
   lng: number;
   shop_category_id: string;
+  can_book_riders: boolean;
   category: { name: string };
   owner: { name: string | null; phone: string };
   subscription: Subscription | null;
@@ -22,7 +23,7 @@ export async function loadAdminShops(): Promise<AdminShop[]> {
   const { data } = await getSupabase()
     .from("shop")
     .select(
-      "id, code, name, address, lat, lng, shop_category_id, category:shop_category(name), owner:profiles!owner_user_id(name, phone), subscription(status, paid_until, monthly_amount, owner_marked_paid_at)",
+      "id, code, name, address, lat, lng, shop_category_id, can_book_riders, category:shop_category(name), owner:profiles!owner_user_id(name, phone), subscription(status, paid_until, monthly_amount, owner_marked_paid_at)",
     )
     .order("name")
     .throwOnError();
@@ -38,6 +39,7 @@ export type ShopForm = {
   address: string;
   amount: string;
   pin: Pin | null;
+  canBookRiders: boolean;
 };
 export type ShopErrors = Partial<Record<keyof ShopForm, string>>;
 
@@ -51,6 +53,7 @@ export function toShopForm(shop?: AdminShop): ShopForm {
     address: shop?.address ?? "",
     amount: toPriceText(shop?.subscription?.monthly_amount ?? null),
     pin: shop ? { lat: shop.lat, lng: shop.lng, zoom: 17 } : null,
+    canBookRiders: shop?.can_book_riders ?? false,
   };
 }
 
@@ -108,6 +111,7 @@ export function checkShop(form: ShopForm) {
       owner_phone: phone,
       owner_name: form.ownerName.trim() || null,
       monthly_amount: amount,
+      can_book_riders: form.canBookRiders,
     },
   };
 }
