@@ -99,7 +99,7 @@ select is((select string_agg(name, ', ') from public.nearby_shops(17.45, 78.4) w
   null, 'and not to a place that is too far');
 select is((select string_agg(k, ' ' order by k) from public.nearby_shops(17.4, 78.4) s, jsonb_object_keys(to_jsonb(s)) k
     where s.name = 'Shop A'),
-  'category category_id category_image_url category_is_hidden category_sort_order delivery_fee distance_km free_delivery_above id is_open min_order_value name',
+  'category category_find_words category_id category_image_url category_is_hidden category_sort_order delivery_fee distance_km free_delivery_above id is_open min_order_value name',
   'the owner, the address, the opening hours and the UPI ID are not in the answer');
 
 -- What a cart costs -------------------------------------------------------------------------

@@ -9,6 +9,7 @@ export type NearbyShop = {
   category_image_url: string | null;
   category_sort_order: number;
   category_is_hidden: boolean;
+  category_find_words: string[];
   distance_km: number;
   is_open: boolean;
   /** Money is in paise. */

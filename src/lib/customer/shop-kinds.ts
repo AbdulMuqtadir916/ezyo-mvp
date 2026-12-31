@@ -31,8 +31,8 @@ export function kindsOf(shops: NearbyShop[]): ShopKind[] {
           name: shop.category,
           image_url: shop.category_image_url,
           sort_order: shop.category_sort_order,
-          // Only for a kind that no shop nearby has.
-          find_words: [],
+          // The chosen kind stays when the place changes, maybe to one without such a shop.
+          find_words: shop.category_find_words,
         },
       ]),
   );

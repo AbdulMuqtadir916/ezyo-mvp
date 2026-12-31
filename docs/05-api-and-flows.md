@@ -7,7 +7,7 @@ Source: studio step 7, the [developer spec](source/developer-spec-catalogue-orde
 | Method | Path or action | Purpose | Auth | Idempotent |
 |---|---|---|---|---|
 | POST | `auth/session` | Add the `role: authenticated` claim to a new Firebase user, so Supabase accepts their token. The browser then calls `ensure_profile(shop_code)` | Firebase token | Yes |
-| POST | `nearby_shops(lat, lng)` | Shops that deliver to this place, with a paid subscription and something to buy. Open ones first, closed ones marked. Each with the id, picture and order of its kind of shop, and whether that is hidden. Database function | Anyone | n/a |
+| POST | `nearby_shops(lat, lng)` | Shops that deliver to this place, with a paid subscription and something to buy. Open ones first, closed ones marked. Each with the id, picture, order and words of its kind of shop, and whether that is hidden. Database function | Anyone | n/a |
 | POST | `shown_shop_categories()` | The kinds of shops for Home before it knows a place, without the hidden ones. Database function | Anyone | n/a |
 | POST | `quote_cart(shop_id, lat, lng, cart)` | What a cart costs at a place on the map, and what blocks it. See [Prices of a cart](#prices-of-a-cart). Database function | Anyone | n/a |
 | POST | `quote_order(shop_id, address_id, cart, fulfilment?)` | The same for a saved address, as a delivery or a pickup, with how the shop gets paid and where it is. Database function | Customer | n/a |

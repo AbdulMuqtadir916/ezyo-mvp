@@ -446,12 +446,19 @@ function Categories({ children }: { children: ReactNode }) {
 const TILE = "group flex w-19 flex-col items-center gap-1.5 outline-none";
 
 function LoadingTiles() {
-  return Array.from({ length: 7 }, (_, index) => (
-    <li key={index} className={TILE}>
-      <Skeleton className="size-16 rounded-md" />
-      <Skeleton className="h-4 w-14" />
-    </li>
-  ));
+  return (
+    <>
+      <li className="sr-only">
+        <span role="status">Loading</span>
+      </li>
+      {Array.from({ length: 7 }, (_, index) => (
+        <li key={index} aria-hidden className={TILE}>
+          <Skeleton className="size-16 rounded-md" />
+          <Skeleton className="h-4 w-14" />
+        </li>
+      ))}
+    </>
+  );
 }
 
 type TileContentProps = {

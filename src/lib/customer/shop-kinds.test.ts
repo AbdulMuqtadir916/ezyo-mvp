@@ -9,6 +9,7 @@ const shop = (category: string, order: number, isHidden = false) =>
     category_image_url: null,
     category_sort_order: order,
     category_is_hidden: isHidden,
+    category_find_words: [`${category} words`],
   }) as NearbyShop;
 
 it("lists each kind once, in the order of the Super Admin", () => {
@@ -24,6 +25,10 @@ it("lists each kind once, in the order of the Super Admin", () => {
     "Bakery",
     "Clothing",
   ]);
+});
+
+it("keeps the words, for a place where no shop is of this kind", () => {
+  expect(kindsOf([shop("Dairy", 1)])[0].find_words).toEqual(["Dairy words"]);
 });
 
 it("knows a category by the words, or else by the name", () => {

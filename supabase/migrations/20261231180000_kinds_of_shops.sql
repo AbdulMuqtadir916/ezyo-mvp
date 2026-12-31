@@ -172,7 +172,8 @@ returns table (
   category_id uuid,
   category_image_url text,
   category_sort_order integer,
-  category_is_hidden boolean
+  category_is_hidden boolean,
+  category_find_words text[]
 )
 language sql
 stable
@@ -181,7 +182,7 @@ set search_path = ''
 as $$
   select s.id, s.name, c.name, d.km, o.is_open,
     s.min_order_value, s.delivery_fee, s.free_delivery_above,
-    c.id, c.image_url, c.sort_order, c.is_hidden
+    c.id, c.image_url, c.sort_order, c.is_hidden, c.find_words
   from public.shop s
   join public.shop_category c on c.id = s.shop_category_id
   cross join lateral (
