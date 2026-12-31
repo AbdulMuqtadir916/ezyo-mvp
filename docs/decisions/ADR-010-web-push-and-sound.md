@@ -20,8 +20,6 @@ Changed on 26 Dec 2026: customers get the pop-up and the sound too, when the sho
 
 Changed on 29 Dec 2026: the order alarm is much stronger, because the telephone was too mild. Two steel bells ring hard and fast for eight seconds, about twice as loud to the ear. A tap anywhere in Ezyo ends it, and it still ends by itself. How loud it gets is up to the volume of the phone.
 
-Shops can also pick a siren of eight seconds. It is the only recording: `public/sounds/siren.mp3`, "Alarm siren sound" by soumages on [Pixabay](https://pixabay.com/service/license-summary/). That licence allows it in an app, but nobody may sell the file or hand it out on its own. The app plays it louder than the file is. It loads when Ezyo opens on a phone that has picked it, and as long as it is not there, the order alarm rings.
-
 ## Alternatives
 
 _Listed while writing this record._

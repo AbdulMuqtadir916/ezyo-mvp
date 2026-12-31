@@ -4,7 +4,6 @@ import { ChevronRight, CircleCheck, Play, Volume2 } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { QuestionSheet } from "@/app/shop/question-sheet";
 import { CARD, CARD_LINK, IconCircle } from "@/components/card";
-import { useToast } from "@/components/toast";
 import { SOUNDS, type SoundId } from "@/lib/sounds";
 import {
   chooseSound,
@@ -68,7 +67,6 @@ type SoundSheetProps = SoundSettingProps & {
 function SoundSheet({ side, title, start, onClose }: SoundSheetProps) {
   const name = useId();
   const [picked, setPicked] = useState(start);
-  const showToast = useToast();
   // Only while the sheet is open, for someone who hears nothing from Ezyo otherwise.
   useCanRing(true);
   // The alarm is long and would go on after the sheet has closed.
@@ -100,13 +98,7 @@ function SoundSheet({ side, title, start, onClose }: SoundSheetProps) {
                   checked={picked === id}
                   onChange={() => setPicked(id)}
                   // Also when it is picked already, to hear it again.
-                  onClick={() =>
-                    tryOut(id).catch(() =>
-                      showToast(
-                        "Could not load this sound. Check your connection.",
-                      ),
-                    )
-                  }
+                  onClick={() => void tryOut(id)}
                   className="sr-only"
                 />
                 <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary-100">
