@@ -22,6 +22,8 @@ erDiagram
   list_node ||--o{ list_node : parent
   list_node ||--o| list_item : "if item"
   size_template ||--o{ list_item : "sizes from"
+  shop ||--o{ waiting_item : "needs a price"
+  size_template ||--o{ waiting_item : "sizes from"
   shop ||--o{ staff_member : employs
   shop ||--|| subscription : pays
   shop ||--o{ order : receives
@@ -39,13 +41,14 @@ erDiagram
 | customer_address | id, user_id, label, address, landmark?, lat, lng | Needed for the radius check |
 | shop_category | id, name, icon?, image_url?, sort_order, is_hidden, find_words[] | The kinds of shops. Admin-owned. `image_url` is a path in `ezyo/`, see [06-security.md](06-security.md#catalogue-photos). `find_words` are explained in [05-api-and-flows.md](05-api-and-flows.md#super-admin) |
 | shop | id, code (unique), owner_user_id, shop_category_id, name, lat, lng, address, opening_hours, delivery_radius_km, min_order_value?, delivery_fee, free_delivery_above?, accepted_payment_methods[], upi_phone?, upi_id?, upi_qr_url? | Exactly one category. `code` is the readable name in `?shop=<code>` links, set by the Super Admin. Accepting UPI needs a phone number (`upi_phone`, Indian, not always the one the owner logs in with), a UPI ID or a QR code |
-| catalog_node | id, shop_id, parent_id?, node_type (category/product), name, image_urls[], sort_order, is_hidden, depth, child_kind (derived) | Categories go 1 to 5 deep; a product inside a level-5 category has depth 6. R1 to R9 enforced in the database and server. `image_urls` holds paths, not web addresses ([catalogue photos](06-security.md#catalogue-photos)) |
+| catalog_node | id, shop_id, parent_id?, node_type (category/product), name, image_urls[], sort_order, is_hidden, depth, from_list_node_id?, child_kind (derived) | Categories go 1 to 5 deep; a product inside a level-5 category has depth 6. R1 to R9 enforced in the database and server. `image_urls` holds paths, not web addresses ([catalogue photos](06-security.md#catalogue-photos)) |
 | product_details | node_id, brand?, unit, mrp?, selling_price?, in_stock, variant_mode (none/size/weight) | 1:1 with a product node |
 | size_template | id, name, values[], owner_shop_id?, linked_shop_category_ids[] | Admin presets (no `owner_shop_id`) plus shop custom lists |
 | size_variant | id, product_node_id, size_template_id, label, mrp, selling_price, in_stock, stock_count?, image_url?, sort_order | stock_count stored, no screen. `image_url` holds a path too |
 | weight_config | product_node_id, unit (kg/litre), price_per_unit, mrp_per_unit?, min_qty, max_qty, step (0.25), in_stock | One per weight product |
 | list_node | id, shop_category_id, parent_id?, node_type (category/product), name, image_urls[], sort_order, depth, published_at? | Ezyo's ready-made list for one kind of shop, shaped like `catalog_node` and with the same rules. Only items have `published_at`, and empty means draft. See [10-catalogue-portal.md](10-catalogue-portal.md) |
 | list_item | node_id, shop_category_id, brand?, unit, variant_mode (none/size/weight), mrp?, barcode?, size_template_id?, sizes[], min_qty?, max_qty?, step? | 1:1 with an item in `list_node`. No selling price: that is up to each shop |
+| waiting_item | id, shop_id, from_list_node_id, path (JSON), name, image_urls[], brand?, unit, variant_mode, size_template_id?, sizes[], min_qty?, max_qty?, step?, sort_order, created_at | An item that a shop chose from Ezyo's list and that needs a price. A full copy. Customers can't see it. With a price it becomes a product with the same id |
 | order | id, idempotency_key (unique), shop_id, customer_id, status, items_total, delivery_fee, grand_total, payment_method, payment_method_recorded?, reject_reason?, cancel_reason?, cancelled_by?, fulfilment, delivery_address_snapshot?, created_at, accept_deadline, confirm_deadline? | `payment_method` is what the customer chose, `payment_method_recorded` what the seller took at the door. When the customer marks a pickup it is what they chose, and the seller can correct it. `fulfilment` never changes, and a pickup has no `delivery_fee` and no `delivery_address_snapshot`. Staff need a `cancel_reason` |
 | order_item | id, order_id, node_id?, size_variant_id?, quantity?, ordered_weight?, actual_weight?, name_snapshot, unit_price, line_total, removed_by_seller | Snapshot at order time. `node_id` empties if the product is deleted later; the snapshot stays |
 | order_event | id, order_id, from_status?, to_status, actor_id?, created_at | Status history and dashboard timings. No actor means the timeout job did it |

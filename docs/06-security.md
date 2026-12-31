@@ -29,6 +29,7 @@ Enforced by the database for every request, whichever screen or tool it comes fr
 | catalog_node, product_details, size_variant, weight_config | Everyone, unless hidden. Without a login only shops with a paid subscription. Hidden ones: staff with `catalogue.edit` or `stock.edit`; Super Admin | Database functions only |
 | size_template | Presets: everyone logged in. A shop's own: `catalogue.edit`; Super Admin | A shop's own: `catalogue.edit`. Presets: Super Admin |
 | list_node, list_item | Super Admin | Database functions only, Super Admin |
+| waiting_item | `catalogue.edit` in that shop; Super Admin | Database functions only, the same people |
 | order, order_item, order_event | The customer who placed it; `orders.view`; Super Admin | Database functions only |
 | activity_log | Owner; Super Admin | Nobody; triggers write it |
 

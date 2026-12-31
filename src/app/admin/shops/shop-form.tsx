@@ -2,6 +2,7 @@
 
 import { MapPin } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { FillCards } from "@/app/shop/products/fill-cards";
 import { CARD } from "@/components/card";
 import { ListPage } from "@/components/list-page";
 import { PinMap } from "@/components/pin-map";
@@ -19,6 +20,7 @@ import {
   type AdminShop,
   type ShopForm as Form,
 } from "@/lib/admin/shops";
+import { adminLinks } from "@/lib/shop/ezyo-list";
 import { useChange } from "@/lib/use-change";
 import { useMapAddress } from "@/lib/use-map-address";
 import { useStartAtTop } from "@/lib/use-start-at-top";
@@ -29,7 +31,7 @@ type ShopFormProps = {
   shop?: AdminShop;
   categories: ShopCategory[];
   backHref: string;
-  onDone: (message: string) => void;
+  onDone: (message: string, id: string) => void;
 };
 
 export function ShopForm({
@@ -81,13 +83,20 @@ export function ShopForm({
     }
     void run("save", async () => {
       await saveShop(id, ready);
-      onDone(shop ? "Saved" : "Shop added");
+      onDone(shop ? "Saved" : "Shop added", id);
     });
   }
 
   return (
     <ListPage title={shop ? shop.name : "Add shop"} backHref={backHref}>
       <div ref={start} tabIndex={-1} className="outline-none">
+        {shop ? (
+          <FillCards
+            shopId={shop.id}
+            links={adminLinks(shop.id)}
+            className="flex flex-col gap-3 px-4 pt-4"
+          />
+        ) : null}
         <form
           ref={element}
           noValidate

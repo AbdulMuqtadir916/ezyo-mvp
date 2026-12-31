@@ -580,6 +580,28 @@ describe("the values", () => {
   });
 });
 
+describe("what a shop takes from Ezyo's list", () => {
+  const row = { id: "eggs", name: "Eggs", unit: "pack", variant_mode: "none" };
+  const node = { ...eggsNode, id: "eggs", name: "Eggs", node_type: "product" };
+  const gone: Change = {
+    entity: "waiting_item",
+    id: "eggs",
+    action: "delete",
+    before: row,
+    after: null,
+  };
+
+  it("is chosen, then gets a price or is left out", () => {
+    expect(line("products", [added("waiting_item", row)])).toBe(
+      "Asha chose Eggs from Ezyo’s list",
+    );
+    expect(line("products", [gone, added("catalog_node", node)])).toBe(
+      "Asha filled in the price of Eggs",
+    );
+    expect(line("products", [gone])).toBe("Asha left out Eggs");
+  });
+});
+
 describe("the lists of Ezyo", () => {
   const cut = {
     id: "eggs",

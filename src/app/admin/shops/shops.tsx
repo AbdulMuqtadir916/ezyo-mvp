@@ -9,6 +9,7 @@ import { ListPage } from "@/components/list-page";
 import { Button } from "@/components/ui/button";
 import { loadShopCategories } from "@/lib/admin/categories";
 import { loadAdminShops } from "@/lib/admin/shops";
+import { adminLinks } from "@/lib/shop/ezyo-list";
 import { useLoad } from "@/lib/use-load";
 import { useVisit } from "@/lib/use-visit";
 import { AdminList } from "../admin-list";
@@ -60,10 +61,11 @@ export function Shops() {
         shop={opened}
         categories={categories}
         backHref={LIST}
-        onDone={(message) => {
+        onDone={(message, id) => {
           showToast(message);
           loaded.reload();
-          router.replace(LIST);
+          // A new shop goes on with choosing its items.
+          router.replace(opened ? LIST : adminLinks(id).choose);
         }}
       />
     );

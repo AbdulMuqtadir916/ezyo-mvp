@@ -125,6 +125,21 @@ const FIELDS: Record<string, Record<string, Field>> = {
     max_qty: text("Largest weight"),
     step: text("Step"),
   },
+  waiting_item: {
+    name: text("Name"),
+    brand: text("Brand"),
+    unit: text("Unit"),
+    variant_mode: oneOf("Sold", WAYS_OF_SELLING),
+    size_template_id: named("Size list"),
+    sizes: text("Sizes"),
+    min_qty: text("Smallest weight"),
+    max_qty: text("Largest weight"),
+    step: text("Step"),
+    image_urls: {
+      label: "Photos",
+      show: (value) => String((value as string[]).length),
+    },
+  },
   product_details: {
     selling_price: money("Price"),
     mrp: money("MRP"),
@@ -231,7 +246,7 @@ const FIELDS: Record<string, Record<string, Field>> = {
 };
 
 /** The tables with products and categories. */
-const NODES = new Set(["catalog_node", "list_node"]);
+const NODES = new Set(["catalog_node", "list_node", "waiting_item"]);
 
 const SETTINGS: Record<string, string> = {
   order_accept_timeout_min: "Minutes for the shop to answer",
@@ -252,6 +267,8 @@ const SKIPPED = new Set([
   "owner_shop_id",
   "user_id",
   "idempotency_key",
+  "from_list_node_id",
+  "path",
   "created_at",
   "depth",
   "stock_count",
@@ -527,6 +544,19 @@ function aboutProducts({ changes }: Entry, names: Names): Deed {
   }
   const nameOf = (id: string) => names[id] ?? "a product";
   const items = listed(ids.map(nameOf));
+
+  const waiting = nodes.filter(({ entity }) => entity === "waiting_item");
+  if (waiting.length > 0) {
+    // Categories are made along the way. What counts are the items.
+    const chosen = nodes.filter((one) => rowOf(one).node_type !== "category");
+    const all = listed(chosen.map((one) => titleOf(one, names)));
+    if (waiting.some(({ action }) => action === "insert")) {
+      return [`chose ${all} from Ezyo’s list`];
+    }
+    return chosen.length > waiting.length
+      ? [`filled in the price of ${all}`]
+      : [`left out ${all}`];
+  }
 
   if (changes.every((one) => changesOnly(one, "in_stock"))) {
     const marked = changes.map((one) => titleOf(one, names));

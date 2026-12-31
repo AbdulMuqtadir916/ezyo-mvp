@@ -230,7 +230,10 @@ export function checkItemDraft(
 }
 
 /** "0.5 to 5 kg, in steps of 0.25", "S, M, L" or "pack, MRP ₹45" */
-export function howItIsSold(item: ListDetails): string {
+export function howItIsSold(
+  item: Omit<ListDetails, "brand" | "mrp" | "barcode" | "size_template_id"> &
+    Partial<Pick<ListDetails, "mrp">>,
+): string {
   switch (item.variant_mode) {
     case "weight":
       return `${item.min_qty} to ${item.max_qty} ${item.unit}, in steps of ${item.step}`;

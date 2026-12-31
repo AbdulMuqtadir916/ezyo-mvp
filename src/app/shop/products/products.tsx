@@ -28,6 +28,7 @@ import {
   priceLine,
   type Item,
 } from "@/lib/shop/catalogue";
+import { SELLER_LINKS } from "@/lib/shop/ezyo-list";
 import { saveOrder } from "@/lib/shop/manage";
 import type { MyShop } from "@/lib/shop/my-shop";
 import { photoUrl } from "@/lib/shop/photos";
@@ -35,6 +36,7 @@ import { useLoad } from "@/lib/use-load";
 import { cn } from "@/lib/utils";
 import { LoadFailed, LoadingRows, ShopGate } from "../shop-gate";
 import { ShopNav } from "../shop-nav";
+import { FillCards } from "./fill-cards";
 import { ItemSheet } from "./item-sheet";
 import { addItemHref, levelHref } from "./links";
 import { ReorderLevel } from "./reorder-list";
@@ -152,6 +154,13 @@ function Level({ shop, parentId }: { shop: MyShop; parentId: string | null }) {
                 </Button>
               ) : null}
             </div>
+            {canEdit && !parentId ? (
+              <FillCards
+                shopId={shop.id}
+                links={SELLER_LINKS}
+                className="flex flex-col gap-3 px-4 pt-3 empty:hidden"
+              />
+            ) : null}
             {level.data.items.length === 0 ? (
               <EmptyState
                 icon={Package}

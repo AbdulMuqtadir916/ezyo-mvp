@@ -1,6 +1,6 @@
 # 10. Catalogue portal (design)
 
-The design for [issue 95](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/95), approved by abdul on 31 Dec 2026. **Built so far: part 1, the kinds of shops, and part 2, Ezyo's lists with the meat list as drafts.** The reasons are in [ADR-028](decisions/ADR-028-shops-start-from-ezyo-lists.md). Each pull request that builds a part moves it into documents 02, 04, 05, 06 and 09.
+The design for [issue 95](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/95), approved by abdul on 31 Dec 2026. **All three parts are built: the kinds of shops, Ezyo's lists with the meat list as drafts, and choosing items with "Needs a price".** The reasons are in [ADR-028](decisions/ADR-028-shops-start-from-ezyo-lists.md). Each pull request that builds a part moves it into documents 02, 04, 05, 06 and 09.
 
 ## In short
 
@@ -52,7 +52,7 @@ Money is in paise, as everywhere. The database also checks:
 - `barcode` is 8, 12, 13 or 14 digits, and unique within a kind of shop.
 - `waiting_item`: one row per shop and Ezyo item.
 - A kind of shop with shops or list items cannot be deleted, only hidden.
-- **Ezyo's size lists:** a size cannot be removed while `size_variant`, `list_item` or `waiting_item` uses it, or saving a price would fail later. The trigger `keep_used_sizes` on `size_template` checks this. `waiting_item` joins it in part 3. Deleting a size list that one of them uses is refused by the foreign keys.
+- **Ezyo's size lists:** a size cannot be removed while `size_variant`, `list_item` or `waiting_item` uses it, or saving a price would fail later. The trigger `keep_used_sizes` on `size_template` checks this. Deleting a size list that one of them uses is refused by the foreign keys.
 
 | Access pattern | Index |
 |---|---|
