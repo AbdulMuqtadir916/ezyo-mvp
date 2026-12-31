@@ -7,7 +7,8 @@ Source: studio step 7, the [developer spec](source/developer-spec-catalogue-orde
 | Method | Path or action | Purpose | Auth | Idempotent |
 |---|---|---|---|---|
 | POST | `auth/session` | Add the `role: authenticated` claim to a new Firebase user, so Supabase accepts their token. The browser then calls `ensure_profile(shop_code)` | Firebase token | Yes |
-| POST | `nearby_shops(lat, lng)` | Shops that deliver to this place, with a paid subscription and something to buy. Open ones first, closed ones marked. Database function | Anyone | n/a |
+| POST | `nearby_shops(lat, lng)` | Shops that deliver to this place, with a paid subscription and something to buy. Open ones first, closed ones marked. Each with the id, picture and order of its kind of shop, and whether that is hidden. Database function | Anyone | n/a |
+| POST | `shown_shop_categories()` | The kinds of shops for Home before it knows a place, without the hidden ones. Database function | Anyone | n/a |
 | POST | `quote_cart(shop_id, lat, lng, cart)` | What a cart costs at a place on the map, and what blocks it. See [Prices of a cart](#prices-of-a-cart). Database function | Anyone | n/a |
 | POST | `quote_order(shop_id, address_id, cart, fulfilment?)` | The same for a saved address, as a delivery or a pickup, with how the shop gets paid and where it is. Database function | Customer | n/a |
 | GET | `catalog_node?parent_id` | Children of a node. Customer pages filter on `is_visible`, see [Reading the tree](#catalogue-functions) | Anyone | n/a |
@@ -182,10 +183,13 @@ These are database functions too. The owner sends the `shop_id` of their shop. T
 
 ### Super Admin
 
-- `save_shop(shop_id, code, name, shop_category_id, address, lat, lng, owner_phone, monthly_amount, owner_name?)` adds a shop with its owner and an unpaid subscription, or changes the one with this id. Make the id when the form opens: a second tap then changes the shop that the first one added. A 422 has `code` or `owner` in `details`.
+- `save_shop(shop_id, code, name, shop_category_id, address, lat, lng, owner_phone, monthly_amount, owner_name?)` adds a shop with its owner and an unpaid subscription, or changes the one with this id. Make the id when the form opens: a second tap then changes the shop that the first one added. A 422 has `code`, `owner` or `category` in `details`. The last one means that the kind of shop is hidden.
 - The owner is a phone number. The first login with it finds the profile, and so the shop. A person can own one shop, because the app opens one shop for each person.
 - A new shop has no opening hours, a radius of 0 and no paid subscription, so customers do not see it until the owner has set it up and Ezyo has confirmed a payment.
-- Shop categories, Ezyo's size lists and `app_setting` have no function. The app writes the tables, and the database refuses to delete a category or a list that is still used.
+- `reorder_shop_categories(category_ids)` puts the kinds of shops in order, from first to last.
+- A hidden kind of shop (`is_hidden`) is not offered for a new shop, and customers do not see it among the categories. Its shops keep working and can still be found.
+- `find_words` decide what customers get when they tap a kind of shop that no shop nearby is of: the shops that have a category with one of these words in its name. So "Dairy" finds a grocery shop with a category "Milk". Without words, the name of the kind counts.
+- Otherwise shop categories, Ezyo's size lists and `app_setting` have no function. The app writes the tables, and the database refuses to delete a category or a list that is still used.
 - The app does not let a size go from a list while products have it, because those products could not be saved any more.
 
 ### Subscription

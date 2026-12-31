@@ -3,7 +3,7 @@
 - **Status:** Accepted
 - **Date:** 2026-12-21
 - **Decider:** abdul
-- **Changed by:** [ADR-028](ADR-028-shops-start-from-ezyo-lists.md) (proposed): shops start from Ezyo's lists. Shops still get no import of their own.
+- **Changed by:** [ADR-028](ADR-028-shops-start-from-ezyo-lists.md): shops start from Ezyo's lists. Shops still get no import of their own.
 
 ## Context
 

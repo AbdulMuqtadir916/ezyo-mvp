@@ -13,6 +13,8 @@ type PhotoPickerProps = {
   error?: string;
   /** As high as an input, without a visible label. For the rows of sizes. */
   compact?: boolean;
+  /** Of the saved photo, in pixels. For pictures that are always shown small. */
+  longestSide?: number;
   onAdd: (photos: Photo[]) => void;
   onRemove: (id: string) => void;
 };
@@ -23,6 +25,7 @@ export function PhotoPicker({
   photos,
   error,
   compact = false,
+  longestSide,
   onAdd,
   onRemove,
 }: PhotoPickerProps) {
@@ -36,7 +39,7 @@ export function PhotoPicker({
   function pick(event: ChangeEvent<HTMLInputElement>) {
     const picked = Array.from(event.target.files ?? [])
       .slice(0, free)
-      .map(toPhoto);
+      .map((file) => toPhoto(file, longestSide));
     // Empty it, so picking the same photo again is a change too.
     event.target.value = "";
     setUnreadable(false);

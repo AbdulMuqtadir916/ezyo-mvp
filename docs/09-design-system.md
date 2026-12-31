@@ -56,7 +56,7 @@ From the customer mock-ups of 24 Dec 2026 (Home, Shop, Cart, Checkout), which ab
 - All screens use the whole width. From 768px a navy bar at the top takes the place of the tabs. The cards of shops and items go from two to three (640px) and four (1024px) in a row, the orders and products of a shop from one to two (640px) and three (1024px). From 1024px the cart, the checkout and an order of the shop show the summary beside the items. Pages are at most 1152px wide, and lists and forms 672px.
 - **New screens follow this design.** A page of lists, text or a form uses `ListPage` with `CARD` and `IconCircle` (`src/components/list-page.tsx`, `card.tsx`), and `WidePage` when its cards are beside each other on a wide screen. A page with a next step ends in `BottomBar`, or in `Columns` when it has a total too. Check every screen at 390, 768 and 1280px.
 - Green text is `fg.brand`: color.primary.800 on light, because color.primary.500 is too pale there, and color.primary.500 on navy.
-- Shops have no picture of their own yet, so a shop card shows the picture of its category, found by words in the category name (`src/lib/customer/category-image.ts`).
+- Shops have no picture of their own yet, so a shop card shows the picture of its category. A Super Admin uploads it. Until then the app has one of its own, found by words in the category name (`src/lib/customer/category-image.ts`).
 - Left out of the mock-ups, because there is no data for them or they are out of scope: ratings, delivery minutes, Featured, saved shops (heart), delivery times, promo codes and one cart for several shops.
 
 ## Type scale
@@ -131,7 +131,8 @@ From the customer mock-ups of 24 Dec 2026 (Home, Shop, Cart, Checkout), which ab
 | Owner | Staff | Presets and tick boxes | List rows, checkboxes | Light theme |
 | Owner | Delivery settings | Hours, radius, fees, payment methods | Switches, inputs, map with the radius as a circle, map for the pin | Light theme |
 | Owner | Dashboard, activity log, subscription | Numbers, history, payment status | Stat cards, list rows | Light theme |
-| Super Admin | Shops, categories, size templates, settings | Run the platform | Cards, forms, bottom sheet | Light theme |
+| Super Admin | Catalogue | The kinds of shops: picture, name, order, shown or hidden, and the words that find them | Cards with a picture, bottom sheet with a photo and a switch, rows to drag | Light theme |
+| Super Admin | Shops, size templates, settings | Run the platform | Cards, forms, bottom sheet | Light theme |
 | Super Admin | Dashboard | Subscriptions, payments, orders waiting over 5 minutes | Stat cards, alert list | Light theme |
 
 ## Accessibility and open design issues

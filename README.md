@@ -97,7 +97,7 @@ No open issues.
 | [ADR-021](docs/decisions/ADR-021-look-around-without-signing-in.md) | Look around without signing in; log in to order | Accepted |
 | [ADR-022](docs/decisions/ADR-022-google-maps.md) | Google Maps for the map, the search and the address | Accepted |
 | [ADR-026](docs/decisions/ADR-026-pay-to-a-phone-number.md) | Pay the shop by phone number, UPI ID or QR code | Accepted |
-| [ADR-028](docs/decisions/ADR-028-shops-start-from-ezyo-lists.md) | Shops start from Ezyo's ready-made lists | Proposed |
+| [ADR-028](docs/decisions/ADR-028-shops-start-from-ezyo-lists.md) | Shops start from Ezyo's ready-made lists | Accepted |
 
 
 ## Environment variables

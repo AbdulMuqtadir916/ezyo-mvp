@@ -281,10 +281,11 @@ it("finds the shops that sell something in a category", async () => {
     product("Bread", "Bakery"),
     product("Dairy whitener"),
   ];
-  const find = async (name: string) => [
-    ...(await findShopsWith(Object.keys(catalogues), name)),
+  const find = async (name: string, ...find_words: string[]) => [
+    ...(await findShopsWith(Object.keys(catalogues), { name, find_words })),
   ];
   expect(await find("Dairy")).toEqual(["deep"]);
+  expect(await find("Breakfast", "milk", "bread")).toEqual(["deep"]);
   expect(await find("Meat")).toEqual([]);
   expect(await find("Bakery")).toEqual([]);
 });

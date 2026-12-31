@@ -19,12 +19,9 @@ import { SimilarNote } from "@/components/similar-note";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SearchBar } from "@/components/ui/search-bar";
+import { Skeleton } from "@/components/ui/skeleton";
 import { WithPlace } from "@/components/with-place";
-import {
-  categoryImage,
-  findCategory,
-  STARTERS,
-} from "@/lib/customer/category-image";
+import { categoryImage } from "@/lib/customer/category-image";
 import {
   formatDistance,
   loadNearbyShops,
@@ -37,6 +34,11 @@ import {
   type DeliveryPlace,
 } from "@/lib/customer/place";
 import { findShopsWith, searchShops } from "@/lib/customer/search";
+import {
+  kindsOf,
+  loadShopKinds,
+  type ShopKind,
+} from "@/lib/customer/shop-kinds";
 import { takeWantsSearch } from "@/lib/customer/wants-search";
 import { locate } from "@/lib/locate";
 import { useLoad } from "@/lib/use-load";
@@ -46,8 +48,8 @@ import { HomeFooter } from "./home-footer";
 import { HomeHeader, WelcomeHeader } from "./home-header";
 
 export function Home() {
-  // It outlives the way to the location page: a category tapped before stays chosen.
-  const [wanted, setWanted] = useState<string | null>(null);
+  // It outlives the way to the location page: a kind tapped before stays chosen.
+  const [wanted, setWanted] = useState<ShopKind | null>(null);
   return (
     <WithPlace frame={Welcome} start={<Start onWant={setWanted} />}>
       {(place) => (
@@ -72,28 +74,40 @@ function Welcome({ children }: { children: ReactNode }) {
   );
 }
 
-type StartProps = { onWant: (category: string) => void };
+type StartProps = { onWant: (kind: ShopKind) => void };
 
 /** For someone who did not say yet where to deliver. Everything here leads to that. */
 function Start({ onWant }: StartProps) {
+  const kinds = useLoad("kinds", loadShopKinds);
   return (
     <>
       <WelcomeHeader />
       <Page fields={<StartFields />}>
         <div className="flex flex-col gap-5 py-4">
-          <Categories>
-            {STARTERS.map((name) => (
-              <li key={name}>
-                <Link
-                  href="/location"
-                  onClick={() => onWant(name)}
-                  className={TILE}
-                >
-                  <TileContent name={name} />
-                </Link>
-              </li>
-            ))}
-          </Categories>
+          {kinds.status === "error" ? (
+            <div className="flex flex-col items-center gap-2 px-4">
+              <p role="alert" className="text-body-md text-fg-secondary">
+                We could not load the categories.
+              </p>
+              <Button variant="tertiary" size="md" onClick={kinds.reload}>
+                Try again
+              </Button>
+            </div>
+          ) : (
+            <Categories>
+              {kinds.data?.map((kind) => (
+                <li key={kind.id}>
+                  <Link
+                    href="/location"
+                    onClick={() => onWant(kind)}
+                    className={TILE}
+                  >
+                    <TileContent kind={kind} />
+                  </Link>
+                </li>
+              )) ?? <LoadingTiles />}
+            </Categories>
+          )}
           <div className="flex flex-col gap-4 border-t border-line px-4 pt-5">
             <NearMe />
           </div>
@@ -227,8 +241,8 @@ function Page({ fields, children }: PageProps) {
 
 type ShopsProps = {
   place: DeliveryPlace;
-  wanted: string | null;
-  onWant: (category: string | null) => void;
+  wanted: ShopKind | null;
+  onWant: (kind: ShopKind | null) => void;
 };
 
 function Shops({ place, wanted, onWant }: ShopsProps) {
@@ -298,30 +312,30 @@ type BrowseProps = Pick<ShopsProps, "wanted" | "onWant"> & {
 };
 
 function Browse({ shops, wanted, onWant }: BrowseProps) {
-  const categories = [...new Set(shops.map((shop) => shop.category))].sort();
-  // Null when no shop near this place is in it.
-  const category = wanted && findCategory(categories, wanted);
+  const kinds = kindsOf(shops);
+  // Undefined when no shop near this place is of this kind.
+  const chosen = wanted && kinds.find(({ id }) => id === wanted.id);
 
   return (
     <div className="flex flex-col gap-5 py-4">
       <Categories>
-        {[null, ...categories].map((one) => (
-          <li key={one ?? ""}>
+        {[null, ...kinds].map((one) => (
+          <li key={one?.id ?? ""}>
             <button
               type="button"
-              aria-pressed={one === category}
+              aria-pressed={one === chosen}
               onClick={() => onWant(one)}
               className={TILE}
             >
-              <TileContent name={one} isChosen={one === category} />
+              <TileContent kind={one} isChosen={one === chosen} />
             </button>
           </li>
         ))}
       </Categories>
       <div className="flex flex-col gap-4 border-t border-line px-4 pt-5">
         <InstallCard why="Open your shops with one tap." />
-        {category ? (
-          <ShopsIn shops={shops} category={category} onWant={onWant} />
+        {chosen ? (
+          <ShopsIn shops={shops} kind={chosen} onWant={onWant} />
         ) : wanted ? (
           <ShopsWith shops={shops} wanted={wanted} />
         ) : (
@@ -347,11 +361,11 @@ function ShopList({ title, shops, more }: ShopListProps) {
 }
 
 type ShopsInProps = Pick<BrowseProps, "shops" | "onWant"> & {
-  category: string;
+  kind: ShopKind;
 };
 
-function ShopsIn({ shops, category, onWant }: ShopsInProps) {
-  const shown = shops.filter((shop) => shop.category === category);
+function ShopsIn({ shops, kind, onWant }: ShopsInProps) {
+  const shown = shops.filter((shop) => shop.category_id === kind.id);
   return (
     <ShopList
       title={`Shops near you (${shown.length})`}
@@ -370,19 +384,19 @@ function ShopsIn({ shops, category, onWant }: ShopsInProps) {
   );
 }
 
-type ShopsWithProps = { shops: NearbyShop[]; wanted: string };
+type ShopsWithProps = { shops: NearbyShop[]; wanted: ShopKind };
 
 /** No shop is of this kind. Another one can have it all the same: a grocery sells dairy. */
 function ShopsWith({ shops, wanted }: ShopsWithProps) {
   const ids = shops.map((shop) => shop.id);
-  const found = useLoad(`${ids.join()} ${wanted}`, () =>
+  const found = useLoad(`${ids.join()} ${wanted.id}`, () =>
     findShopsWith(ids, wanted),
   );
   if (found.status === "loading") return <LoadingCards />;
   if (found.status === "error") {
     return (
       <LoadFailed
-        title={`We could not look for ${wanted}`}
+        title={`We could not look for ${wanted.name}`}
         retry={found.reload}
       />
     );
@@ -394,7 +408,7 @@ function ShopsWith({ shops, wanted }: ShopsWithProps) {
     <>
       {having.length > 0 ? (
         <ShopList
-          title={`${wanted} near you (${having.length})`}
+          title={`${wanted.name} near you (${having.length})`}
           shops={having}
         />
       ) : (
@@ -402,7 +416,7 @@ function ShopsWith({ shops, wanted }: ShopsWithProps) {
           role="status"
           className="rounded-md border border-line bg-surface-1 p-3 text-body-md"
         >
-          No shop near you has “{wanted}” yet. Here are the others.
+          No shop near you has “{wanted.name}” yet. Here are the others.
         </p>
       )}
       {others.length > 0 ? (
@@ -431,14 +445,23 @@ function Categories({ children }: { children: ReactNode }) {
 /** For a button or a link with TileContent in it. */
 const TILE = "group flex w-19 flex-col items-center gap-1.5 outline-none";
 
+function LoadingTiles() {
+  return Array.from({ length: 7 }, (_, index) => (
+    <li key={index} className={TILE}>
+      <Skeleton className="size-16 rounded-md" />
+      <Skeleton className="h-4 w-14" />
+    </li>
+  ));
+}
+
 type TileContentProps = {
   /** Null stands for all of them. */
-  name: string | null;
+  kind: ShopKind | null;
   isChosen?: boolean;
 };
 
-function TileContent({ name, isChosen = false }: TileContentProps) {
-  const image = name && categoryImage(name);
+function TileContent({ kind, isChosen = false }: TileContentProps) {
+  const image = kind && categoryImage(kind.name, kind.image_url);
   return (
     <>
       <span
@@ -466,7 +489,7 @@ function TileContent({ name, isChosen = false }: TileContentProps) {
           isChosen ? "font-bold" : "text-fg-secondary",
         )}
       >
-        {name ?? "All"}
+        {kind?.name ?? "All"}
       </span>
     </>
   );
@@ -540,7 +563,7 @@ function ShopGrid({ shops, selling, text = "" }: ShopGridProps) {
 type ShopCardProps = { shop: NearbyShop; item?: string; query: string };
 
 function ShopCard({ shop, item, query }: ShopCardProps) {
-  const image = categoryImage(shop.category);
+  const image = categoryImage(shop.category, shop.category_image_url);
   return (
     <Link
       href={`/shops/${shop.id}${query}`}

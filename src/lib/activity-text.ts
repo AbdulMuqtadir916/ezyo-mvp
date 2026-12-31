@@ -179,7 +179,14 @@ const FIELDS: Record<string, Record<string, Field>> = {
     upi_qr_url: text("UPI QR code"),
     code: text("Shop code"),
   },
-  shop_category: { name: text("Name"), icon: text("Icon") },
+  shop_category: {
+    name: text("Name"),
+    image_url: { label: "Picture", show: () => "uploaded" },
+    is_hidden: flag("Hidden", "hidden", "shown"),
+    find_words: text("Words"),
+    sort_order: text("Place in the list"),
+    icon: text("Icon"),
+  },
   subscription: {
     status: oneOf("Status", {
       active: "Active",

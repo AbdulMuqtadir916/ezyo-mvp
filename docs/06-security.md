@@ -48,6 +48,7 @@ Customers can look around first and log in when they order ([ADR-021](decisions/
 |---|---|
 | See which shops deliver to a place: name, kind of shop, distance, open or closed, minimum order, delivery fee | `nearby_shops` |
 | Read what shops with a paid subscription sell, except hidden items | `catalog_node`, `product_details`, `size_variant`, `weight_config`, `is_visible`, `child_kind` |
+| See which kinds of shops there are, except hidden ones | `shown_shop_categories` |
 | See what a cart costs at a place | `quote_cart` |
 
 - Everything else is refused: people, addresses, orders, staff, subscriptions, the activity log, settings, and the `shop` table with the owner, the address, the opening hours, and the UPI ID and phone number for payments.
@@ -59,6 +60,8 @@ Customers can look around first and log in when they order ([ADR-021](decisions/
 ## Catalogue photos
 
 The `catalogue-images` bucket holds category and product photos at `<shop_id>/<file name>`. Anyone can view a photo. Only people with `catalogue.edit` can add or delete one, and only in their own shop's folder. JPEG, PNG or WebP, 2 MB at most.
+
+The pictures of the kinds of shops are Ezyo's own, at `ezyo/<file name>`. Only Super Admins can add or delete those.
 
 Items and sizes keep only that path, and the database refuses anything outside the folder of their own shop. A photo on another website could tell that site who opens the shop, and could change later. In the app, `photoUrl(path)` in `src/lib/shop/photos.ts` makes the web address.
 

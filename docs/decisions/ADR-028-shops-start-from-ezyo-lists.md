@@ -1,6 +1,6 @@
 # ADR-028: Shops start from Ezyo's ready-made lists
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-31
 - **Decider:** abdul
 

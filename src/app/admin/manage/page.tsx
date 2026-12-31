@@ -1,10 +1,4 @@
-import {
-  Ruler,
-  Shapes,
-  ShoppingBag,
-  SlidersHorizontal,
-  User,
-} from "lucide-react";
+import { Ruler, ShoppingBag, SlidersHorizontal, User } from "lucide-react";
 import type { Metadata } from "next";
 import { LinkList, type ScreenLink } from "@/components/link-list";
 import { ListPage } from "@/components/list-page";
@@ -12,12 +6,6 @@ import { ListPage } from "@/components/list-page";
 export const metadata: Metadata = { title: "Manage" };
 
 const SCREENS: ScreenLink[] = [
-  {
-    href: "/admin/categories",
-    title: "Shop categories",
-    subtitle: "What kinds of shops there are",
-    icon: Shapes,
-  },
   {
     href: "/admin/size-lists",
     title: "Size lists",
