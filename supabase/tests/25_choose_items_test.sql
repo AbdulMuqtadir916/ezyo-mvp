@@ -1,7 +1,7 @@
 -- Issue #95, part 3: a shop chooses from Ezyo's list, and fills in the prices.
 begin;
 \ir fixtures.psql
-select plan(50);
+select plan(51);
 grant execute on all functions in schema tests to authenticated, anon;
 
 -- The list: Meat (with a photo) > Mutton > Curry cut, Chops; Eggs; Ghee with an MRP; Shirt in
@@ -86,7 +86,7 @@ select is(tests.who_can($$ select 1 from public.waiting_item $$), 'admin owner_b
 -- Prices -----------------------------------------------------------------------------------------------------
 
 select is(tests.who_can(tests.price('Chops', 100)), 'admin owner_b', 'who may fill in a price');
-select is(tests.who_can(format('select public.drop_waiting_item(%L)', (select id from public.waiting_item where name = 'Chops'))),
+select is(tests.who_can(format('select public.drop_waiting_items(%L, array[%L]::uuid[])', tests.id('shop_b'), (select id from public.waiting_item where name = 'Chops'))),
   'admin owner_b', 'and who may leave it out');
 select tests.login('owner_b');
 select is(tests.outcome(tests.price('Chops', 0)), '422 price Enter a price above zero.', 'a price of nothing');
@@ -136,8 +136,9 @@ select tests.logout();
 create table tests.eggs as select id from public.waiting_item where name = 'Eggs';
 grant select on tests.eggs to authenticated;
 select tests.login('owner_b');
-select is(tests.outcome($$ select public.drop_waiting_item(id) from tests.eggs $$), 'done', 'leaving something out');
-select is(tests.outcome($$ select public.drop_waiting_item(id) from tests.eggs $$), 'done', 'twice is fine');
+select is(tests.outcome($$ select public.drop_waiting_items(tests.id('shop_a'), array_agg(id)) from tests.eggs $$), '403 You do not have permission to do this.', 'not through another shop');
+select is(tests.outcome($$ select public.drop_waiting_items(tests.id('shop_b'), array_agg(id)) from tests.eggs $$), 'done', 'leaving something out');
+select is(tests.outcome($$ select public.drop_waiting_items(tests.id('shop_b'), array_agg(id)) from tests.eggs $$), 'done', 'twice is fine');
 select is(tests.outcome($$ select public.price_waiting_item(id, 100) from tests.eggs $$), '404 This item no longer exists.', 'then it has no price either');
 select results_eq($$ select * from tests.level('shop_b') where name = 'Eggs' $$, $$ values ('Eggs', 1, 0) $$, 'but it can be chosen again');
 

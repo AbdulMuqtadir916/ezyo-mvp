@@ -81,11 +81,25 @@ describe("what needs a price", () => {
     const groups = byCategory([
       item("Chops", path),
       item("Ribs", path),
+      item("Keema", [path[0], { id: "3", name: "Boneless" }]),
       item("Eggs", []),
     ]);
-    expect(groups.map(({ title, items }) => [title, items.length])).toEqual([
-      ["Mutton › With bones", 2],
-      ["", 1],
+    expect(
+      groups.map(({ title, items, parts }) => [
+        title,
+        items.length,
+        parts.map((part) => [part.title, part.items.length]),
+      ]),
+    ).toEqual([
+      [
+        "Mutton",
+        3,
+        [
+          ["With bones", 2],
+          ["Boneless", 1],
+        ],
+      ],
+      ["", 1, [["", 1]]],
     ]);
   });
 

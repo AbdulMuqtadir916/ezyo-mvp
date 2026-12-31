@@ -8,6 +8,7 @@ import {
   FolderX,
   Package,
   Plus,
+  Tag,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -28,7 +29,7 @@ import {
   priceLine,
   type Item,
 } from "@/lib/shop/catalogue";
-import { SELLER_LINKS } from "@/lib/shop/ezyo-list";
+import { loadFilling, SELLER_LINKS } from "@/lib/shop/ezyo-list";
 import { saveOrder } from "@/lib/shop/manage";
 import type { MyShop } from "@/lib/shop/my-shop";
 import { photoUrl } from "@/lib/shop/photos";
@@ -36,7 +37,7 @@ import { useLoad } from "@/lib/use-load";
 import { cn } from "@/lib/utils";
 import { LoadFailed, LoadingRows, ShopGate } from "../shop-gate";
 import { ShopNav } from "../shop-nav";
-import { FillCards } from "./fill-cards";
+import { FillCards, ListCard } from "./fill-cards";
 import { ItemSheet } from "./item-sheet";
 import { addItemHref, levelHref } from "./links";
 import { ReorderLevel } from "./reorder-list";
@@ -66,10 +67,17 @@ function Level({ shop, parentId }: { shop: MyShop; parentId: string | null }) {
       loadCategories(shop.id),
       loadItems(shop.id, parentId),
     ]);
-    return { categories, path: pathTo(categories, parentId), items };
+    // Only an empty shop needs to know what waits. The page also works without it.
+    const filling =
+      items.length === 0 && !parentId && shop.can("catalogue.edit")
+        ? await loadFilling(shop.id).catch(() => undefined)
+        : undefined;
+    return { categories, path: pathTo(categories, parentId), items, filling };
   });
   const items = level.data?.items;
   const canEdit = shop.can("catalogue.edit");
+  const filling = level.data?.filling;
+  const waiting = filling?.waiting ?? 0;
 
   // After adding or editing an item, the address ends in its id. Scroll to it once.
   useEffect(() => {
@@ -154,14 +162,35 @@ function Level({ shop, parentId }: { shop: MyShop; parentId: string | null }) {
                 </Button>
               ) : null}
             </div>
-            {canEdit && !parentId ? (
+            {waiting > 0 ? (
+              filling?.canChoose ? (
+                <div className="px-4 pt-3">
+                  <ListCard isEmpty={false} href={SELLER_LINKS.choose} />
+                </div>
+              ) : null
+            ) : canEdit && !parentId ? (
               <FillCards
                 shopId={shop.id}
                 links={SELLER_LINKS}
                 className="flex flex-col gap-3 px-4 pt-3 empty:hidden"
               />
             ) : null}
-            {level.data.items.length === 0 ? (
+            {waiting > 0 ? (
+              <EmptyState
+                icon={Tag}
+                title={
+                  waiting === 1
+                    ? "Your item needs a price first"
+                    : `Your ${waiting} items need a price first`
+                }
+                subtitle="They show up here, and customers can see them, once they have one."
+                action={
+                  <Button asChild>
+                    <Link href={SELLER_LINKS.prices}>Fill in the prices</Link>
+                  </Button>
+                }
+              />
+            ) : level.data.items.length === 0 ? (
               <EmptyState
                 icon={Package}
                 title="Nothing here yet"

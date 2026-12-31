@@ -96,8 +96,8 @@ The migration adds the ones that are missing. Others, such as Clothing, start wi
 
 ## Choosing items
 
-1. The Super Admin gets to the screen after adding a shop, and the owner from My shop. While the shop has no products, a card there leads to it. Afterwards, "Add from Ezyo's list" stays on the Products screen, for everyone with `catalogue.edit`.
-2. Each category shows how many of its items are selected, such as "6 of 8". Categories open one at a time.
+1. The Super Admin gets to the screen after adding a shop, and the owner from My shop. While the shop has no products, a card there leads to it. Afterwards, "Add from Ezyo's list" stays on the Products screen while the list has something to add, for everyone with `catalogue.edit`. While every item still needs a price, that screen says so and leads to the prices.
+2. Each category shows how many of its items are selected, such as "6 of 8". Categories open one at a time. A new shop is told at the top that everything is selected. What the shop has already shows a tick and "Already added" instead of a box.
 3. The phone remembers only the ticks that were changed, not every item. For each item the nearest changed tick above it counts, or its own.
 4. The first answer of `list_for_shop` has the time of the database, `as_of`. The phone sends it along when it opens more categories and when it saves. Items published after that time are neither shown nor added. The clock of the phone is never used.
 5. In one transaction, with the shop's catalogue locked:
@@ -107,11 +107,11 @@ The migration adds the ones that are missing. Others, such as Clothing, start wi
 
 ### Filling in a price
 
-- "Needs a price" lists the waiting items by category, with a price box on each row. A row saves by itself, so nothing is lost when the seller stops halfway. My shop shows how many are left.
+- "Needs a price" lists the waiting items by category, with a price box on each row and a button for each main category at the top. A row saves by itself, so nothing is lost when the seller stops halfway. My shop shows how many are left.
 - Saving a price makes the product through the same code as `add_product`, and removes the waiting row. A second tap returns the product of the first.
 - Its categories are found through `from_list_node_id`, also when the seller renamed or moved them. Missing ones are made then, so customers never see an empty category.
 - If the seller changed a category so that a product no longer fits there (R1, R2 or R3), the product goes to the top level, which always takes one (R4), and the seller is told.
-- "Don't sell this" removes the waiting row. The item can be chosen again later.
+- "Don't sell" removes the waiting row, and "Don't sell any" those of a whole main category, after a question. The items can be chosen again later.
 
 ## Functions
 
@@ -129,7 +129,7 @@ As in [ADR-019](decisions/ADR-019-rules-in-database-functions.md), the app canno
 | `list_categories(shop_category_id)`, `list_sizes()`: the categories of a list, and how long each list is, with the number of published items | Super Admin. Anyone else gets no rows |
 | `list_for_shop(shop_id, parent_id, as_of?)`: published items only, with the number of items in each category, what the shop has, and `as_of` | `catalogue.edit` in that shop; Super Admin |
 | `fill_shop(shop_id, start_with_all, changed_ticks, as_of)` | `catalogue.edit` in that shop; Super Admin |
-| `price_waiting_item(id, price)`, `drop_waiting_item(id)` | `catalogue.edit` in that shop; Super Admin |
+| `price_waiting_item(id, price)`, `drop_waiting_items(shop_id, ids)` | `catalogue.edit` in that shop; Super Admin |
 
 - `new_id` is the client key, as in `add_product`: pressing Enter twice adds one item.
 - Super Admins do not have `catalogue.edit` in every shop today, and this does not change. Only the last four functions let them in.
@@ -138,10 +138,10 @@ As in [ADR-019](decisions/ADR-019-rules-in-database-functions.md), the app canno
 
 | Private function | What it does | Used by |
 |---|---|---|
-| `lock_shop(shop_id)` | Locks the shop's catalogue, without asking who is calling | `lock_catalogue`, `fill_shop`, `price_waiting_item`, `drop_waiting_item` |
+| `lock_shop(shop_id)` | Locks the shop's catalogue, without asking who is calling | `lock_catalogue`, `fill_shop`, `price_waiting_item`, `drop_waiting_items` |
 | `insert_node(...)` | Checks R1 to R3 and adds the row, without asking who is calling | `add_node`, `fill_shop`, `price_waiting_item` |
 | `save_details(...)` | Saves unit, price, sizes and weight. Exists, and does not ask either | The same |
-| `require_fill_permission(shop_id)` | Lets in `catalogue.edit` and Super Admins | `list_for_shop`, `fill_shop`, `price_waiting_item`, `drop_waiting_item` |
+| `require_fill_permission(shop_id)` | Lets in `catalogue.edit` and Super Admins | `list_for_shop`, `fill_shop`, `price_waiting_item`, `drop_waiting_items` |
 
 - Each public function checks the permission before the lock and again after it, as today, because it may be taken away while waiting.
 - `add_product` and `add_category` still ask for `catalogue.edit`. Nobody but the database's own functions can call the private ones.

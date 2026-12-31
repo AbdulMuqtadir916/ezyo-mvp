@@ -501,29 +501,26 @@ begin
 end;
 $$;
 
--- "Don't sell this". It can be chosen again later. Already gone is not an error.
-create function public.drop_waiting_item(id uuid)
+-- "Don't sell", for one item or for a whole category. They can be chosen again later. What is gone
+-- already is not an error.
+create function public.drop_waiting_items(shop_id uuid, ids uuid[])
 returns void
 language plpgsql
 security definer
 set search_path = ''
 as $$
-declare
-  in_shop uuid := (select w.shop_id from public.waiting_item w where w.id = drop_waiting_item.id);
 begin
-  if in_shop is null then
-    return;
-  end if;
-  perform private.require_fill_permission(in_shop);
-  perform private.lock_shop(in_shop);
-  perform private.require_fill_permission(in_shop);
-  delete from public.waiting_item w where w.id = drop_waiting_item.id;
+  perform private.require_fill_permission(shop_id);
+  perform private.lock_shop(shop_id);
+  perform private.require_fill_permission(shop_id);
+  delete from public.waiting_item w
+  where w.shop_id = drop_waiting_items.shop_id and w.id = any (ids);
 end;
 $$;
 
 revoke all on function
-  public.list_for_shop, public.fill_shop, public.price_waiting_item, public.drop_waiting_item
+  public.list_for_shop, public.fill_shop, public.price_waiting_item, public.drop_waiting_items
 from public, anon;
 grant execute on function
-  public.list_for_shop, public.fill_shop, public.price_waiting_item, public.drop_waiting_item
+  public.list_for_shop, public.fill_shop, public.price_waiting_item, public.drop_waiting_items
 to authenticated, service_role;

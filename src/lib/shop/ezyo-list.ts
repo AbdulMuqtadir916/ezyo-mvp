@@ -63,8 +63,16 @@ export async function loadListForShop(
   return data as ListLevel;
 }
 
-/** What is left to do for a shop: choose items, or fill in prices. */
-export async function loadFilling(shopId: string) {
+/** What is left to do for a shop. */
+export type Filling = {
+  /** Ezyo's list has items that the shop doesn't have. */
+  canChoose: boolean;
+  isEmpty: boolean;
+  /** How many items need a price. */
+  waiting: number;
+};
+
+export async function loadFilling(shopId: string): Promise<Filling> {
   const [list, waiting] = await Promise.all([
     loadListForShop(shopId),
     getSupabase()
@@ -74,7 +82,7 @@ export async function loadFilling(shopId: string) {
       .throwOnError(),
   ]);
   return {
-    hasList: list.nodes.length > 0,
+    canChoose: list.nodes.some(({ available }) => available > 0),
     isEmpty: list.is_empty,
     waiting: waiting.count ?? 0,
   };
@@ -93,20 +101,36 @@ export async function loadWaitingItems(shopId: string) {
   return data as WaitingItem[];
 }
 
-/** The items under the names of their categories, such as "Mutton › With bones". */
+type Part = { key: string; title: string; items: WaitingItem[] };
+
+/** The items under their main category, such as "Mutton", and in it under "With bones". */
 export function byCategory(items: WaitingItem[]) {
-  const groups = new Map<
-    string,
-    { key: string; title: string; items: WaitingItem[] }
-  >();
+  const groups = new Map<string, Part & { parts: Map<string, Part> }>();
   for (const item of items) {
-    const key = item.path.at(-1)?.id ?? "";
-    const title = item.path.map(({ name }) => name).join(" › ");
-    const group = groups.get(key) ?? { key, title, items: [] };
-    group.items.push(item);
+    const [top, ...below] = item.path;
+    const key = top?.id ?? "";
+    const group = groups.get(key) ?? {
+      key,
+      title: top?.name ?? "",
+      items: [],
+      parts: new Map<string, Part>(),
+    };
     groups.set(key, group);
+    group.items.push(item);
+
+    const partKey = below.at(-1)?.id ?? "";
+    const part = group.parts.get(partKey) ?? {
+      key: partKey,
+      title: below.map(({ name }) => name).join(" › "),
+      items: [],
+    };
+    group.parts.set(partKey, part);
+    part.items.push(item);
   }
-  return [...groups.values()];
+  return [...groups.values()].map((group) => ({
+    ...group,
+    parts: [...group.parts.values()],
+  }));
 }
 
 /** What the price is for: "kg", "size" or "pack". */
@@ -195,6 +219,9 @@ export async function priceWaitingItem(id: string, price: number) {
   return data as boolean;
 }
 
-export async function dropWaitingItem(id: string) {
-  await getSupabase().rpc("drop_waiting_item", { id }).throwOnError();
+/** Leaves items out. They can be chosen again later. */
+export async function dropWaitingItems(shopId: string, ids: string[]) {
+  await getSupabase()
+    .rpc("drop_waiting_items", { shop_id: shopId, ids })
+    .throwOnError();
 }

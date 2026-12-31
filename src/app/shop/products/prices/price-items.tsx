@@ -3,18 +3,19 @@
 import { CircleCheck } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { CARD } from "@/components/card";
 import { EmptyState } from "@/components/empty-state";
 import { ListPage } from "@/components/list-page";
 import { useToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Sheet, SheetButtons } from "@/components/ui/sheet";
 import { howItIsSold } from "@/lib/admin/ezyo-lists";
 import { formatPaise, toPaise } from "@/lib/money";
 import {
   byCategory,
-  dropWaitingItem,
+  dropWaitingItems,
   loadWaitingItems,
   pricedBy,
   priceWaitingItem,
@@ -34,7 +35,11 @@ export function PriceItems({ shopId, links }: PriceItemsProps) {
   const waiting = useLoad(shopId, () => loadWaitingItems(shopId));
   // A row stays where it is when it is done, so that nothing moves under a finger.
   const [done, setDone] = useState<ReadonlyMap<string, string>>(new Map());
-  const left = waiting.data?.filter(({ id }) => !done.has(id)).length;
+  // A whole category that was taken out does go: that was one tap on purpose.
+  const [dropped, setDropped] = useState<ReadonlySet<string>>(new Set());
+  const items = (waiting.data ?? []).filter(({ id }) => !dropped.has(id));
+  const left = items.filter(({ id }) => !done.has(id)).length;
+  const categories = byCategory(items);
 
   return (
     <ListPage title="Needs a price" backHref={links.back}>
@@ -65,25 +70,59 @@ export function PriceItems({ shopId, links }: PriceItemsProps) {
             Customers don’t see them until then. Every price is saved at once,
             so you can stop and go on later.
           </p>
-          {byCategory(waiting.data).map(({ key, title, items }) => (
-            <section key={key} className="flex flex-col gap-3">
-              {title ? (
-                <h2 className="text-heading-sm wrap-anywhere">{title}</h2>
-              ) : null}
-              <ul className="flex flex-col gap-3">
-                {items.map((item) => (
-                  <li key={item.id}>
-                    <Row
-                      item={item}
-                      result={done.get(item.id)}
-                      onDone={(result) =>
-                        setDone((old) => new Map(old).set(item.id, result))
-                      }
-                    />
-                  </li>
-                ))}
-              </ul>
-            </section>
+          {categories.length > 1 ? (
+            <nav aria-label="Categories" className="flex flex-wrap gap-2">
+              {categories.map(({ key, title }) => (
+                <Button
+                  key={key}
+                  variant="secondary"
+                  size="md"
+                  onClick={() => {
+                    const heading = document.getElementById(`category-${key}`);
+                    heading?.scrollIntoView();
+                    heading?.focus({ preventScroll: true });
+                  }}
+                >
+                  {title || "Other items"}
+                </Button>
+              ))}
+            </nav>
+          ) : null}
+          {categories.map(({ key, title, items, parts }) => (
+            <Category
+              key={key}
+              shopId={shopId}
+              id={key}
+              title={title || (categories.length > 1 ? "Other items" : "")}
+              open={items.filter(({ id }) => !done.has(id))}
+              onDropped={(ids) =>
+                setDropped((old) => new Set([...old, ...ids]))
+              }
+            >
+              {parts.map((part) => (
+                <Fragment key={part.key}>
+                  {part.title ? (
+                    <h3 className="mt-2 text-label-lg wrap-anywhere">
+                      {part.title}
+                    </h3>
+                  ) : null}
+                  <ul className="flex flex-col gap-3">
+                    {part.items.map((item) => (
+                      <li key={item.id}>
+                        <Row
+                          shopId={shopId}
+                          item={item}
+                          result={done.get(item.id)}
+                          onDone={(result) =>
+                            setDone((old) => new Map(old).set(item.id, result))
+                          }
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                </Fragment>
+              ))}
+            </Category>
           ))}
         </div>
       )}
@@ -91,14 +130,100 @@ export function PriceItems({ shopId, links }: PriceItemsProps) {
   );
 }
 
+type CategoryProps = {
+  shopId: string;
+  id: string;
+  title: string;
+  /** The items that still need a price. */
+  open: WaitingItem[];
+  onDropped: (ids: string[]) => void;
+  children: ReactNode;
+};
+
+/** A main category, such as Mutton. All that is left in it can be taken out at once. */
+function Category({
+  shopId,
+  id,
+  title,
+  open,
+  onDropped,
+  children,
+}: CategoryProps) {
+  const showToast = useToast();
+  const { running, failure, run } = useChange();
+  const [isAsking, setAsking] = useState(false);
+  const count = `${open.length} ${open.length === 1 ? "item" : "items"}`;
+
+  return (
+    <section className="flex flex-col gap-3">
+      {title ? (
+        <div className="flex min-h-11 items-center justify-between gap-3">
+          <h2
+            id={`category-${id}`}
+            tabIndex={-1}
+            className="scroll-mt-24 rounded-sm text-heading-md wrap-anywhere outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40 md:scroll-mt-40"
+          >
+            {title}
+          </h2>
+          {open.length > 0 ? (
+            <Button
+              variant="tertiary"
+              size="md"
+              className="shrink-0 px-3"
+              aria-label={`Don’t sell any: ${title}`}
+              onClick={() => setAsking(true)}
+            >
+              Don’t sell any
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+      {children}
+      {isAsking && open.length > 0 ? (
+        <Sheet title={`Take out ${count}?`} onClose={() => setAsking(false)}>
+          {failure ? (
+            <p role="alert" className="text-body-md text-error">
+              {failure}
+            </p>
+          ) : null}
+          <p className="text-body-md text-fg-secondary">
+            Everything in {title} that still needs a price goes. You can add it
+            again from Ezyo’s list. Items with a price stay.
+          </p>
+          <SheetButtons>
+            <Button variant="secondary" onClick={() => setAsking(false)}>
+              Cancel
+            </Button>
+            <Button
+              loading={running !== undefined}
+              onClick={() =>
+                void run("drop", async () => {
+                  const ids = open.map((item) => item.id);
+                  await dropWaitingItems(shopId, ids);
+                  showToast(`${count} taken out`);
+                  setAsking(false);
+                  onDropped(ids);
+                })
+              }
+            >
+              Take out
+            </Button>
+          </SheetButtons>
+        </Sheet>
+      ) : null}
+    </section>
+  );
+}
+
 type RowProps = {
+  shopId: string;
   item: WaitingItem;
   /** What became of it, once it is done. */
   result?: string;
   onDone: (result: string) => void;
 };
 
-function Row({ item, result, onDone }: RowProps) {
+function Row({ shopId, item, result, onDone }: RowProps) {
   const showToast = useToast();
   const { running, failure, run } = useChange();
   const [text, setText] = useState("");
@@ -183,7 +308,7 @@ function Row({ item, result, onDone }: RowProps) {
             onPointerDown={(event) => event.preventDefault()}
             onClick={() =>
               void run("drop", async () => {
-                await dropWaitingItem(item.id);
+                await dropWaitingItems(shopId, [item.id]);
                 onDone("Left out");
               })
             }

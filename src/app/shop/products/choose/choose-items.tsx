@@ -1,16 +1,15 @@
 "use client";
 
-import { ChevronDown, ListChecks } from "lucide-react";
+import { ChevronDown, CircleCheck, ListChecks } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { BAR, BarText, BottomBar } from "@/components/bottom-bar";
-import { CARD_LINK } from "@/components/card";
+import { CARD, CARD_LINK } from "@/components/card";
 import { EmptyState } from "@/components/empty-state";
 import { ListPage } from "@/components/list-page";
 import { useToast } from "@/components/toast";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { howItIsSold } from "@/lib/admin/ezyo-lists";
 import {
@@ -86,7 +85,8 @@ function Tree({ shopId, links, asOf, isEmpty, nodes }: TreeProps) {
     (sum, node) => sum + countTicked(ticks, node, []),
     0,
   );
-  const canChoose = nodes.some(({ available }) => available > 0);
+  const total = nodes.reduce((sum, { available }) => sum + available, 0);
+  const canChoose = total > 0;
 
   function save() {
     void run("save", async () => {
@@ -99,13 +99,25 @@ function Tree({ shopId, links, asOf, isEmpty, nodes }: TreeProps) {
 
   return (
     <ListPage title="Choose items" backHref={links.back}>
-      <p className="px-4 pt-4 text-body-md text-fg-secondary">
-        {!canChoose
-          ? "Everything in Ezyo’s list is in the shop already."
-          : isEmpty
-            ? "Everything is selected. Take out what the shop doesn’t sell."
-            : "Select what you want to add. What the shop has already stays as it is."}
-      </p>
+      {canChoose && isEmpty ? (
+        <div className={cn(CARD, "mx-4 mt-4 flex flex-col gap-1")}>
+          <h2 className="text-heading-sm">
+            {total === 1
+              ? "The item is already selected"
+              : `All ${total} items are already selected`}
+          </h2>
+          <p className="text-body-md text-fg-secondary">
+            Take out what the shop doesn’t sell, then tap Add items. You can
+            take out a whole category at once.
+          </p>
+        </div>
+      ) : (
+        <p className="px-4 pt-4 text-body-md text-fg-secondary">
+          {canChoose
+            ? "Select what you want to add. What the shop has already stays as it is."
+            : "Everything in Ezyo’s list is in the shop already."}
+        </p>
+      )}
       <Level
         nodes={nodes}
         above={[]}
@@ -184,20 +196,23 @@ type RowProps = Omit<LevelProps, "nodes"> & { node: ListEntry };
 function CategoryRow({ node, above, ticks, onTicks, load }: RowProps) {
   const [isOpen, setOpen] = useState(false);
   const count = countTicked(ticks, node, above);
-  const { name, available } = node;
+  const { name, available, in_shop: inShop } = node;
 
   return (
     <>
       <div className="flex min-h-16 items-center">
-        <label className="flex size-12 shrink-0 items-center justify-center">
-          <span className="sr-only">Everything in {name}</span>
-          <Box
-            checked={available > 0 && count === available}
-            isPartly={count > 0 && count < available}
-            disabled={available === 0}
-            onChange={(on) => onTicks(setTick(ticks, node, above, on))}
-          />
-        </label>
+        {available > 0 ? (
+          <label className="flex size-12 shrink-0 items-center justify-center">
+            <span className="sr-only">Everything in {name}</span>
+            <Box
+              checked={count === available}
+              isPartly={count > 0 && count < available}
+              onChange={(on) => onTicks(setTick(ticks, node, above, on))}
+            />
+          </label>
+        ) : (
+          <Added />
+        )}
         <button
           type="button"
           aria-expanded={isOpen}
@@ -211,9 +226,9 @@ function CategoryRow({ node, above, ticks, onTicks, load }: RowProps) {
           <span className="flex min-w-0 flex-1 flex-col gap-1">
             <span className="text-heading-sm wrap-anywhere">{name}</span>
             <span className="text-body-md text-fg-secondary">
-              {available > 0
-                ? `${count} of ${available} selected`
-                : "All in the shop"}
+              {available === 0
+                ? "Already added"
+                : `${count} of ${available} selected${inShop > 0 ? `, ${inShop} already added` : ""}`}
             </span>
           </span>
           <ChevronDown
@@ -259,24 +274,38 @@ function Inside({ id, ...rest }: Omit<LevelProps, "nodes"> & { id: string }) {
 
 function ItemRow({ node, above, ticks, onTicks }: RowProps) {
   const { name, details, available } = node;
+  // Nothing to tick when the shop has it.
+  const Row = available > 0 ? "label" : "div";
   return (
-    <label className="flex min-h-14 items-center rounded-xl py-2 pr-4">
-      <span className="flex size-12 shrink-0 items-center justify-center">
-        <Box
-          checked={countTicked(ticks, node, above) > 0}
-          disabled={available === 0}
-          onChange={(on) => onTicks(setTick(ticks, node, above, on))}
-        />
-      </span>
+    <Row className="flex min-h-14 items-center rounded-xl py-2 pr-4">
+      {available > 0 ? (
+        <span className="flex size-12 shrink-0 items-center justify-center">
+          <Box
+            checked={countTicked(ticks, node, above) > 0}
+            onChange={(on) => onTicks(setTick(ticks, node, above, on))}
+          />
+        </span>
+      ) : (
+        <Added />
+      )}
       <Picture path={node.image_url} className="mr-3" />
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="text-label-lg wrap-anywhere">{name}</span>
         <span className="text-body-sm text-fg-secondary">
           {details ? howItIsSold(details) : null}
+          {available === 0 ? " · Already added" : null}
         </span>
       </span>
-      {available === 0 ? <Badge variant="open">In the shop</Badge> : null}
-    </label>
+    </Row>
+  );
+}
+
+/** In the place of the box, for what the shop has already. The words are beside it. */
+function Added() {
+  return (
+    <span className="flex size-12 shrink-0 items-center justify-center">
+      <CircleCheck aria-hidden className="size-5 text-fg-brand" />
+    </span>
   );
 }
 
@@ -299,11 +328,10 @@ type BoxProps = {
   checked: boolean;
   /** Some of what is inside. A tap then selects all of it. */
   isPartly?: boolean;
-  disabled: boolean;
   onChange: (on: boolean) => void;
 };
 
-function Box({ checked, isPartly = false, disabled, onChange }: BoxProps) {
+function Box({ checked, isPartly = false, onChange }: BoxProps) {
   return (
     <input
       ref={(box) => {
@@ -311,7 +339,6 @@ function Box({ checked, isPartly = false, disabled, onChange }: BoxProps) {
       }}
       type="checkbox"
       checked={checked}
-      disabled={disabled}
       onChange={(event) => onChange(event.target.checked)}
       className="size-5 accent-primary-500 outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
     />

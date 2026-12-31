@@ -2,7 +2,11 @@
 
 import { ListChecks, Tag } from "lucide-react";
 import { LinkCard } from "@/components/link-list";
-import { loadFilling, type FillLinks } from "@/lib/shop/ezyo-list";
+import {
+  loadFilling,
+  type Filling,
+  type FillLinks,
+} from "@/lib/shop/ezyo-list";
 import { useLoad } from "@/lib/use-load";
 
 type FillCardsProps = {
@@ -25,8 +29,8 @@ export function FillCards({
 }: FillCardsProps) {
   const { data } = useLoad(shopId, () => loadFilling(shopId));
   if (!data) return null;
-  const { hasList, isEmpty, waiting } = data;
-  const showsList = hasList && (isEmpty || !onlyWhenEmpty);
+  const { canChoose, isEmpty, waiting } = data;
+  const showsList = canChoose && (isEmpty || !onlyWhenEmpty);
   if (!showsList && waiting === 0) return null;
 
   return (
@@ -39,18 +43,26 @@ export function FillCards({
           icon={Tag}
         />
       ) : null}
-      {showsList ? (
-        <LinkCard
-          href={links.choose}
-          title={isEmpty ? "Start with Ezyo’s list" : "Add from Ezyo’s list"}
-          subtitle={
-            isEmpty
-              ? "Choose what the shop sells, and fill in the prices."
-              : "Ready-made items for this kind of shop."
-          }
-          icon={ListChecks}
-        />
-      ) : null}
+      {showsList ? <ListCard isEmpty={isEmpty} href={links.choose} /> : null}
     </div>
+  );
+}
+
+/** The way to Ezyo's list. */
+export function ListCard({
+  isEmpty,
+  href,
+}: Pick<Filling, "isEmpty"> & { href: string }) {
+  return (
+    <LinkCard
+      href={href}
+      title={isEmpty ? "Start with Ezyo’s list" : "Add from Ezyo’s list"}
+      subtitle={
+        isEmpty
+          ? "Choose what the shop sells, and fill in the prices."
+          : "Ready-made items for this kind of shop."
+      }
+      icon={ListChecks}
+    />
   );
 }
