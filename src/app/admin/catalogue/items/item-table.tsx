@@ -102,6 +102,8 @@ function Row({ item, onActions, onSaved }: RowProps) {
     setSent(draft);
     if (await run("save", () => saveListNode(item, draft.name.trim(), details)))
       onSaved();
+    // Not saved: a later reload must not replace what was typed.
+    else setSent(undefined);
   }
   function press(event: KeyboardEvent) {
     if (event.key === "Enter") void save();
