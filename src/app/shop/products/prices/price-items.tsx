@@ -4,6 +4,7 @@ import { CircleCheck } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { Fragment, useRef, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { CARD } from "@/components/card";
 import { EmptyState } from "@/components/empty-state";
 import { ListPage } from "@/components/list-page";
@@ -12,7 +13,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Sheet, SheetButtons } from "@/components/ui/sheet";
 import { howItIsSold } from "@/lib/admin/ezyo-lists";
-import { formatPaise, toPaise } from "@/lib/money";
+import { hasLeft } from "@/lib/has-left";
+import { formatPaise, toPaise, toPriceText } from "@/lib/money";
 import {
   byCategory,
   dropWaitingItems,
@@ -28,17 +30,21 @@ import { useLoad } from "@/lib/use-load";
 import { cn } from "@/lib/utils";
 import { LoadFailed, LoadingRows } from "../../shop-gate";
 
+type Result = "priced" | "left out";
+
 type PriceItemsProps = { shopId: string; links: FillLinks };
 
 /** What the shop chose from Ezyo's list and can't sell yet. Give it a new key for every visit. */
 export function PriceItems({ shopId, links }: PriceItemsProps) {
   const waiting = useLoad(shopId, () => loadWaitingItems(shopId));
   // A row stays where it is when it is done, so that nothing moves under a finger.
-  const [done, setDone] = useState<ReadonlyMap<string, string>>(new Map());
+  const [done, setDone] = useState<ReadonlyMap<string, Result>>(new Map());
   // A whole category that was taken out does go: that was one tap on purpose.
   const [dropped, setDropped] = useState<ReadonlySet<string>>(new Set());
   const items = (waiting.data ?? []).filter(({ id }) => !dropped.has(id));
   const left = items.filter(({ id }) => !done.has(id)).length;
+  // Prices stay on the screen, so that the last one can be corrected too.
+  const isOver = left === 0 && ![...done.values()].includes("priced");
   const categories = byCategory(items);
 
   return (
@@ -50,7 +56,7 @@ export function PriceItems({ shopId, links }: PriceItemsProps) {
           title="We could not load the items"
           retry={waiting.reload}
         />
-      ) : left === 0 ? (
+      ) : isOver ? (
         <EmptyState
           icon={CircleCheck}
           title="No items are waiting for a price"
@@ -65,10 +71,13 @@ export function PriceItems({ shopId, links }: PriceItemsProps) {
         <div className="flex flex-col gap-6 p-4">
           <p className="text-body-md text-fg-secondary">
             <span role="status">
-              {left} {left === 1 ? "item needs" : "items need"} a price.
+              {left === 0
+                ? "No items are waiting for a price."
+                : `${left} ${left === 1 ? "item needs" : "items need"} a price.`}
             </span>{" "}
-            Customers don’t see them until then. Every price is saved at once,
-            so you can stop and go on later.
+            {left === 0
+              ? "Customers see the items with a price once the shop is open for orders."
+              : "Customers don’t see them until then. Every price is saved at once, so you can stop and go on later."}
           </p>
           {categories.length > 1 ? (
             <nav aria-label="Categories" className="flex flex-wrap gap-2">
@@ -112,7 +121,6 @@ export function PriceItems({ shopId, links }: PriceItemsProps) {
                         <Row
                           shopId={shopId}
                           item={item}
-                          result={done.get(item.id)}
                           onDone={(result) =>
                             setDone((old) => new Map(old).set(item.id, result))
                           }
@@ -124,6 +132,11 @@ export function PriceItems({ shopId, links }: PriceItemsProps) {
               ))}
             </Category>
           ))}
+          {left === 0 ? (
+            <Button asChild>
+              <Link href={links.back}>Done</Link>
+            </Button>
+          ) : null}
         </div>
       )}
     </ListPage>
@@ -218,22 +231,24 @@ function Category({
 type RowProps = {
   shopId: string;
   item: WaitingItem;
-  /** What became of it, once it is done. */
-  result?: string;
-  onDone: (result: string) => void;
+  onDone: (result: Result) => void;
 };
 
-function Row({ shopId, item, result, onDone }: RowProps) {
+function Row({ shopId, item, onDone }: RowProps) {
   const showToast = useToast();
   const { running, failure, run } = useChange();
   const [text, setText] = useState("");
   const [isWrong, setWrong] = useState(false);
+  /** What is saved. A price of null: its sizes have different ones. */
+  const [saved, setSaved] = useState<{ price: number | null } | "left out">();
+  const [isCorrecting, setCorrecting] = useState(false);
+  const [note, setNote] = useState("");
   const by = pricedBy(item);
   const [photo] = item.image_urls;
   const row = useRef<HTMLDivElement>(null);
 
   /** The box goes away when the item is done. Whoever is in this row goes on to the next box. */
-  function finish(result: string, wasHere: boolean) {
+  function finish(result: Result, wasHere: boolean) {
     const active = document.activeElement;
     const isHere = active === document.body || row.current?.contains(active);
     if (wasHere && isHere) {
@@ -247,19 +262,37 @@ function Row({ shopId, item, result, onDone }: RowProps) {
   }
   const isHere = () => row.current?.contains(document.activeElement) ?? false;
 
+  const price = typeof saved === "object" ? saved.price : undefined;
+
   function save() {
     if (!text.trim()) return;
-    const price = toPaise(text);
-    setWrong(price === null);
-    if (price === null) return;
+    const typed = toPaise(text);
+    setWrong(typed === null);
+    if (typed === null) return;
+    if (typed === price) {
+      setCorrecting(false);
+      return;
+    }
     const wasHere = isHere();
     void run("save", async () => {
-      if (await priceWaitingItem(item.id, price)) {
+      const now = await priceWaitingItem(item.id, typed, price ?? undefined);
+      if (now.moved) {
         showToast(
           `${item.name} is at the top level of the products: its category can’t hold it any more`,
         );
       }
-      finish(`${formatPaise(price)} / ${by}`, wasHere);
+      setSaved({ price: now.price });
+      setCorrecting(false);
+      setNote(
+        now.price === typed
+          ? ""
+          : now.price === null
+            ? "Not changed: its sizes have their own prices already."
+            : `Not changed: ${formatPaise(now.price)} was saved already. Tap Change to correct it.`,
+      );
+      // With a note, the row is where to go on reading.
+      if (wasHere && now.price !== typed) row.current?.focus();
+      finish("priced", wasHere && now.price === typed);
     });
   }
 
@@ -289,14 +322,38 @@ function Row({ shopId, item, result, onDone }: RowProps) {
             {howItIsSold(item)}
           </span>
         </span>
-        {result ? (
+        {saved && !isCorrecting ? (
           <span className="flex shrink-0 items-center gap-1 text-label-md text-fg-brand">
             <CircleCheck aria-hidden className="size-4" />
-            {result}
+            {saved === "left out"
+              ? "Left out"
+              : saved.price === null
+                ? "Has prices"
+                : `${formatPaise(saved.price)} / ${by}`}
           </span>
         ) : null}
+        {price && !isCorrecting ? (
+          <Button
+            variant="tertiary"
+            size="md"
+            className="shrink-0 px-3"
+            aria-label={`Change the price of ${item.name}`}
+            onClick={() => {
+              setText(toPriceText(price));
+              setNote("");
+              setCorrecting(true);
+            }}
+          >
+            Change
+          </Button>
+        ) : null}
       </div>
-      {result ? null : (
+      {note ? (
+        <p role="alert" className="text-body-sm text-error">
+          {note}
+        </p>
+      ) : null}
+      {saved && !isCorrecting ? null : (
         <form
           noValidate
           onSubmit={(event) => {
@@ -305,7 +362,7 @@ function Row({ shopId, item, result, onDone }: RowProps) {
           }}
           // Not on the way to "Don't sell": that would save a price nobody wants.
           onBlur={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget)) save();
+            if (hasLeft(event)) save();
           }}
           className="flex items-start gap-2"
         >
@@ -317,6 +374,7 @@ function Row({ shopId, item, result, onDone }: RowProps) {
               inputMode="decimal"
               enterKeyHint="next"
               autoComplete="off"
+              autoFocus={isCorrecting}
               value={text}
               // Not disabled: that would take the keyboard away.
               readOnly={running !== undefined}
@@ -326,23 +384,44 @@ function Row({ shopId, item, result, onDone }: RowProps) {
               }
             />
           </div>
-          <Button
-            variant="tertiary"
-            className="mt-7 px-3 text-label-md"
-            aria-label={`Don’t sell ${item.name}`}
-            loading={running === "drop"}
-            // The box keeps its focus. Otherwise a half-typed price would be saved first.
-            onPointerDown={(event) => event.preventDefault()}
-            onClick={() => {
-              const wasHere = isHere();
-              void run("drop", async () => {
-                await dropWaitingItems(shopId, [item.id]);
-                finish("Left out", wasHere);
-              });
-            }}
-          >
-            Don’t sell
-          </Button>
+          {isCorrecting ? (
+            <Button
+              variant="tertiary"
+              className="mt-7 px-3 text-label-md"
+              aria-label={`Keep the price of ${item.name}`}
+              disabled={running !== undefined}
+              onPointerDown={(event) => event.preventDefault()}
+              onClick={() => {
+                // First without the box: moving the focus out of it would save.
+                flushSync(() => {
+                  setWrong(false);
+                  setCorrecting(false);
+                });
+                row.current?.focus();
+              }}
+            >
+              Cancel
+            </Button>
+          ) : (
+            <Button
+              variant="tertiary"
+              className="mt-7 px-3 text-label-md"
+              aria-label={`Don’t sell ${item.name}`}
+              loading={running === "drop"}
+              // The box keeps its focus. Otherwise a half-typed price would be saved first.
+              onPointerDown={(event) => event.preventDefault()}
+              onClick={() => {
+                const wasHere = isHere();
+                void run("drop", async () => {
+                  await dropWaitingItems(shopId, [item.id]);
+                  setSaved("left out");
+                  finish("left out", wasHere);
+                });
+              }}
+            >
+              Don’t sell
+            </Button>
+          )}
         </form>
       )}
     </div>

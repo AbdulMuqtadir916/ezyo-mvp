@@ -465,20 +465,45 @@ begin
 end;
 $$;
 
+-- The price of a product, when there is only one. Null when its sizes have different prices.
+create function private.only_price(product_id uuid)
+returns integer
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select case when min(p.price) = max(p.price) then min(p.price) end
+  from (
+    select d.selling_price as price from public.product_details d where d.node_id = product_id
+    union all
+    select v.selling_price from public.size_variant v where v.product_node_id = product_id
+    union all
+    select w.price_per_unit from public.weight_config w where w.product_node_id = product_id
+  ) p;
+$$;
+revoke all on function private.only_price from public;
+
 -- The product keeps the id of the waiting item, so a second tap finds the product of the first.
--- True when it went to the top level, because the shop's category does not take it any more.
-create function public.price_waiting_item(id uuid, price integer)
-returns boolean
+-- It returns the price that is saved now, which is another one when somebody was first:
+-- {"price": 40000, "moved": false}. To correct a price, send the one that it replaces as well.
+-- moved: it went to the top level, because the shop's category does not take it any more.
+create function public.price_waiting_item(id uuid, price integer, replaces integer default null)
+returns jsonb
 language plpgsql
 security definer
 set search_path = ''
 as $$
 declare
+  -- Only what came from Ezyo's list: a Super Admin may not change the shop's own products.
   in_shop uuid := coalesce(
     (select w.shop_id from public.waiting_item w where w.id = price_waiting_item.id),
-    (select n.shop_id from public.catalog_node n where n.id = price_waiting_item.id)
+    (select n.shop_id from public.catalog_node n
+      where n.id = price_waiting_item.id and n.node_type = 'product'
+        and n.from_list_node_id is not null)
   );
   item public.waiting_item;
+  moved boolean := false;
 begin
   if in_shop is null then
     raise sqlstate 'PT404' using message = 'This item no longer exists.';
@@ -486,18 +511,26 @@ begin
   perform private.require_fill_permission(in_shop);
   perform private.lock_shop(in_shop);
   perform private.require_fill_permission(in_shop);
-
-  delete from public.waiting_item w where w.id = price_waiting_item.id returning * into item;
-  if not found then
-    if exists (select 1 from public.catalog_node n where n.id = price_waiting_item.id) then
-      return false;
-    end if;
-    raise sqlstate 'PT404' using message = 'This item no longer exists.';
-  end if;
   if price is null or price <= 0 then
     perform private.refuse('price', 'Enter a price above zero.');
   end if;
-  return private.sell_from_list(item, price, null);
+
+  delete from public.waiting_item w where w.id = price_waiting_item.id returning * into item;
+  if found then
+    moved := private.sell_from_list(item, price, null);
+  elsif not exists (select 1 from public.catalog_node n where n.id = price_waiting_item.id) then
+    raise sqlstate 'PT404' using message = 'This item no longer exists.';
+  elsif replaces = private.only_price(id) then
+    update public.product_details d set selling_price = price
+    where d.node_id = price_waiting_item.id and d.variant_mode = 'none';
+    -- A size without an MRP of its own has its price there.
+    update public.size_variant v
+    set selling_price = price, mrp = case v.mrp when replaces then price else v.mrp end
+    where v.product_node_id = price_waiting_item.id;
+    update public.weight_config w set price_per_unit = price
+    where w.product_node_id = price_waiting_item.id;
+  end if;
+  return jsonb_build_object('price', private.only_price(id), 'moved', moved);
 end;
 $$;
 

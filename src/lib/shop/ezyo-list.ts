@@ -211,12 +211,23 @@ export async function fillShop(shopId: string, ticks: Ticks, asOf: string) {
   return data as { added: number; waiting: number };
 }
 
-/** True when it went to the top level: the shop's category does not take it any more. */
-export async function priceWaitingItem(id: string, price: number) {
+export type SavedPrice = {
+  /** What customers pay. It can be another price, when one was saved before. Null when sizes differ. */
+  price: number | null;
+  /** It went to the top level: the shop's category does not take it any more. */
+  moved: boolean;
+};
+
+/** To correct a price, give the one it replaces. */
+export async function priceWaitingItem(
+  id: string,
+  price: number,
+  replaces?: number,
+) {
   const { data } = await getSupabase()
-    .rpc("price_waiting_item", { id, price })
+    .rpc("price_waiting_item", { id, price, replaces })
     .throwOnError();
-  return data as boolean;
+  return data as SavedPrice;
 }
 
 /** Leaves items out. They can be chosen again later. */

@@ -1,7 +1,7 @@
 -- Issue #95, part 3: a shop chooses from Ezyo's list, and fills in the prices.
 begin;
 \ir fixtures.psql
-select plan(51);
+select plan(58);
 grant execute on all functions in schema tests to authenticated, anon;
 
 -- The list: Meat (with a photo) > Mutton > Curry cut, Chops; Eggs; Ghee with an MRP; Shirt in
@@ -96,18 +96,27 @@ select tests.logout();
 create table tests.chops as select id from public.waiting_item where name = 'Chops';
 grant select on tests.chops to authenticated;
 select tests.login('owner_b');
-select is((select public.price_waiting_item(id, 90000) from tests.chops), false, 'a price for the chops');
-select is((select public.price_waiting_item(id, 80000) from tests.chops), false, 'the same tap sent twice');
+select is((select public.price_waiting_item(id, 40000) from tests.chops), '{"price": 40000, "moved": false}', 'a price for the chops');
+select is((select public.price_waiting_item(id, 40000) from tests.chops), '{"price": 40000, "moved": false}', 'the same tap sent twice');
+select is((select public.price_waiting_item(id, 80000) from tests.chops), '{"price": 40000, "moved": false}',
+  'another price does not replace it unseen: the saved one comes back');
+select is((select public.price_waiting_item(id, 80000, 30000) from tests.chops), '{"price": 40000, "moved": false}',
+  'nor when somebody changed it meanwhile');
+select is((select public.price_waiting_item(id, 90000, 40000) from tests.chops), '{"price": 90000, "moved": false}', 'a price can be corrected');
+select is(tests.outcome($$ select public.price_waiting_item(id, 0, 90000) from tests.chops $$), '422 price Enter a price above zero.', 'but not to nothing');
 select results_eq($$ select n.id, n.name, m.name, m.depth::int, p.name, w.price_per_unit, w.min_qty, w.max_qty, w.step
     from public.catalog_node n
     join public.catalog_node m on m.id = n.parent_id join public.catalog_node p on p.id = m.parent_id
     join public.weight_config w on w.product_node_id = n.id where n.name = 'Chops' $$,
   $$ select id, 'Chops', 'Mutton', 2, 'Meat', 90000, 0.5, 5.0, 0.25 from tests.chops $$,
-  'makes one product, in its categories, at the first price');
+  'makes one product, in its categories, at the corrected price');
 select is(tests.waiting('shop_b'), 'Curry cut, Shirt', 'it does not wait any more');
 select is(tests.outcome(tests.price('Shirt', 30000)), 'done', 'one price for something in sizes');
 select results_eq($$ select v.label, v.selling_price from public.size_variant v join public.catalog_node n on n.id = v.product_node_id
     where n.name = 'Shirt' order by v.sort_order $$, $$ values ('500g', 30000), ('1kg', 30000) $$, 'counts for all of them');
+select is((select public.price_waiting_item(n.id, 35000, 30000) ->> 'price' from public.catalog_node n where n.name = 'Shirt'), '35000', 'and so does a correction');
+select is((select string_agg(v.selling_price || '/' || v.mrp, ' ') from public.size_variant v join public.catalog_node n on n.id = v.product_node_id where n.name = 'Shirt'),
+  '35000/35000 35000/35000', 'of every size');
 
 -- The seller changed things meanwhile ---------------------------------------------------------------------------
 
@@ -129,7 +138,7 @@ select tests.logout();
 create table tests.again as select id from public.waiting_item where name = 'Chops';
 grant select on tests.again to authenticated;
 select tests.login('owner_b');
-select is((select public.price_waiting_item(id, 90000) from tests.again), true, 'it does not fit there, and the seller hears it');
+select is((select public.price_waiting_item(id, 90000) -> 'moved' from tests.again), 'true', 'it does not fit there, and the seller hears it');
 select is((select parent_id from public.catalog_node where name = 'Chops'), null, 'it is at the top level');
 select tests.fill('shop_b', false, jsonb_build_object(tests.id('l Eggs'), true));
 select tests.logout();
@@ -141,6 +150,11 @@ select is(tests.outcome($$ select public.drop_waiting_items(tests.id('shop_b'), 
 select is(tests.outcome($$ select public.drop_waiting_items(tests.id('shop_b'), array_agg(id)) from tests.eggs $$), 'done', 'twice is fine');
 select is(tests.outcome($$ select public.price_waiting_item(id, 100) from tests.eggs $$), '404 This item no longer exists.', 'then it has no price either');
 select results_eq($$ select * from tests.level('shop_b') where name = 'Eggs' $$, $$ values ('Eggs', 1, 0) $$, 'but it can be chosen again');
+
+-- Own products are not for this -
+select tests.login('admin');
+select is(tests.outcome(format('select public.price_waiting_item(%L, 100)', tests.node('Goat'))), '404 This item no longer exists.', 'only for items from the list');
+select tests.login('owner_b');
 
 -- The shop keeps its copy ------------------------------------------------------------------------------------------
 

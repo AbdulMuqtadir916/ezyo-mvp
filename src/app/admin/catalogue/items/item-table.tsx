@@ -12,6 +12,7 @@ import {
   type ItemDraft,
   type ListItem,
 } from "@/lib/admin/ezyo-lists";
+import { hasLeft } from "@/lib/has-left";
 import { useChange } from "@/lib/use-change";
 import { cn } from "@/lib/utils";
 
@@ -129,7 +130,7 @@ function Row({ item, onActions, onSaved }: RowProps) {
       <tr
         aria-busy={running !== undefined || undefined}
         onBlur={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget)) void save();
+          if (hasLeft(event)) void save();
         }}
         className="border-t border-line"
       >

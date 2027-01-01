@@ -107,7 +107,7 @@ The migration adds the ones that are missing. Others, such as Clothing, start wi
 
 ### Filling in a price
 
-- "Needs a price" lists the waiting items by category, with a price box on each row and a button for each main category at the top. A row saves by itself, so nothing is lost when the seller stops halfway. My shop shows how many are left.
+- "Needs a price" lists the waiting items by category, with a price box on each row and a button for each main category at the top. A row saves by itself, so nothing is lost when the seller stops halfway. Switching to another app does not save a half-typed price. The row shows the price that is saved, and it can be corrected there. My shop shows how many are left.
 - Saving a price makes the product through the same code as `add_product`, and removes the waiting row. A second tap returns the product of the first.
 - Its categories are found through `from_list_node_id`, also when the seller renamed or moved them. Missing ones are made then, so customers never see an empty category.
 - If the seller changed a category so that a product no longer fits there (R1, R2 or R3), the product goes to the top level, which always takes one (R4), and the seller is told.
@@ -129,7 +129,7 @@ As in [ADR-019](decisions/ADR-019-rules-in-database-functions.md), the app canno
 | `list_categories(shop_category_id)`, `list_sizes()`: the categories of a list, and how long each list is, with the number of published items | Super Admin. Anyone else gets no rows |
 | `list_for_shop(shop_id, parent_id, as_of?)`: published items only, with the number of items in each category, what the shop has, and `as_of` | `catalogue.edit` in that shop; Super Admin |
 | `fill_shop(shop_id, start_with_all, changed_ticks, as_of)` | `catalogue.edit` in that shop; Super Admin |
-| `price_waiting_item(id, price)`, `drop_waiting_items(shop_id, ids)` | `catalogue.edit` in that shop; Super Admin |
+| `price_waiting_item(id, price, replaces?)`: returns the saved price. To correct a price, send the one it replaces; `drop_waiting_items(shop_id, ids)` | `catalogue.edit` in that shop; Super Admin |
 
 - `new_id` is the client key, as in `add_product`: pressing Enter twice adds one item.
 - Super Admins do not have `catalogue.edit` in every shop today, and this does not change. Only the last four functions let them in.
