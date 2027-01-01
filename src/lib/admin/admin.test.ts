@@ -1,5 +1,9 @@
 import { expect, test } from "vitest";
-import { categoryNameProblem } from "./categories";
+import {
+  categoryNameProblem,
+  newShopCategory,
+  toFindWords,
+} from "./categories";
 import { retell } from "./retell";
 import { settingProblem } from "./settings";
 import {
@@ -112,4 +116,19 @@ test("gives a refusal of the database words, and leaves other errors alone", asy
   ).rejects.toMatchObject({ code: "PT422", message: "Still used." });
   const other = { code: "42501" };
   await expect(retell(Promise.reject(other), words)).rejects.toBe(other);
+});
+
+test("a new category comes after the others", () => {
+  const first = newShopCategory([]);
+  expect(first).toMatchObject({ sort_order: 1, is_hidden: false });
+  expect(newShopCategory([{ ...first, sort_order: 7 }]).sort_order).toBe(8);
+});
+
+test("words are separated by commas", () => {
+  expect(toFindWords(" Milk, dairy,, milk , ice cream")).toEqual([
+    "milk",
+    "dairy",
+    "ice cream",
+  ]);
+  expect(toFindWords(" , ")).toEqual([]);
 });

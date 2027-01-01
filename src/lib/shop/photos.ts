@@ -2,6 +2,7 @@ import * as Sentry from "@sentry/nextjs";
 import { getSupabase } from "@/lib/supabase/client";
 import { describeError } from "@/lib/supabase/describe-error";
 
+/** In pixels. A picture that is always small on the screen needs less. */
 const LONGEST_SIDE = 1000;
 
 const bucket = () => getSupabase().storage.from("catalogue-images");
@@ -29,18 +30,18 @@ export function savedPhoto(path: string): SavedPhoto {
 }
 
 /** Starts making the photo smaller, without keeping anyone waiting. */
-export function toPhoto(file: File): PickedPhoto {
+export function toPhoto(file: File, longestSide = LONGEST_SIDE): PickedPhoto {
   return {
     id: crypto.randomUUID(),
     preview: URL.createObjectURL(file),
-    small: makeSmaller(file),
+    small: makeSmaller(file, longestSide),
   };
 }
 
 /** The storage takes 2 MB at most, and customers use mobile data. */
-async function makeSmaller(file: File): Promise<Blob> {
+async function makeSmaller(file: File, longestSide: number): Promise<Blob> {
   const image = await createImageBitmap(file);
-  const scale = Math.min(1, LONGEST_SIDE / Math.max(image.width, image.height));
+  const scale = Math.min(1, longestSide / Math.max(image.width, image.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(image.width * scale);
   canvas.height = Math.round(image.height * scale);
@@ -63,16 +64,17 @@ const uploaded = new WeakMap<Photo, string>();
 
 /** Uploads a photo, unless it is saved already, and returns its path for the item. */
 export async function uploadPhoto(
-  shopId: string,
+  /** The id of the shop, or "ezyo" for a picture of Ezyo itself. */
+  owner: string,
   photo: Photo,
-  /** Inside the folder of the shop, such as "upi/". */
+  /** Inside the folder of the owner, such as "upi/". */
   folder = "",
 ): Promise<string> {
   if ("path" in photo) return photo.path;
   const known = uploaded.get(photo);
   if (known) return known;
 
-  const path = `${shopId}/${folder}${photo.id}.jpg`;
+  const path = `${owner}/${folder}${photo.id}.jpg`;
   const { error } = await bucket().upload(path, await photo.small, {
     contentType: "image/jpeg",
     cacheControl: "31536000",
@@ -94,7 +96,7 @@ export async function uploadPhoto(
 export async function deleteUnusedPhotos(paths: string[]): Promise<void> {
   if (paths.length === 0) return;
   try {
-    const [items, sizes] = await Promise.all([
+    const [items, sizes, categories] = await Promise.all([
       getSupabase()
         .from("catalog_node")
         .select("image_urls")
@@ -105,10 +107,16 @@ export async function deleteUnusedPhotos(paths: string[]): Promise<void> {
         .select("image_url")
         .in("image_url", paths)
         .throwOnError(),
+      getSupabase()
+        .from("shop_category")
+        .select("image_url")
+        .in("image_url", paths)
+        .throwOnError(),
     ]);
     const used = [
       ...items.data.flatMap((item) => item.image_urls as string[]),
       ...sizes.data.map((size) => size.image_url as string),
+      ...categories.data.map((category) => category.image_url as string),
     ];
     const unused = paths.filter((path) => !used.includes(path));
     if (unused.length === 0) return;

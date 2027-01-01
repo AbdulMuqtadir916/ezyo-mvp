@@ -17,7 +17,7 @@ select set_eq(
 select set_eq(
   $$ select proname::text from pg_proc
      where pronamespace = 'public'::regnamespace and has_function_privilege('anon', oid, 'execute') $$,
-  $$ values ('nearby_shops'), ('quote_cart'), ('is_visible'), ('child_kind') $$,
+  $$ values ('nearby_shops'), ('shown_shop_categories'), ('quote_cart'), ('is_visible'), ('child_kind') $$,
   'before login, only these functions can be called');
 select set_eq(
   $$ select tablename::text from pg_policies

@@ -3,7 +3,13 @@ import { getSupabase } from "@/lib/supabase/client";
 export type NearbyShop = {
   id: string;
   name: string;
+  /** The name of the kind of shop. */
   category: string;
+  category_id: string;
+  category_image_url: string | null;
+  category_sort_order: number;
+  category_is_hidden: boolean;
+  category_find_words: string[];
   distance_km: number;
   is_open: boolean;
   /** Money is in paise. */

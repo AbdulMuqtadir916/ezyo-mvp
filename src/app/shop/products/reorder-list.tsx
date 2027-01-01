@@ -11,7 +11,6 @@ import {
 } from "react";
 import { ListPage } from "@/components/list-page";
 import { Button } from "@/components/ui/button";
-import type { Item } from "@/lib/shop/catalogue";
 import { useChange } from "@/lib/use-change";
 import { cn } from "@/lib/utils";
 
@@ -22,15 +21,17 @@ const SITE_HEADER = 64;
 /** For every pixel closer to the edge, in pixels per millisecond. */
 const SCROLL_SPEED = 0.005;
 
+type Item = { id: string; name: string };
+
 type ReorderLevelProps = {
   title: string;
   items: Item[];
-  /** Gets the ids from top to bottom. It throws what the seller should read. */
+  /** Gets the ids from top to bottom. It throws what the person should read. */
   onSave: (order: string[]) => Promise<void>;
   onCancel: () => void;
 };
 
-/** The screen of a level while the seller puts its items in another order. */
+/** The screen of a level while someone puts its items in another order. */
 export function ReorderLevel({
   title,
   items,

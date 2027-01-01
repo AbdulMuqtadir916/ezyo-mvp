@@ -11,7 +11,7 @@ select set_has(
   $$ select t, unnest(string_to_array(c, ' ')) from (values
     ('profiles', 'id firebase_uid phone name is_super_admin referred_by_shop'),
     ('customer_address', 'id user_id label address landmark lat lng'),
-    ('shop_category', 'id name icon'),
+    ('shop_category', 'id name icon image_url sort_order is_hidden find_words'),
     ('shop', 'id code owner_user_id shop_category_id name lat lng address opening_hours delivery_radius_km min_order_value delivery_fee free_delivery_above accepted_payment_methods upi_phone upi_id upi_qr_url'),
     ('catalog_node', 'id shop_id parent_id node_type name image_urls sort_order is_hidden depth'),
     ('product_details', 'node_id brand unit mrp selling_price in_stock variant_mode'),

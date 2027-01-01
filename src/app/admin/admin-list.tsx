@@ -21,7 +21,14 @@ type AdminListProps<T> = {
   addLabel: string;
   onAdd: () => void;
   onOpen: (item: T) => void;
-  row: (item: T) => { title: string; text?: ReactNode };
+  row: (item: T) => {
+    title: string;
+    text?: ReactNode;
+    /** At the start of the card. */
+    picture?: ReactNode;
+  };
+  /** Above the list, once there is something in it. */
+  top?: ReactNode;
 };
 
 /** A list where every row can be opened, with a button to add one. */
@@ -36,6 +43,7 @@ export function AdminList<T extends { id: string }>({
   onAdd,
   onOpen,
   row,
+  top,
 }: AdminListProps<T>) {
   let content: ReactNode;
   if (loaded.status === "loading") {
@@ -57,34 +65,38 @@ export function AdminList<T extends { id: string }>({
     );
   } else {
     content = (
-      <ul className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3">
-        {loaded.data.map((item) => {
-          const { title: name, text } = row(item);
-          return (
-            <li key={item.id}>
-              <button
-                type="button"
-                onClick={() => onOpen(item)}
-                className={cn(
-                  CARD,
-                  CARD_LINK,
-                  "flex h-full min-h-16 w-full items-center gap-3 text-left",
-                )}
-              >
-                <span className="flex min-w-0 flex-1 flex-col gap-1 wrap-anywhere">
-                  <span className="text-heading-sm">{name}</span>
-                  {text ? (
-                    <span className="text-body-md text-fg-secondary">
-                      {text}
-                    </span>
-                  ) : null}
-                </span>
-                <ChevronRight aria-hidden className="size-6 shrink-0" />
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+      <>
+        {top}
+        <ul className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3">
+          {loaded.data.map((item) => {
+            const { title: name, text, picture } = row(item);
+            return (
+              <li key={item.id}>
+                <button
+                  type="button"
+                  onClick={() => onOpen(item)}
+                  className={cn(
+                    CARD,
+                    CARD_LINK,
+                    "flex h-full min-h-16 w-full items-center gap-3 text-left",
+                  )}
+                >
+                  {picture}
+                  <span className="flex min-w-0 flex-1 flex-col gap-1 wrap-anywhere">
+                    <span className="text-heading-sm">{name}</span>
+                    {text ? (
+                      <span className="text-body-md text-fg-secondary">
+                        {text}
+                      </span>
+                    ) : null}
+                  </span>
+                  <ChevronRight aria-hidden className="size-6 shrink-0" />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </>
     );
   }
 

@@ -1,23 +1,24 @@
 import { existsSync } from "node:fs";
-import { expect, it } from "vitest";
-import { categoryImage, findCategory, STARTERS } from "./category-image";
+import { expect, it, vi } from "vitest";
+import { categoryImage } from "./category-image";
+
+vi.mock("@/lib/shop/photos", () => ({
+  photoUrl: (path: string) => `https://photos.test/${path}`,
+}));
 
 it.each([
-  ...["Grocery", "Meat & Fish", "Bakery", "Dairy", "Fruits", "Restaurant"],
-  ...STARTERS,
-])("%s has a picture that exists", (category) => {
-  expect(existsSync(`public${categoryImage(category)}`)).toBe(true);
+  ...["Grocery", "Meat and fish", "Bakery", "Dairy", "Fruits"],
+  ...["Food", "General", "Restaurant"],
+])("%s has a picture that exists", (name) => {
+  expect(existsSync(`public${categoryImage(name, null)}`)).toBe(true);
 });
 
-it("has none for other categories", () => {
-  expect(categoryImage("Fashion")).toBeNull();
+it("has none for other kinds of shops", () => {
+  expect(categoryImage("Fashion", null)).toBeNull();
 });
 
-it("finds the category that was tapped before the shops were known", () => {
-  const categories = ["Clothing", "Fruit shop", "Meat and fish"];
-  expect(findCategory(categories, "Meat")).toBe("Meat and fish");
-  expect(findCategory(categories, "Clothing")).toBe("Clothing");
-  expect(findCategory(categories, "Bakery")).toBeNull();
-  // Two categories without a picture are not the same.
-  expect(findCategory(categories, "Footwear")).toBeNull();
+it("shows the uploaded picture first", () => {
+  expect(categoryImage("Bakery", "ezyo/a.jpg")).toBe(
+    "https://photos.test/ezyo/a.jpg",
+  );
 });

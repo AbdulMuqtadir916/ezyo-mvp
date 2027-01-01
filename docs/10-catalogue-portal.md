@@ -1,6 +1,6 @@
 # 10. Catalogue portal (design)
 
-**Not built yet.** This is the design for [issue 95](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/95), for abdul to approve before building starts. The reasons are in [ADR-028](decisions/ADR-028-shops-start-from-ezyo-lists.md). Each pull request that builds a part moves it into documents 02, 04, 05, 06 and 09.
+The design for [issue 95](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/95), approved by abdul on 31 Dec 2026. **Built so far: part 1, the kinds of shops.** The reasons are in [ADR-028](decisions/ADR-028-shops-start-from-ezyo-lists.md). Each pull request that builds a part moves it into documents 02, 04, 05, 06 and 09.
 
 ## In short
 
@@ -13,11 +13,11 @@ flowchart LR
   D --> E[Customers]
 ```
 
-## To decide (abdul)
+## Decided with the approval
 
-Approving this design says yes to these. Each is a choice that the issue leaves open.
+Each is a choice that the issue leaves open.
 
-| # | Choice | Suggestion |
+| # | Choice | Decision |
 |---|---|---|
 | 1 | Where an item without a price is | In its own table, outside the shop's catalogue, so customers can never get it |
 | 2 | An item with sizes has one price box | The price counts for all its sizes. The seller changes single sizes afterwards in Edit item |
