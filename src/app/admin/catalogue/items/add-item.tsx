@@ -168,20 +168,25 @@ function Fields({
       <ItemFields
         draft={draft}
         problems={problems}
-        change={(part) => setDraft((old) => ({ ...old, ...part }))}
+        // What is typed during a save would be lost. Not disabled: that would take the focus away.
+        change={(part) => {
+          if (!running) setDraft((old) => ({ ...old, ...part }));
+        }}
         sizeLists={sizeLists}
       />
       {isWide ? null : (
         <>
-          <PhotoPicker
-            label="Photo, optional"
-            max={1}
-            photos={photos}
-            onAdd={(more) => setPhotos((old) => [...old, ...more])}
-            onRemove={(id) =>
-              setPhotos((old) => old.filter((photo) => photo.id !== id))
-            }
-          />
+          <fieldset disabled={running !== undefined} className="min-w-0">
+            <PhotoPicker
+              label="Photo, optional"
+              max={1}
+              photos={photos}
+              onAdd={(more) => setPhotos((old) => [...old, ...more])}
+              onRemove={(id) =>
+                setPhotos((old) => old.filter((photo) => photo.id !== id))
+              }
+            />
+          </fieldset>
           <div className="flex flex-col gap-3">
             <Button type="submit" loading={running !== undefined}>
               {warning ? "Add anyway" : "Save and add another"}

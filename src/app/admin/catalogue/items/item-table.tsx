@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import {
   checkItemDraft,
   saveListNode,
+  takeOverNew,
   toItemDraft,
   type ItemDraft,
   type ListItem,
@@ -29,14 +30,28 @@ export function ItemTable({ items, onActions, onSaved }: ItemTableProps) {
         <table className="w-full text-left text-body-md">
           <thead className="text-label-md text-fg-secondary">
             <tr>
-              <th className="p-2">Name</th>
-              <th className="w-24 p-2">Unit</th>
-              <th className="w-22 p-2">Smallest</th>
-              <th className="w-22 p-2">Largest</th>
-              <th className="w-22 p-2">Step</th>
-              <th className="w-24 p-2">MRP (₹)</th>
-              <th className="w-24 p-2">State</th>
-              <th className="w-12">
+              <th scope="col" className="p-2">
+                Name
+              </th>
+              <th scope="col" className="w-24 p-2">
+                Unit
+              </th>
+              <th scope="col" className="w-22 p-2">
+                Smallest
+              </th>
+              <th scope="col" className="w-22 p-2">
+                Largest
+              </th>
+              <th scope="col" className="w-22 p-2">
+                Step
+              </th>
+              <th scope="col" className="w-24 p-2">
+                MRP (₹)
+              </th>
+              <th scope="col" className="w-24 p-2">
+                State
+              </th>
+              <th scope="col" className="w-12">
                 <span className="sr-only">More</span>
               </th>
             </tr>
@@ -67,17 +82,13 @@ function Row({ item, onActions, onSaved }: RowProps) {
   const { running, failure, run } = useChange();
   const [saved, setSaved] = useState(() => toItemDraft(item));
   const [draft, setDraft] = useState(saved);
+  const [sent, setSent] = useState<ItemDraft>();
 
   // The list was loaded again. Take over what is new, but keep what is being typed.
   const now = toItemDraft(item);
   if (JSON.stringify(now) !== JSON.stringify(saved)) {
-    const isNew = ([key, value]: [string, unknown]) =>
-      JSON.stringify(value) !== JSON.stringify(saved[key as keyof ItemDraft]);
     setSaved(now);
-    setDraft({
-      ...draft,
-      ...Object.fromEntries(Object.entries(now).filter(isNew)),
-    });
+    setDraft(takeOverNew(draft, { saved, now, sent }));
   }
 
   const isChanged = JSON.stringify(draft) !== JSON.stringify(saved);
@@ -87,7 +98,8 @@ function Row({ item, onActions, onSaved }: RowProps) {
   const { mode } = draft;
 
   async function save() {
-    if (!isChanged || !details) return;
+    if (!isChanged || !details || running) return;
+    setSent(draft);
     if (await run("save", () => saveListNode(item, draft.name.trim(), details)))
       onSaved();
   }

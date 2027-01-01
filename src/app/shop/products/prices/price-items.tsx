@@ -3,7 +3,7 @@
 import { CircleCheck } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { Fragment, useState, type ReactNode } from "react";
+import { Fragment, useRef, useState, type ReactNode } from "react";
 import { CARD } from "@/components/card";
 import { EmptyState } from "@/components/empty-state";
 import { ListPage } from "@/components/list-page";
@@ -53,8 +53,8 @@ export function PriceItems({ shopId, links }: PriceItemsProps) {
       ) : left === 0 ? (
         <EmptyState
           icon={CircleCheck}
-          title="Every item has a price"
-          subtitle="Customers see them once the shop is open for orders."
+          title="No items are waiting for a price"
+          subtitle="Customers see the items with a price once the shop is open for orders."
           action={
             <Button asChild>
               <Link href={links.back}>Done</Link>
@@ -230,24 +230,48 @@ function Row({ shopId, item, result, onDone }: RowProps) {
   const [isWrong, setWrong] = useState(false);
   const by = pricedBy(item);
   const [photo] = item.image_urls;
+  const row = useRef<HTMLDivElement>(null);
+
+  /** The box goes away when the item is done. Whoever is in this row goes on to the next box. */
+  function finish(result: string, wasHere: boolean) {
+    const active = document.activeElement;
+    const isHere = active === document.body || row.current?.contains(active);
+    if (wasHere && isHere) {
+      const boxes = [
+        ...document.querySelectorAll<HTMLInputElement>("input[name=price]"),
+      ];
+      const own = boxes.findIndex((box) => row.current?.contains(box));
+      (boxes[own + 1] ?? row.current)?.focus();
+    }
+    onDone(result);
+  }
+  const isHere = () => row.current?.contains(document.activeElement) ?? false;
 
   function save() {
     if (!text.trim()) return;
     const price = toPaise(text);
     setWrong(price === null);
     if (price === null) return;
+    const wasHere = isHere();
     void run("save", async () => {
       if (await priceWaitingItem(item.id, price)) {
         showToast(
           `${item.name} is at the top level of the products: its category can’t hold it any more`,
         );
       }
-      onDone(`${formatPaise(price)} / ${by}`);
+      finish(`${formatPaise(price)} / ${by}`, wasHere);
     });
   }
 
   return (
-    <div className={cn(CARD, "flex flex-col gap-3")}>
+    <div
+      ref={row}
+      tabIndex={-1}
+      className={cn(
+        CARD,
+        "flex flex-col gap-3 outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40",
+      )}
+    >
       <div className="flex items-center gap-3">
         {photo ? (
           <Image
@@ -279,6 +303,10 @@ function Row({ shopId, item, result, onDone }: RowProps) {
             event.preventDefault();
             save();
           }}
+          // Not on the way to "Don't sell": that would save a price nobody wants.
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) save();
+          }}
           className="flex items-start gap-2"
         >
           <div className="min-w-0 flex-1">
@@ -287,13 +315,12 @@ function Row({ shopId, item, result, onDone }: RowProps) {
               aria-label={`Price in rupees for each ${by}, ${item.name}`}
               name="price"
               inputMode="decimal"
-              enterKeyHint="done"
+              enterKeyHint="next"
               autoComplete="off"
               value={text}
               // Not disabled: that would take the keyboard away.
               readOnly={running !== undefined}
               onChange={(event) => setText(event.target.value)}
-              onBlur={save}
               error={
                 isWrong ? "Enter an amount such as 299 or 299.50." : failure
               }
@@ -306,12 +333,13 @@ function Row({ shopId, item, result, onDone }: RowProps) {
             loading={running === "drop"}
             // The box keeps its focus. Otherwise a half-typed price would be saved first.
             onPointerDown={(event) => event.preventDefault()}
-            onClick={() =>
+            onClick={() => {
+              const wasHere = isHere();
               void run("drop", async () => {
                 await dropWaitingItems(shopId, [item.id]);
-                onDone("Left out");
-              })
-            }
+                finish("Left out", wasHere);
+              });
+            }}
           >
             Don’t sell
           </Button>

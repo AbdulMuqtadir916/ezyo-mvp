@@ -363,3 +363,31 @@ export async function deleteListNode(node: {
   await call("delete_list_node", { node_id: node.id });
   void deleteUnusedPhotos(node.image_urls);
 }
+
+type Reloaded = {
+  saved: ItemDraft;
+  now: ItemDraft;
+  /** What the last save sent. */
+  sent?: ItemDraft;
+};
+
+/** Takes over what is new in the loaded list. A field the person has changed since then stays. */
+export function takeOverNew(
+  draft: ItemDraft,
+  { saved, now, sent }: Reloaded,
+): ItemDraft {
+  const isSame = (a: unknown, b: unknown) =>
+    JSON.stringify(a) === JSON.stringify(b);
+  const isNew = ([name, value]: [string, unknown]) => {
+    const key = name as keyof ItemDraft;
+    return (
+      !isSame(value, saved[key]) &&
+      (isSame(draft[key], saved[key]) ||
+        (sent !== undefined && isSame(draft[key], sent[key])))
+    );
+  };
+  return {
+    ...draft,
+    ...Object.fromEntries(Object.entries(now).filter(isNew)),
+  };
+}

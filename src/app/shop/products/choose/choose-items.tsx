@@ -340,7 +340,7 @@ function Box({ checked, isPartly = false, onChange }: BoxProps) {
       type="checkbox"
       checked={checked}
       onChange={(event) => onChange(event.target.checked)}
-      className="size-5 accent-primary-500 outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
+      className="size-5 accent-fg-brand outline-none focus-visible:ring-2 focus-visible:ring-primary-500/40"
     />
   );
 }

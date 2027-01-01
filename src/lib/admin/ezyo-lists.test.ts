@@ -6,6 +6,7 @@ import {
   howItIsSold,
   listNodeAdder,
   nextDraft,
+  takeOverNew,
   toItemDraft,
   type ListItem,
 } from "./ezyo-lists";
@@ -113,4 +114,21 @@ it("saves the changes when an earlier try may have arrived", async () => {
     node_id: "new",
     name: "Fish",
   });
+});
+
+it("keeps what is typed while the list loads again", () => {
+  const saved = toItemDraft(curryCut);
+  const sent = { ...saved, name: "Mutton curry" };
+  const now = { ...saved, name: "Mutton curry", brand: "Ezyo" };
+
+  // Typed on after the save: that stays, and the new brand comes in.
+  const typing = { ...sent, name: "Mutton curry pieces" };
+  expect(takeOverNew(typing, { saved, now, sent })).toEqual({
+    ...now,
+    name: "Mutton curry pieces",
+  });
+  // Nothing typed since: the list wins, also when the server tidied the text.
+  const spaced = { ...sent, name: "Mutton curry " };
+  expect(takeOverNew(spaced, { saved, now, sent: spaced })).toEqual(now);
+  expect(takeOverNew(saved, { saved, now })).toEqual(now);
 });
