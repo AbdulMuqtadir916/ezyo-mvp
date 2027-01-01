@@ -95,7 +95,7 @@ export async function saveCategoryOrder(ids: string[]) {
 export async function deleteShopCategory({ id, image_url }: ShopCategory) {
   await retell(
     getSupabase().from("shop_category").delete().eq("id", id).throwOnError(),
-    { "23503": "There are shops in this category. Hide it instead." },
+    { "23503": "There are shops or items in this category. Hide it instead." },
   );
   if (image_url) void deleteUnusedPhotos([image_url]);
 }

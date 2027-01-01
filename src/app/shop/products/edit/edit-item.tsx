@@ -82,6 +82,7 @@ function EditItemOf({ shop, id }: { shop: MyShop; id: string }) {
       ) : (
         <ItemForm
           editing
+          photoIsOptional={Boolean(data.item.from_list_node_id)}
           shopId={shop.id}
           path={data.path}
           sizeLists={data.sizeLists}

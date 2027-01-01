@@ -27,6 +27,7 @@ import {
   moveItem,
   setHidden,
   setStock,
+  type MoveTarget,
 } from "@/lib/shop/manage";
 import type { MyShop } from "@/lib/shop/my-shop";
 import { deleteUnusedPhotos } from "@/lib/shop/photos";
@@ -233,7 +234,8 @@ type ActionProps = {
   | { href?: undefined; onClick: () => void }
 );
 
-function Action({
+/** A row of the menu. */
+export function Action({
   icon,
   iconClassName,
   busy = false,
@@ -364,11 +366,17 @@ function StockSwitch({
 type MoveTargetsProps = {
   id: string;
   running?: string;
+  load?: (id: string) => Promise<MoveTarget[]>;
   onPick: (parentId: string | null, place: string) => void;
 };
 
-function MoveTargets({ id, running, onPick }: MoveTargetsProps) {
-  const targets = useLoad(id, () => loadMoveTargets(id));
+export function MoveTargets({
+  id,
+  running,
+  load = loadMoveTargets,
+  onPick,
+}: MoveTargetsProps) {
+  const targets = useLoad(id, () => load(id));
 
   if (targets.status === "loading") {
     return (

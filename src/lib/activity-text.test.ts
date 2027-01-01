@@ -579,3 +579,53 @@ describe("the values", () => {
     ).toEqual([["Eggs", 'Shelf life: – → {"days":3}']]);
   });
 });
+
+describe("what a shop takes from Ezyo's list", () => {
+  const row = { id: "eggs", name: "Eggs", unit: "pack", variant_mode: "none" };
+  const node = { ...eggsNode, id: "eggs", name: "Eggs", node_type: "product" };
+  const gone: Change = {
+    entity: "waiting_item",
+    id: "eggs",
+    action: "delete",
+    before: row,
+    after: null,
+  };
+
+  it("is chosen, then gets a price or is left out", () => {
+    expect(line("products", [added("waiting_item", row)])).toBe(
+      "Asha chose Eggs from Ezyo’s list",
+    );
+    expect(line("products", [gone, added("catalog_node", node)])).toBe(
+      "Asha filled in the price of Eggs",
+    );
+    expect(line("products", [gone])).toBe("Asha left out Eggs");
+  });
+});
+
+describe("the lists of Ezyo", () => {
+  const cut = {
+    id: "eggs",
+    name: "Eggs",
+    node_type: "product",
+    parent_id: "dairy",
+    image_urls: [],
+    sort_order: 1,
+    published_at: null,
+  };
+  const sold = { node_id: "eggs", unit: "pack", variant_mode: "none" };
+  const now = { published_at: "2026-12-31T10:00:00+00:00" };
+
+  it("says that it is about a list", () => {
+    expect(
+      line("products", [added("list_node", cut), added("list_item", sold)]),
+    ).toMatch(/^Asha added Eggs.* in Ezyo’s list/);
+    expect(line("products", [changed("list_node", cut, now)])).toBe(
+      "Asha published Eggs in Ezyo’s list",
+    );
+    expect(
+      line("products", [
+        changed("list_node", { ...cut, ...now }, { published_at: null }),
+      ]),
+    ).toBe("Asha made Eggs a draft again in Ezyo’s list");
+  });
+});

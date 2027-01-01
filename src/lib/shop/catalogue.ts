@@ -44,6 +44,8 @@ export type Item = {
   /** Paths in the storage: photoUrl() makes a web address of one. */
   image_urls: string[];
   is_hidden: boolean;
+  /** Where it is in Ezyo's list, when it was copied from there. */
+  from_list_node_id?: string | null;
   /** Null for a category. */
   product_details: ProductDetails | null;
 };
@@ -71,7 +73,7 @@ const selectItems = (shopId: string) =>
   getSupabase()
     .from("catalog_node")
     .select(
-      `id, parent_id, name, image_urls, is_hidden, product_details(
+      `id, parent_id, name, image_urls, is_hidden, from_list_node_id, product_details(
         brand, unit, variant_mode, mrp, selling_price, in_stock,
         size_variant(id, size_template_id, label, mrp, selling_price, in_stock, image_url),
         weight_config(unit, price_per_unit, min_qty, max_qty, step)

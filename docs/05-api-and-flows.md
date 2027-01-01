@@ -190,7 +190,9 @@ These are database functions too. The owner sends the `shop_id` of their shop. T
 - A hidden kind of shop (`is_hidden`) is not offered for a new shop, and customers do not see it among the categories. Its shops keep working and can still be found.
 - `find_words` decide what customers get when they tap a kind of shop that no shop nearby is of: the shops that have a category with one of these words in its name. So "Dairy" finds a grocery shop with a category "Milk". Without words, the name of the kind counts.
 - Otherwise shop categories, Ezyo's size lists and `app_setting` have no function. The app writes the tables, and the database refuses to delete a category or a list that is still used.
-- The app does not let a size go from a list while products have it, because those products could not be saved any more.
+- The database does not let a size go from a list while a product or an item of Ezyo's lists has it, because those could not be saved any more.
+- Ezyo's ready-made lists have their own functions, such as `add_list_item` and `publish_list`. They follow R1 to R4, R7 and R9 with the same messages. All are in [10-catalogue-portal.md](10-catalogue-portal.md#functions).
+- A shop fills its catalogue from Ezyo's list with `list_for_shop`, `fill_shop`, `price_waiting_item` and `drop_waiting_items`. These four also let in a Super Admin. What was copied keeps `from_list_node_id`, so saving twice adds nothing.
 
 ### Subscription
 

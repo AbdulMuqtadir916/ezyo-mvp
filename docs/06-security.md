@@ -28,6 +28,8 @@ Enforced by the database for every request, whichever screen or tool it comes fr
 | subscription | Owner; Super Admin | Super Admin. The owner can only say that it is paid, with `mark_subscription_paid(shop_id)` |
 | catalog_node, product_details, size_variant, weight_config | Everyone, unless hidden. Without a login only shops with a paid subscription. Hidden ones: staff with `catalogue.edit` or `stock.edit`; Super Admin | Database functions only |
 | size_template | Presets: everyone logged in. A shop's own: `catalogue.edit`; Super Admin | A shop's own: `catalogue.edit`. Presets: Super Admin |
+| list_node, list_item | Super Admin | Database functions only, Super Admin |
+| waiting_item | `catalogue.edit` in that shop; Super Admin | Database functions only, the same people |
 | order, order_item, order_event | The customer who placed it; `orders.view`; Super Admin | Database functions only |
 | activity_log | Owner; Super Admin | Nobody; triggers write it |
 
@@ -61,7 +63,7 @@ Customers can look around first and log in when they order ([ADR-021](decisions/
 
 The `catalogue-images` bucket holds category and product photos at `<shop_id>/<file name>`. Anyone can view a photo. Only people with `catalogue.edit` can add or delete one, and only in their own shop's folder. JPEG, PNG or WebP, 2 MB at most.
 
-The pictures of the kinds of shops are Ezyo's own, at `ezyo/<file name>`. Only Super Admins can add or delete those.
+The pictures of the kinds of shops and of Ezyo's ready-made lists are Ezyo's own, at `ezyo/<file name>`. Only Super Admins can add or delete those.
 
 Items and sizes keep only that path, and the database refuses anything outside the folder of their own shop. A photo on another website could tell that site who opens the shop, and could change later. In the app, `photoUrl(path)` in `src/lib/shop/photos.ts` makes the web address.
 

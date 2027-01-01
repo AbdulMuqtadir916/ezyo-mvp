@@ -1,6 +1,6 @@
 # 10. Catalogue portal (design)
 
-The design for [issue 95](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/95), approved by abdul on 31 Dec 2026. **Built so far: part 1, the kinds of shops.** The reasons are in [ADR-028](decisions/ADR-028-shops-start-from-ezyo-lists.md). Each pull request that builds a part moves it into documents 02, 04, 05, 06 and 09.
+The design for [issue 95](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/95), approved by abdul on 31 Dec 2026. **All three parts are built: the kinds of shops, Ezyo's lists with the meat list as drafts, and choosing items with "Needs a price".** The reasons are in [ADR-028](decisions/ADR-028-shops-start-from-ezyo-lists.md). Each pull request that builds a part moves it into documents 02, 04, 05, 06 and 09.
 
 ## In short
 
@@ -52,7 +52,7 @@ Money is in paise, as everywhere. The database also checks:
 - `barcode` is 8, 12, 13 or 14 digits, and unique within a kind of shop.
 - `waiting_item`: one row per shop and Ezyo item.
 - A kind of shop with shops or list items cannot be deleted, only hidden.
-- **Ezyo's size lists:** a size cannot be removed while `size_variant`, `list_item` or `waiting_item` uses it, or saving a price would fail later. Today only the app checks this, and only for `size_variant`. A trigger on `size_template` takes over. Deleting a size list that one of them uses is refused by the foreign keys.
+- **Ezyo's size lists:** a size cannot be removed while `size_variant`, `list_item` or `waiting_item` uses it, or saving a price would fail later. The trigger `keep_used_sizes` on `size_template` checks this. Deleting a size list that one of them uses is refused by the foreign keys.
 
 | Access pattern | Index |
 |---|---|
@@ -92,12 +92,12 @@ Money is in paise, as everywhere. The database also checks:
 | Grocery | grocer, kirana |
 | General | general |
 
-The migration adds the ones that are missing. Others, such as Clothing, start without words. A migration cannot upload files, so a Super Admin uploads the pictures once. Until a kind of shop has one, the old picture is used. The next pull request removes `category-image.ts` with its pictures and the fixed list of names.
+The migration adds the ones that are missing. Others, such as Clothing, start without words. A migration cannot upload files, so a Super Admin uploads the pictures once. Until a kind of shop has one, the old picture is used. `category-image.ts` with the old pictures goes away once every kind of shop has an uploaded one. Without it, Home would lose its pictures until then.
 
 ## Choosing items
 
-1. The Super Admin gets to the screen after adding a shop, and the owner from My shop. While the shop has no products, a card there leads to it. Afterwards, "Add from Ezyo's list" stays on the Products screen, for everyone with `catalogue.edit`.
-2. Each category shows how many of its items are selected, such as "6 of 8". Categories open one at a time.
+1. The Super Admin gets to the screen after adding a shop, and the owner from My shop. While the shop has no products, a card there leads to it. Afterwards, "Add from Ezyo's list" stays on the Products screen while the list has something to add, for everyone with `catalogue.edit`. While every item still needs a price, that screen says so and leads to the prices.
+2. Each category shows how many of its items are selected, such as "6 of 8". Categories open one at a time. A new shop is told at the top that everything is selected. What the shop has already shows a tick and "Already added" instead of a box.
 3. The phone remembers only the ticks that were changed, not every item. For each item the nearest changed tick above it counts, or its own.
 4. The first answer of `list_for_shop` has the time of the database, `as_of`. The phone sends it along when it opens more categories and when it saves. Items published after that time are neither shown nor added. The clock of the phone is never used.
 5. In one transaction, with the shop's catalogue locked:
@@ -107,11 +107,11 @@ The migration adds the ones that are missing. Others, such as Clothing, start wi
 
 ### Filling in a price
 
-- "Needs a price" lists the waiting items by category, with a price box on each row. A row saves by itself, so nothing is lost when the seller stops halfway. My shop shows how many are left.
+- "Needs a price" lists the waiting items by category, with a price box on each row and a button for each main category at the top. A row saves by itself, so nothing is lost when the seller stops halfway. Switching to another app does not save a half-typed price. The row shows the price that is saved, and it can be corrected there. My shop shows how many are left.
 - Saving a price makes the product through the same code as `add_product`, and removes the waiting row. A second tap returns the product of the first.
 - Its categories are found through `from_list_node_id`, also when the seller renamed or moved them. Missing ones are made then, so customers never see an empty category.
 - If the seller changed a category so that a product no longer fits there (R1, R2 or R3), the product goes to the top level, which always takes one (R4), and the seller is told.
-- "Don't sell this" removes the waiting row. The item can be chosen again later.
+- "Don't sell" removes the waiting row, and "Don't sell any" those of a whole main category, after a question. The items can be chosen again later.
 
 ## Functions
 
@@ -120,15 +120,16 @@ As in [ADR-019](decisions/ADR-019-rules-in-database-functions.md), the app canno
 | Function | Who |
 |---|---|
 | `add_list_category(shop_category_id, parent_id, name, image_url?, new_id?)` | Super Admin |
-| `add_list_item(shop_category_id, parent_id, name, details, new_id?)` | Super Admin |
-| `edit_list_node(node_id, name, image_urls, details?)` | Super Admin |
+| `add_list_item(shop_category_id, parent_id, name, details, image_urls?, new_id?)` | Super Admin |
+| `edit_list_node(node_id, name, image_urls?, details?)`: what is left out stays as it is | Super Admin |
 | `move_list_node(node_id, new_parent_id)`, `list_move_targets(node_id)` | Super Admin |
 | `reorder_list_level(shop_category_id, parent_id, node_ids)` | Super Admin |
 | `delete_list_node(node_id)` | Super Admin |
 | `publish_list(node_id, published)`: one item, or everything in a category | Super Admin |
+| `list_categories(shop_category_id)`, `list_sizes()`: the categories of a list, and how long each list is, with the number of published items | Super Admin. Anyone else gets no rows |
 | `list_for_shop(shop_id, parent_id, as_of?)`: published items only, with the number of items in each category, what the shop has, and `as_of` | `catalogue.edit` in that shop; Super Admin |
 | `fill_shop(shop_id, start_with_all, changed_ticks, as_of)` | `catalogue.edit` in that shop; Super Admin |
-| `price_waiting_item(id, price)`, `drop_waiting_item(id)` | `catalogue.edit` in that shop; Super Admin |
+| `price_waiting_item(id, price, replaces?)`: returns the saved price. To correct a price, send the one it replaces; `drop_waiting_items(shop_id, ids)` | `catalogue.edit` in that shop; Super Admin |
 
 - `new_id` is the client key, as in `add_product`: pressing Enter twice adds one item.
 - Super Admins do not have `catalogue.edit` in every shop today, and this does not change. Only the last four functions let them in.
@@ -137,10 +138,10 @@ As in [ADR-019](decisions/ADR-019-rules-in-database-functions.md), the app canno
 
 | Private function | What it does | Used by |
 |---|---|---|
-| `lock_shop(shop_id)` | Locks the shop's catalogue, without asking who is calling | `lock_catalogue`, `fill_shop`, `price_waiting_item`, `drop_waiting_item` |
+| `lock_shop(shop_id)` | Locks the shop's catalogue, without asking who is calling | `lock_catalogue`, `fill_shop`, `price_waiting_item`, `drop_waiting_items` |
 | `insert_node(...)` | Checks R1 to R3 and adds the row, without asking who is calling | `add_node`, `fill_shop`, `price_waiting_item` |
 | `save_details(...)` | Saves unit, price, sizes and weight. Exists, and does not ask either | The same |
-| `require_fill_permission(shop_id)` | Lets in `catalogue.edit` and Super Admins | `list_for_shop`, `fill_shop`, `price_waiting_item`, `drop_waiting_item` |
+| `require_fill_permission(shop_id)` | Lets in `catalogue.edit` and Super Admins | `list_for_shop`, `fill_shop`, `price_waiting_item`, `drop_waiting_items` |
 
 - Each public function checks the permission before the lock and again after it, as today, because it may be taken away while waiting.
 - `add_product` and `add_category` still ask for `catalogue.edit`. Nobody but the database's own functions can call the private ones.
@@ -210,6 +211,53 @@ A suggestion, to be checked with a real shop before it is published. There are 6
 
 **To check with a shop:** which sea fish are sold here, whether curry cut and biryani cut have different prices, the Telugu names, and whether the shops sell buffalo at all. That part stays a draft until then.
 
+## The lists of Fruits, Dairy and Bakery
+
+A suggestion as well: drafts until someone checked them with a real shop. In brackets: how it is sold, for weights the smallest to the largest and the step. They are in `20261231210000_fruit_dairy_bakery_lists.sql`.
+
+Nothing here is sold in sizes. "Needs a price" asks for one price, so half a kilo of cake would cost as much as a kilo. Cakes go by weight, and each pack of milk is an item of its own.
+
+### Fruits
+
+| Category | Items |
+|---|---|
+| Everyday fruits | Yellow banana; Chakkerakeli banana (by the dozen). Apple; Orange; Mosambi/sweet lime; Pomegranate; Guava; Muskmelon; Sapota/chikoo (0.5 to 5 kg, 0.5). Papaya (1 to 5 kg, 0.5). Pineapple (by the piece). Watermelon (2 to 10 kg, 0.5) |
+| Seasonal fruits › Mangoes | Banganapalli mango; Himayat mango; Dasheri mango; Kesar mango; Totapuri mango (1 to 10 kg, 0.5). Raw mango (0.5 to 5 kg, 0.5) |
+| Seasonal fruits › Grapes | Green seedless grapes; Black seedless grapes (0.25 to 5 kg, 0.25) |
+| Seasonal fruits › Other seasonal fruits | Custard apple/sitaphal; Pear (0.5 to 5 kg, 0.5). Jamun/neredu; Jackfruit pieces; Lychee; Plum; Ber/regi pandu (0.25 to 3 kg, 0.25). Strawberry box (by the box). Ice apple/munjalu, 6 (by the pack) |
+| Imported fruits | Kiwi, 3 (by the pack). Dragon fruit; Avocado (by the piece). Blueberry box (by the box). Red globe grapes (0.25 to 5 kg, 0.25). Imported apple; Imported orange (0.5 to 5 kg, 0.5) |
+| Coconut | Tender coconut; Coconut (by the piece) |
+| Cut fruits and juice | Mixed fruit bowl; Cut watermelon; Cut papaya; Cut pineapple (by the bowl). Fresh orange juice; Fresh mosambi juice; Sugarcane juice (by the glass) |
+| Dates and dry fruits | Dates; Almonds; Cashews; Raisins; Pistachios; Dried figs/anjeer; Walnuts (0.25 to 3 kg, 0.25) |
+| Fruit baskets | Small fruit basket; Large fruit basket (by the basket). Pooja fruits set (by the set) |
+
+### Dairy
+
+| Category | Items |
+|---|---|
+| Milk | Toned milk, 500 ml; Toned milk, 1 litre; Full cream milk, 500 ml; Full cream milk, 1 litre; Double toned milk, 500 ml (by the packet). Loose cow milk; Loose buffalo milk (0.5 to 5 litre, 0.5). Flavoured milk, 200 ml (by the bottle) |
+| Curd and buttermilk | Curd, 500 g; Curd, 1 kg; Buttermilk, 200 ml; Sweet lassi, 200 ml (by the packet). Loose curd (0.5 to 5 kg, 0.5). Yogurt cup, 100 g (by the cup) |
+| Paneer and cheese | Loose paneer (0.25 to 3 kg, 0.25). Paneer, 200 g; Malai paneer, 200 g; Cheese slices, 200 g; Cheese cubes, 200 g; Cheese block, 200 g; Mozzarella cheese, 200 g (by the packet) |
+| Butter, ghee and cream | Salted butter, 100 g; Salted butter, 500 g; Fresh cream, 200 ml (by the packet). White butter (0.25 to 2 kg, 0.25). Cow ghee, 500 ml; Cow ghee, 1 litre; Buffalo ghee, 500 ml; Buffalo ghee, 1 litre (by the jar) |
+| Khoya and sweets › Khoya and milk products | Khoya/kova (0.25 to 3 kg, 0.25). Condensed milk, 400 g (by the tin). Milk powder, 500 g (by the packet) |
+| Khoya and sweets › Milk sweets | Doodh peda; Kalakand; Rasgulla; Basundi; Shrikhand (0.25 to 3 kg, 0.25). Rasmalai, 2 (by the pack) |
+| Ice cream and kulfi | Vanilla ice cream, 500 ml; Chocolate ice cream, 500 ml; Butterscotch ice cream, 500 ml; Mango ice cream, 500 ml (by the tub). Malai kulfi (by the piece) |
+| Bread and eggs | White bread; Brown bread (by the packet). Eggs, 6; Eggs, 12; Eggs, 30 (by the pack) |
+
+### Bakery
+
+| Category | Items |
+|---|---|
+| Cakes › Birthday cakes | Chocolate truffle cake; Black forest cake; Butterscotch cake; Pineapple cake; Vanilla cake; Red velvet cake; Fresh fruit cake (0.5 to 5 kg, 0.5). Photo cake (1 to 5 kg, 0.5) |
+| Cakes › Pastries | Chocolate pastry; Black forest pastry; Pineapple pastry; Butterscotch pastry (by the piece) |
+| Cakes › Tea cakes | Plum cake; Sponge cake (0.25 to 3 kg, 0.25). Fruit cake slice; Chocolate muffin; Vanilla cupcake; Chocolate brownie (by the piece) |
+| Bread and buns | White bread; Brown bread; Milk bread (by the packet). Pav, 6; Burger bun, 4 (by the pack). Sweet bun; Cream bun; Dil pasand; Dil khush (by the piece) |
+| Biscuits and rusk | Osmania biscuits; Fruit biscuits; Salt biscuits; Butter biscuits; Coconut biscuits; Cashew biscuits; Chocolate cookies (0.25 to 3 kg, 0.25). Rusk; Khara (by the packet) |
+| Puffs and savouries | Vegetable puff; Egg puff; Chicken puff; Paneer puff; Chicken roll; Vegetable samosa; Onion samosa; Vegetable sandwich; Chicken sandwich; Chicken burger; Vegetable pizza (by the piece) |
+| Party needs | Birthday candles; Party caps, 10; Balloons, 25 (by the pack). Number candle; Cake knife; Party popper (by the piece) |
+
+**To check with a shop:** what is sold by the kilo, the piece or the dozen; the pack sizes of milk and curd; whether loose milk is sold; whether ice cream can be delivered without melting; and which cakes need a day's notice or come without egg.
+
 ## Room for the next issues
 
 - **Item fields ([#108](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/108)):** the values of a field sit beside `list_item`, `waiting_item` and `product_details`, and are copied with the item. No table here has to change its shape.
@@ -229,7 +277,7 @@ New files only, and nothing that exists is removed or renamed. The live app keep
 | # | What | Done when |
 |---|---|---|
 | 1 | Kinds of shops: picture, order, hidden; the Catalogue tab; pictures for customers | A Super Admin adds and hides one without code |
-| 2 | Ezyo's lists: tables, functions, the Items screens; `category-image.ts` goes away | Many items can be added in a row, and drafts stay hidden |
-| 3 | Choosing items and "Needs a price", with the meat list as drafts | A new meat shop is filled, and saving twice makes no duplicates |
+| 2 | Ezyo's lists: tables, functions, the Items screens, and the meat list as drafts | Many items can be added in a row, and drafts stay hidden |
+| 3 | Choosing items and "Needs a price" | A new meat shop is filled, and saving twice makes no duplicates |
 
 Each has database tests for who may do what, and is tried at 390px and at computer width. Together the tests cover R1 to R4, R7 and R9 in the lists, drafts, copying, saving twice, items without a price, a Super Admin who fills a shop, a size that is still used, and a shop that stays the same when the list changes.
