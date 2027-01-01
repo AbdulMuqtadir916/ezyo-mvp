@@ -260,7 +260,7 @@ Nothing here is sold in sizes. "Needs a price" asks for one price, so half a kil
 
 ## Room for the next issues
 
-- **Item fields ([#108](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/108)):** the values of a field sit beside `list_item`, `waiting_item` and `product_details`, and are copied with the item. No table here has to change its shape.
+- **Item fields ([#108](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/108)):** the values are copied with the item. `list_item` and `waiting_item` each get one column for them. The design is in [11-item-fields.md](11-item-fields.md).
 - **Grocery ([#109](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/109)):** the import finds an item by `barcode`. Lists load category by category, and saving sends only changed ticks. Still to measure there: copying 25,000 items in one go, because each new row also writes a line in the activity log.
 
 ## Migrations
