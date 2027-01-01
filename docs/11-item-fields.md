@@ -42,7 +42,7 @@ Approving this design means yes to each suggestion, unless the review says other
 
 | Table | New column | Notes |
 |---|---|---|
-| list_item | field_values (JSON) | `{"<field id>": value}`. Only Super Admins read this table |
+| list_item | field_values (JSON) | `{"<field id>": value}`. Only Super Admins read this table, and `list_for_shop` leaves the column out |
 | waiting_item | field_values (JSON) | The copy, until the item has a price |
 
 Two active fields cannot have the same name, ignoring capitals, when they can appear in the same form.
@@ -115,6 +115,7 @@ Saving an item takes a share lock on the fields it fills in, and removing a fiel
 | `add_product`, `edit_product`: with `field_values` | `catalogue.edit`, as today |
 | `add_list_item`, `edit_list_node`: `field_values` inside `details`. What is left out stays | Super Admin, as today |
 | `fill_shop`, `price_waiting_item`: copy the values, same arguments as today | As today |
+| `list_for_shop`: leaves out `field_values`. Today it sends every column of `list_item`, so the migration that adds the column also changes this function | As today |
 | `details_missing(catalog_node)`: read like a column | Only for people of the shop and Super Admins. Empty for anyone else |
 
 ## Screens
@@ -151,4 +152,4 @@ They reach the database as abdul decides for each pull request: after the approv
 | 2 | Values of products: saving, the seller's forms, "Details missing", and what customers see | The server refuses a missing mandatory field or a wrong type, and a private field never reaches a customer |
 | 3 | Values in Ezyo's list, and copying them to shops | A value of a ready-made item arrives in the shop, with and without an MRP |
 
-The database tests cover who may change fields, each type, mandatory fields on a new and an old item, archive and restore, a field of another kind of shop, a deleted field or choice that is used, what customers can read with and without signing in, and copying.
+The database tests cover who may change fields, each type, mandatory fields on a new and an old item, archive and restore, a field of another kind of shop, a deleted field or choice that is used, what customers can read with and without signing in, that `list_for_shop` does not return the values, and copying.
