@@ -13,16 +13,16 @@ Shops deliver themselves and customers pay cash or UPI at the door. Pilot: 10 sh
 | [docs/01-problem-and-scope.md](docs/01-problem-and-scope.md) | Why we build it, for whom, success metrics, scope, constraints and risks | abdul | 2026-12-27 |
 | [docs/02-requirements.md](docs/02-requirements.md) | Journeys, functional requirements, quality targets, acceptance criteria | abdul | 2026-12-29 |
 | [docs/03-architecture.md](docs/03-architecture.md) | How the system fits together, capacity, containers, failure points | abdul | 2026-12-27 |
-| [docs/04-data-model.md](docs/04-data-model.md) | Tables, relationships, indexes, consistency | abdul | 2026-12-29 |
-| [docs/05-api-and-flows.md](docs/05-api-and-flows.md) | API surface, order state machine, sequence and class diagrams | abdul | 2026-12-29 |
-| [docs/06-security.md](docs/06-security.md) | Auth, RLS, roles, personal data, secrets | abdul | 2026-12-29 |
+| [docs/04-data-model.md](docs/04-data-model.md) | Tables, relationships, indexes, consistency | abdul | 2026-12-31 |
+| [docs/05-api-and-flows.md](docs/05-api-and-flows.md) | API surface, order state machine, sequence and class diagrams | abdul | 2026-12-31 |
+| [docs/06-security.md](docs/06-security.md) | Auth, RLS, roles, personal data, secrets | abdul | 2026-12-31 |
 | [docs/07-operations.md](docs/07-operations.md) | Environments, reliability, observability, launch runbook, cut order | abdul | 2026-12-22 |
 | [docs/08-team-and-plan.md](docs/08-team-and-plan.md) | Team, milestones, update channels | abdul | 2026-12-22 |
-| [docs/09-design-system.md](docs/09-design-system.md) | Colours, type, components, screen list, approved colour fixes | abdul | 2026-12-29 |
-| [docs/10-catalogue-portal.md](docs/10-catalogue-portal.md) | Design of the Catalogue portal and ready-made lists, built | abdul | 2026-12-31 |
-| [docs/11-item-fields.md](docs/11-item-fields.md) | Design of the item fields, such as GST, not built yet | abdul | 2027-01-01 |
+| [docs/09-design-system.md](docs/09-design-system.md) | Colours, type, components, screen list, approved colour fixes | abdul | 2026-12-31 |
+| [docs/10-catalogue-portal.md](docs/10-catalogue-portal.md) | Design of the Catalogue portal and ready-made lists, built | abdul | 2027-01-01 |
+| [docs/11-item-fields.md](docs/11-item-fields.md) | Design of the item fields, such as GST, not built yet | abdul | 2027-01-02 |
 | [docs/design.json](docs/design.json) | The studio project, for importing again | abdul | 2026-12-22 |
-| [docs/decisions/](docs/decisions/) | 26 decision records (ADRs) | abdul | 2026-12-28 |
+| [docs/decisions/](docs/decisions/) | 26 decision records (ADRs) | abdul | 2027-01-01 |
 | [docs/source/](docs/source/) | The two specs and the design system | abdul | 2026-12-26 |
 | [supabase/README.md](supabase/README.md) | How to run the database on your computer, and its tests | Arbaz | 2026-12-24 |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Branches, pull requests, issues | abdul | 2026-12-22 |
