@@ -21,6 +21,8 @@ select set_has(
     ('list_node', 'id shop_category_id parent_id node_type name image_urls sort_order depth published_at'),
     ('list_item', 'node_id shop_category_id brand unit variant_mode mrp barcode size_template_id sizes min_qty max_qty step'),
     ('waiting_item', 'id shop_id from_list_node_id path name image_urls brand unit variant_mode size_template_id sizes min_qty max_qty step sort_order created_at'),
+    ('item_field', 'id code name help_text field_type choices retired_choices for_all_shops show_to_customers sort_order archived_at'),
+    ('item_field_category', 'field_id shop_category_id'),
     ('order', 'id idempotency_key shop_id customer_id status items_total delivery_fee grand_total payment_method payment_method_recorded reject_reason cancel_reason cancelled_by fulfilment delivery_address_snapshot created_at accept_deadline confirm_deadline'),
     ('order_item', 'id order_id node_id size_variant_id quantity ordered_weight actual_weight name_snapshot unit_price line_total removed_by_seller'),
     ('order_event', 'id order_id from_status to_status actor_id created_at'),

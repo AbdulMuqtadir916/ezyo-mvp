@@ -146,8 +146,8 @@ function CategorySheet({
       >
         {() => (
           <p className="text-body-md text-fg-secondary">
-            This only works when it has no shops and no items. You can also hide
-            it.
+            This only works when it has no shops, items or fields. You can also
+            hide it.
           </p>
         )}
       </QuestionSheet>

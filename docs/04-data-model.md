@@ -12,6 +12,8 @@ erDiagram
   profiles ||--o{ order : places
   profiles ||--o{ device : "gets push on"
   shop_category ||--o{ shop : classifies
+  item_field ||--o{ item_field_category : "only for"
+  shop_category ||--o{ item_field_category : "has fields"
   shop ||--o{ catalog_node : has
   catalog_node ||--o{ catalog_node : parent
   catalog_node ||--o| product_details : "if product"
@@ -49,6 +51,8 @@ erDiagram
 | list_node | id, shop_category_id, parent_id?, node_type (category/product), name, image_urls[], sort_order, depth, published_at? | Ezyo's ready-made list for one kind of shop, shaped like `catalog_node` and with the same rules. Only items have `published_at`, and empty means draft. See [10-catalogue-portal.md](10-catalogue-portal.md) |
 | list_item | node_id, shop_category_id, brand?, unit, variant_mode (none/size/weight), mrp?, barcode?, size_template_id?, sizes[], min_qty?, max_qty?, step? | 1:1 with an item in `list_node`. No selling price: that is up to each shop |
 | waiting_item | id, shop_id, from_list_node_id, path (JSON), name, image_urls[], brand?, unit, variant_mode, size_template_id?, sizes[], min_qty?, max_qty?, step?, sort_order, created_at | An item that a shop chose from Ezyo's list and that needs a price. A full copy. Customers can't see it. With a price it becomes a product with the same id |
+| item_field | id, code?, name, help_text?, field_type (text/number/choice/yes_no/date), choices[], retired_choices[], for_all_shops, show_to_customers, sort_order, archived_at? | A detail of an item that a Super Admin adds, such as the GST rate. Only Ezyo's standard fields have a `code`. Their values come in part 2 of [11-item-fields.md](11-item-fields.md) |
+| item_field_category | field_id, shop_category_id | The kinds of shops a field is for, when it is not for all |
 | order | id, idempotency_key (unique), shop_id, customer_id, status, items_total, delivery_fee, grand_total, payment_method, payment_method_recorded?, reject_reason?, cancel_reason?, cancelled_by?, fulfilment, delivery_address_snapshot?, created_at, accept_deadline, confirm_deadline? | `payment_method` is what the customer chose, `payment_method_recorded` what the seller took at the door. When the customer marks a pickup it is what they chose, and the seller can correct it. `fulfilment` never changes, and a pickup has no `delivery_fee` and no `delivery_address_snapshot`. Staff need a `cancel_reason` |
 | order_item | id, order_id, node_id?, size_variant_id?, quantity?, ordered_weight?, actual_weight?, name_snapshot, unit_price, line_total, removed_by_seller | Snapshot at order time. `node_id` empties if the product is deleted later; the snapshot stays |
 | order_event | id, order_id, from_status?, to_status, actor_id?, created_at | Status history and dashboard timings. No actor means the timeout job did it |

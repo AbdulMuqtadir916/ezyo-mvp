@@ -133,6 +133,7 @@ From the customer mock-ups of 24 Dec 2026 (Home, Shop, Cart, Checkout), which ab
 | Owner | Dashboard, activity log, subscription | Numbers, history, payment status | Stat cards, list rows | Light theme |
 | Super Admin | Catalogue | The kinds of shops: picture, name, order, shown or hidden, and the words that find them | Cards with a picture, bottom sheet with a photo and a switch, rows to drag | Light theme |
 | Super Admin | Catalogue, Items | Ezyo's ready-made list for each kind of shop: categories and items, drafts and published | Breadcrumb, cards, bottom sheet, rows to drag. From tablet width a table with cells to type in, and a form that is ready for the next item after Enter | Light theme |
+| Super Admin | Catalogue, Fields | The details of an item that sellers fill in: type, choices, kinds of shops, shown to customers or not | Cards with badges, bottom sheet with chips and switches, rows to drag | Light theme |
 | Super Admin, seller | Choose items | Ezyo's list for this kind of shop, with ticks and counts | Cards that open in place, checkboxes, navy bar at the bottom | Light theme |
 | Super Admin, seller | Needs a price | The chosen items without a price, by category. A row saves by itself | Cards, input | Light theme |
 | Super Admin | Shops, size templates, settings | Run the platform | Cards, forms, bottom sheet | Light theme |

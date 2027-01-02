@@ -1,6 +1,6 @@
 # 11. Item fields (design)
 
-The design for [issue 108](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/108). **Proposed, nothing is built yet.** It builds on the [Catalogue portal](10-catalogue-portal.md). The reasons are in [ADR-029](decisions/ADR-029-item-fields-in-rows.md). Each pull request that builds a part also updates documents 02, 04, 05, 06 and 09.
+The design for [issue 108](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/108). **Part 1 is built: the fields themselves.** Sellers and customers do not see them yet. It builds on the [Catalogue portal](10-catalogue-portal.md). The reasons are in [ADR-029](decisions/ADR-029-item-fields-in-rows.md). Each pull request that builds a part also updates documents 02, 04, 05, 06 and 09.
 
 ## In short
 
@@ -72,7 +72,7 @@ An empty value is no row, and no key in the JSON.
 | Archive and restore | Yes, except GST rate and HSN code. The values stay, and come back with it |
 | Delete | Only a field without any value: in a product, a waiting item or Ezyo's list. Never GST rate or HSN code |
 
-**A choice that is no longer offered,** such as an old GST rate: items that have it keep it, can still be edited, and count as filled in. No other item can get it. So "Make a copy", and copying from Ezyo's list to a shop, leave it out. Such a copy shows "Details missing" when the field is mandatory.
+**A choice that is no longer offered,** such as an old GST rate: items that have it keep it, can still be edited, and count as filled in. No other item can get it. Copying from Ezyo's list to a shop leaves it out, and the item then shows "Details missing" when the field is mandatory. "Make a copy" opens Add item with that field empty, and a mandatory one needs a new value before saving.
 
 Saving an item takes a share lock on the fields it fills in, and removing a field, or removing or retiring a choice, takes the full lock. So a value cannot arrive for a field or a choice that is just going away.
 
@@ -163,7 +163,7 @@ They reach the database as abdul decides for each pull request: after the approv
 
 | # | What | Done when |
 |---|---|---|
-| 1 | The fields: tables, access rules, GST rate and HSN code, and the Fields screen. The switch "Mandatory" comes in part 2 | A Super Admin adds a field of each type without code |
+| 1 | The fields: tables, access rules, GST rate and HSN code, and the Fields screen. The column and switch "Mandatory", the question before a field is shown to customers, and reading fields as a customer come in part 2 | A Super Admin adds a field of each type without code |
 | 2 | Values of products: saving, the seller's forms, "Details missing", and what customers see | The server refuses a missing mandatory field or a wrong type, and a private field never reaches a customer |
 | 3 | Values in Ezyo's list, and copying them to shops | A value of a ready-made item arrives in the shop, with and without an MRP |
 

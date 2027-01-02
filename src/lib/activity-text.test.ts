@@ -602,6 +602,47 @@ describe("what a shop takes from Ezyo's list", () => {
   });
 });
 
+describe("the fields of items", () => {
+  const spice = {
+    id: "spice",
+    code: null,
+    name: "Spice",
+    field_type: "choice",
+    choices: ["Mild", "Hot"],
+    retired_choices: [],
+    for_all_shops: true,
+    show_to_customers: false,
+    sort_order: 3,
+    archived_at: null,
+  };
+  const kind = { field_id: "spice", shop_category_id: "bakery" };
+
+  it("are added, changed, archived and put in order", () => {
+    const entry = (after: Record<string, unknown>) =>
+      line("products", [changed("item_field", spice, after)]);
+    expect(line("products", [added("item_field", spice)])).toBe(
+      "Asha added the item field Spice",
+    );
+    expect(entry({ retired_choices: ["Mild"], show_to_customers: true })).toBe(
+      "Asha changed the item field Spice: no longer offered Mild and shown to customers",
+    );
+    expect(entry({ archived_at: "2027-01-02T10:00:00+00:00" })).toBe(
+      "Asha archived the item field Spice",
+    );
+    expect(entry({ sort_order: 1 })).toBe(
+      "Asha changed the order of the item fields",
+    );
+    expect(
+      line("products", [
+        changed("item_field", spice, { for_all_shops: false }),
+        added("item_field_category", kind),
+      ]),
+    ).toMatch(
+      /^Asha changed the item field Spice.*not for all shops and now for /,
+    );
+  });
+});
+
 describe("the lists of Ezyo", () => {
   const cut = {
     id: "eggs",
