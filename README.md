@@ -97,6 +97,7 @@ No open issues.
 | [ADR-019](docs/decisions/ADR-019-rules-in-database-functions.md) | Catalogue and order rules run as database functions | Proposed |
 | [ADR-021](docs/decisions/ADR-021-look-around-without-signing-in.md) | Look around without signing in; log in to order | Accepted |
 | [ADR-022](docs/decisions/ADR-022-google-maps.md) | Google Maps for the map, the search and the address | Accepted |
+| [ADR-023](docs/decisions/ADR-023-two-environments.md) | Two environments: development and production | Accepted |
 | [ADR-026](docs/decisions/ADR-026-pay-to-a-phone-number.md) | Pay the shop by phone number, UPI ID or QR code | Accepted |
 | [ADR-028](docs/decisions/ADR-028-shops-start-from-ezyo-lists.md) | Shops start from Ezyo's ready-made lists | Accepted |
 
@@ -105,7 +106,7 @@ No open issues.
 
 Names only. Values live in Vercel; never put them in git, an issue, Slack or a prompt.
 
-**One environment for now:** Production, previews and laptops all use the same Supabase and Firebase projects. Use only test data, and clear it before the first real shop is added ([how](supabase/README.md#test-data)).
+**Two environments:** Every Supabase, Firebase and webhook variable has two values in Vercel: one for Production, and one for Preview and Development. Laptops use the development values. Test data and test phone numbers belong only in development ([ADR-023](docs/decisions/ADR-023-two-environments.md)).
 
 **Public:** readable in the browser. The `NEXT_PUBLIC_` prefix is required.
 

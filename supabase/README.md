@@ -12,15 +12,30 @@ You need Docker running and Node. The first start downloads about 1.3 GB.
 | `npx supabase@3.7.0 test db` | Runs the tests in `tests/` |
 | `npx supabase@3.7.0 migration new <name>` | Makes the next migration file |
 
-Never edit a migration that has been applied to the shared database. Add a new one.
+Never edit a migration that has been applied to development or production. Add a new one.
 
-These commands touch only your computer. To apply merged migrations to the shared database, run `npx supabase@3.7.0 login` and `npx supabase@3.7.0 link` once, then `npx supabase@3.7.0 db push --remote`. Add `--dry-run` to see what it would do, and `--include-seed` to load the test data as well.
+These commands touch only your computer. To apply migrations to the development database, run `npx supabase@3.7.0 login` and `npx supabase@3.7.0 link` once, then `npx supabase@3.7.0 db push --remote`. Add `--dry-run` to see what it would do, and `--include-seed` to load the test data as well.
+
+Stay linked to development. For production, link to it, push the migration that abdul said yes to, and link back to development right after. Never use `--include-seed` there.
+
+## Setting up production
+
+The current Supabase and Firebase projects become development. Production gets new ones. The live site keeps running on the old projects until step 6.
+
+1. **Supabase:** make a project in Mumbai. Link to it, run `db push --remote --dry-run`, then `db push --remote`, without `--include-seed`. Link back to development.
+2. **Firebase:** make a project on the Blaze plan. Turn on Phone sign-in, allow SMS only to India, add the live address to the authorised domains, and make a web app, a Web Push key and a service account key. Add no test phone numbers.
+3. **Connect them:** in the new Supabase project, add the new Firebase project under third-party auth. Without this, login works but every page stays empty.
+4. **Vercel:** limit the current value of every `SUPABASE`, `FIREBASE` and `DATABASE_WEBHOOK_SECRET` variable to Preview and Development. Add the new values for Production only, with a new webhook secret.
+5. **Vault:** put `push_url` and `push_secret` into the new database ([Push alerts](#push-alerts)).
+6. **Redeploy** production in Vercel, so that it takes the new values. Then remove `push_url` and `push_secret` from the development database, because they point to the live site.
+7. **First Super Admin:** see [below](#the-first-super-admin). Then put Ezyo's own UPI ID into `ezyo_upi_id` in the table `app_setting`. The one from the migration is made up.
+8. **Check** on two phones: login with a real SMS, an order, and the alert. The test numbers must not be able to log in on the live site.
 
 ## Push alerts
 
 After every change of an order, the database calls the app, and the app sends the push alerts. It finds the address and the secret in the Vault. Until both are there, no alerts are sent and everything else works.
 
-Do this once, in the SQL editor of Supabase. Never put the secret in a file:
+Do this once in production, in the SQL editor of Supabase. Never put the secret in a file:
 
 ```sql
 select vault.create_secret('https://ezyo-mvp.vercel.app/api/hooks/order-event', 'push_url');
@@ -31,7 +46,7 @@ To see why alerts do not arrive: `select status_code, error_msg, created from ne
 
 ## Test data
 
-`seed.sql` has two shops with products in all three variant modes, and eight people. The phone numbers are fictional. Firebase lets each one log in with a fixed code instead of an SMS.
+Only for development and laptops, never for production. `seed.sql` has two shops with products in all three variant modes, and eight people. The phone numbers are fictional. Firebase lets each one log in with a fixed code instead of an SMS.
 
 | Phone number | Who |
 |---|---|
@@ -47,13 +62,6 @@ To see why alerts do not arrive: `select status_code, error_msg, created from ne
 The codes are set in Firebase, under the test numbers for phone sign-in. Give every number its own random code, never one like 123456: anyone can read the numbers here, so the code is all that protects the Super Admin. This repository is public, so never write a code here, in an issue or in a prompt.
 
 Fresh Basket is open all day. Style Corner has a lunch break and is closed on Sundays.
-
-**Before the first real shop is added ([#36](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/36)), all of this has to go**, because the first person is a Super Admin:
-
-1. Rebuild the shared database from empty, without the test data (`--no-seed`). Ask abdul first, it deletes everything. Deleting single people does not work: shops, orders and the log point at them. The shop categories and size templates come back by themselves, because a migration adds them.
-2. Delete the test numbers in Firebase.
-3. Make the first real Super Admin.
-4. Put Ezyo's own UPI ID into `ezyo_upi_id` in the table `app_setting`. The one from the migration is made up, so a shop cannot pay to it.
 
 ## The first Super Admin
 

@@ -67,7 +67,7 @@ The app runs without any environment variables; Sentry and PostHog then stay off
 **Never**
 - Push to `main`, force-push, or merge or approve a pull request. abdul reviews every one.
 - Put a key, password or token in code, a commit, an issue or a prompt. Secrets live only in Vercel environment variables. The Supabase service key and Firebase admin key never reach the browser.
-- Run commands against the production database. Exception until launch (Wed 30 Dec 2026): there is one shared database, so you may apply migration files from the repo and load test data. Ask before resetting it or dropping anything. The exception ends when real customers are on it.
+- Run commands against the production database. It holds real shops and customers. Only a migration of an approved pull request goes there, and only after abdul says yes to that one. You may apply migration files from the repo and load test data in the development database. Ask before resetting it or dropping anything. Check which project the Supabase CLI is linked to before every `--remote` command.
 - Use real customer phone numbers and addresses as test data.
 - Edit a migration that has already been applied. Add a new one.
 - Turn off row-level security, a type check or a test to make something pass.
