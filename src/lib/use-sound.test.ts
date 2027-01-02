@@ -10,6 +10,7 @@ vi.mock("@/lib/sounds", async (original) => ({
 }));
 
 let phone: Map<string, string>;
+let now = 0;
 /** The app as it opens: with what the phone has saved, and still silent. */
 async function open() {
   vi.resetModules();
@@ -18,6 +19,7 @@ async function open() {
 
 beforeEach(() => {
   started.length = 0;
+  now = 0;
   phone = new Map();
   vi.stubGlobal("localStorage", {
     getItem: (key: string) => phone.get(key) ?? null,
@@ -27,9 +29,17 @@ beforeEach(() => {
     "AudioContext",
     class {
       state = "suspended";
+      get currentTime() {
+        return now;
+      }
       async resume() {
         this.state = "running";
       }
+      async suspend() {
+        this.state = "suspended";
+      }
+      addEventListener() {}
+      removeEventListener() {}
     },
   );
 });
@@ -40,7 +50,7 @@ it("plays the alarm for a shop and a softer one for a customer, until another is
   expect(chosenSound("customer")).toBe("ezyo");
   // From an older or newer version of the app, and one that customers can't pick.
   phone.set("ezyo.sound.shop", "trumpet");
-  phone.set("ezyo.sound.customer", "alarm");
+  phone.set("ezyo.sound.customer", "siren");
   expect(chosenSound("shop")).toBe("alarm");
   expect(chosenSound("customer")).toBe("ezyo");
 });
@@ -53,6 +63,19 @@ it("still knows the choice when Ezyo opens again", async () => {
   await tryOut("bell");
   ring("shop");
   expect(started).toEqual(["bell", "bell ends", "door"]);
+});
+
+it("lets only shops select the siren and restores it for incoming orders", async () => {
+  const { SOUNDS_FOR, chooseSound, tryOut } = await open();
+  expect(SOUNDS_FOR.shop).toContain("siren");
+  expect(SOUNDS_FOR.customer).not.toContain("siren");
+  await tryOut("siren");
+  chooseSound("shop", "siren");
+  const { chosenSound, ring, tryOut: preview } = await open();
+  expect(chosenSound("shop")).toBe("siren");
+  await preview("bell");
+  ring("shop");
+  expect(started).toEqual(["siren", "bell", "bell ends", "siren"]);
 });
 
 it("does not cut off the alarm of a shop for a customer's sound", async () => {
@@ -98,6 +121,30 @@ it("does not start a sound after the sheet has closed", async () => {
   ring("shop");
   await isLate;
   expect(started).toEqual(["door", "door ends", "alarm"]);
+});
+
+it("ends the alarm when someone taps the page, but not in its first second", async () => {
+  let tap = () => {};
+  vi.stubGlobal("document", {
+    addEventListener: (_type: string, listener: () => void) => {
+      tap = listener;
+    },
+    removeEventListener: () => {},
+  });
+  const { ring, turnOn } = await open();
+  const turnOff = turnOn(() => {});
+  now = 5;
+  ring("shop");
+  now = 5.5;
+  tap();
+  expect(started).toEqual(["alarm"]);
+  now = 7;
+  tap();
+  tap();
+  expect(started).toEqual(["alarm", "alarm ends"]);
+  ring("shop");
+  turnOff();
+  expect(started).toEqual(["alarm", "alarm ends", "alarm", "alarm ends"]);
 });
 
 it("stays silent until the person has tapped the page", async () => {
