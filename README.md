@@ -19,7 +19,8 @@ Shops deliver themselves and customers pay cash or UPI at the door. Pilot: 10 sh
 | [docs/07-operations.md](docs/07-operations.md) | Environments, reliability, observability, launch runbook, cut order | abdul | 2026-12-22 |
 | [docs/08-team-and-plan.md](docs/08-team-and-plan.md) | Team, milestones, update channels | abdul | 2026-12-22 |
 | [docs/09-design-system.md](docs/09-design-system.md) | Colours, type, components, screen list, approved colour fixes | abdul | 2026-12-22 |
-| [docs/10-catalogue-portal.md](docs/10-catalogue-portal.md) | Design of the Catalogue portal and ready-made lists, not built yet | abdul | 2026-12-31 |
+| [docs/10-catalogue-portal.md](docs/10-catalogue-portal.md) | Design of the Catalogue portal and ready-made lists, built | abdul | 2026-12-31 |
+| [docs/11-item-fields.md](docs/11-item-fields.md) | Design of the item fields, such as GST, not built yet | abdul | 2027-01-01 |
 | [docs/design.json](docs/design.json) | The studio project, for importing again | abdul | 2026-12-22 |
 | [docs/decisions/](docs/decisions/) | 19 decision records (ADRs) | abdul | 2026-12-22 |
 | [docs/source/](docs/source/) | The two specs and the design system | abdul | 2026-12-22 |
