@@ -1,6 +1,6 @@
 # ADR-029: Item fields are data, and their values are rows
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2027-01-01
 - **Decider:** abdul
 
