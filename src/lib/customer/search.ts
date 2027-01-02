@@ -1,7 +1,7 @@
 import { getSupabase } from "@/lib/supabase/client";
 import { loadProducts } from "./browse";
-import { findCategory } from "./category-image";
 import type { NearbyShop } from "./nearby-shops";
+import { isOfKind, type ShopKind } from "./shop-kinds";
 import { findSimilar } from "./similar";
 
 const MOST_RESULTS = 200;
@@ -57,15 +57,16 @@ export async function searchShops(shops: NearbyShop[], text: string) {
   return { found: fitting, onlySimilar };
 }
 
-/** Which of these shops sell something in such a category. */
-export async function findShopsWith(shopIds: string[], category: string) {
+/** Which of these shops sell something in a category of this kind. */
+export async function findShopsWith(
+  shopIds: string[],
+  kind: Pick<ShopKind, "name" | "find_words">,
+) {
   const names = await Promise.all(shopIds.map((id) => loadNames(id)));
   return new Set(
     names
       .flat()
-      .filter(
-        ({ productId, name }) => !productId && findCategory([name], category),
-      )
+      .filter(({ productId, name }) => !productId && isOfKind(name, kind))
       .map(({ shopId }) => shopId),
   );
 }

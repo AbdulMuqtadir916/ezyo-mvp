@@ -1,6 +1,12 @@
 "use client";
 
-import { ChartNoAxesColumn, History, Settings, Store } from "lucide-react";
+import {
+  ChartNoAxesColumn,
+  History,
+  Settings,
+  Shapes,
+  Store,
+} from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/components/auth-provider";
 import { PhoneNav, type Tab } from "@/components/bottom-nav";
@@ -9,6 +15,7 @@ import { HeaderBar } from "@/components/site-header";
 const TABS: Tab[] = [
   { href: "/admin", label: "Dashboard", icon: ChartNoAxesColumn },
   { href: "/admin/shops", label: "Shops", icon: Store },
+  { href: "/admin/catalogue", label: "Catalogue", icon: Shapes },
   { href: "/admin/activity", label: "Activity", icon: History },
   { href: "/admin/manage", label: "Manage", icon: Settings },
 ];

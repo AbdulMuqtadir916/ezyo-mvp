@@ -3,13 +3,13 @@
 A mobile web app where neighbourhood shops list their catalogue and customers order in the app instead of phoning.
 Shops deliver themselves and customers pay cash or UPI at the door. Pilot: 10 shops and 100 customers.
 
-**Status:** M8 Launch, due today, Wed 30 Dec 2026 · M7 Test day and M6 Finish and real data are past their dates with 0 of 1 and 7 of 9 done · M4 Order loop and M5 Staff, admin and logs are past their dates with one test left each · 12 issues open, 37 closed
+**Status:** M8 Launch was due Wed 30 Dec 2026 and is still open, with the steps before it: M7 Test day 0 of 1, M6 Finish and real data 7 of 9, M4 Order loop and M5 Staff, admin and logs one test left each · 14 issues open, 39 closed
 
-## Documents (17)
+## Documents (19)
 
 | File | What it answers | Owner | Last updated |
 |---|---|---|---|
-| [README.md](README.md) | What Ezyo is, who builds it, where everything is | abdul | 2026-12-30 |
+| [README.md](README.md) | What Ezyo is, who builds it, where everything is | abdul | 2027-01-02 |
 | [docs/01-problem-and-scope.md](docs/01-problem-and-scope.md) | Why we build it, for whom, success metrics, scope, constraints and risks | abdul | 2026-12-27 |
 | [docs/02-requirements.md](docs/02-requirements.md) | Journeys, functional requirements, quality targets, acceptance criteria | abdul | 2026-12-29 |
 | [docs/03-architecture.md](docs/03-architecture.md) | How the system fits together, capacity, containers, failure points | abdul | 2026-12-27 |
@@ -19,8 +19,10 @@ Shops deliver themselves and customers pay cash or UPI at the door. Pilot: 10 sh
 | [docs/07-operations.md](docs/07-operations.md) | Environments, reliability, observability, launch runbook, cut order | abdul | 2026-12-22 |
 | [docs/08-team-and-plan.md](docs/08-team-and-plan.md) | Team, milestones, update channels | abdul | 2026-12-22 |
 | [docs/09-design-system.md](docs/09-design-system.md) | Colours, type, components, screen list, approved colour fixes | abdul | 2026-12-29 |
+| [docs/10-catalogue-portal.md](docs/10-catalogue-portal.md) | Design of the Catalogue portal and ready-made lists, built | abdul | 2026-12-31 |
+| [docs/11-item-fields.md](docs/11-item-fields.md) | Design of the item fields, such as GST, not built yet | abdul | 2027-01-01 |
 | [docs/design.json](docs/design.json) | The studio project, for importing again | abdul | 2026-12-22 |
-| [docs/decisions/](docs/decisions/) | 24 decision records (ADRs) | abdul | 2026-12-28 |
+| [docs/decisions/](docs/decisions/) | 26 decision records (ADRs) | abdul | 2026-12-28 |
 | [docs/source/](docs/source/) | The two specs and the design system | abdul | 2026-12-26 |
 | [supabase/README.md](supabase/README.md) | How to run the database on your computer, and its tests | Arbaz | 2026-12-24 |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Branches, pull requests, issues | abdul | 2026-12-22 |
@@ -61,18 +63,20 @@ Open issues only.
 - [#37](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/37) Test day: two real orders per shop (M7)
 - [#38](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/38) Launch the pilot and start the edge-case log (M8)
 - [#97](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/97) Pay button that opens the customer's UPI app with the amount filled in (no milestone)
-- [#103](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/103) Riders: one Ezyo account, and the shop pays the rider (no milestone)
 - [#104](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/104) UPI payments inside Ezyo, confirmed automatically (no milestone)
 - [#107](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/107) Prepaid orders: the customer uploads a payment screenshot, the shop confirms it (no milestone)
+- [#110](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/110) GST on orders and tax invoices (no milestone)
 
 **Arbaz** (@arbaztrunkq)
 
 - [#86](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/86) Research and plan delivery partners (M6)
-- [#105](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/105) Riders: shops book a delivery partner in the app (no milestone, for after the launch)
+- [#114](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/114) Borzo delivery: approve the complete order, payment and rider flow; implementation and rollout (no milestone)
 
 **Abdus Samad** (@samad-012)
 
-- [#95](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/95) Ready-made item lists for each kind of shop, starting with meat, then grocery (no milestone, for the next launch)
+- [#95](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/95) Catalogue portal: shop categories and ready-made items, starting with meat (no milestone)
+- [#108](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/108) Item fields set by the admin, optional or mandatory, starting with GST (no milestone)
+- [#109](https://github.com/AbdulMuqtadir916/ezyo-mvp/issues/109) Grocery list: choose a source and import about 25,000 items (no milestone)
 
 ## Decisions
 
@@ -100,6 +104,8 @@ Open issues only.
 | [ADR-021](docs/decisions/ADR-021-look-around-without-signing-in.md) | Look around without signing in; log in to order | Accepted |
 | [ADR-022](docs/decisions/ADR-022-google-maps.md) | Google Maps for the map, the search and the address | Accepted |
 | [ADR-026](docs/decisions/ADR-026-pay-to-a-phone-number.md) | Pay the shop by phone number, UPI ID or QR code | Accepted |
+| [ADR-028](docs/decisions/ADR-028-shops-start-from-ezyo-lists.md) | Shops start from Ezyo's ready-made lists | Accepted |
+| [ADR-029](docs/decisions/ADR-029-item-fields-in-rows.md) | Item fields are data, and their values are rows | Proposed |
 
 
 ## Environment variables

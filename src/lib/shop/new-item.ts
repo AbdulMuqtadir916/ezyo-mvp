@@ -95,7 +95,7 @@ export type NewItem =
 export type Problems = Record<string, string>;
 
 /** Amounts are whole thousandths here, so 0.1 + 0.2 stays exact. */
-function toThousandths(text: string): number | null {
+export function toThousandths(text: string): number | null {
   const match = /^(\d{1,4})(?:\.(\d{1,3}))?$/.exec(text.trim());
   if (!match) return null;
   return (
@@ -212,7 +212,7 @@ export function weightChoices({
   max,
   step,
   weightUnit,
-}: Draft): string | null {
+}: Pick<Draft, "min" | "max" | "step" | "weightUnit">): string | null {
   const [from, to, by] = [min, max, step].map(toThousandths);
   if (!from || !to || !by || to < from) return null;
   const steps = Math.floor((to - from) / by);

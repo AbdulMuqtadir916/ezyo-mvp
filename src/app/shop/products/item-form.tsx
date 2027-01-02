@@ -41,6 +41,8 @@ type ItemFormProps = {
   start?: { draft: Draft; photos: Photo[] };
   /** For an item that exists already. Its stock has its own switches in the list. */
   editing?: boolean;
+  /** For an item from Ezyo's list, which may not have a photo yet. */
+  photoIsOptional?: boolean;
   /** Saves the item and leaves the form. It throws what the seller should read. */
   onSave: (item: NewItem, photos: Photo[]) => Promise<void>;
 };
@@ -53,6 +55,7 @@ export function ItemForm({
   notHere,
   start,
   editing = false,
+  photoIsOptional = false,
   onSave,
 }: ItemFormProps) {
   const [draft, setDraft] = useState(start?.draft ?? emptyDraft);
@@ -73,7 +76,10 @@ export function ItemForm({
       ? false
       : draft.isCategory;
   const photosInUse = photos.slice(0, isCategory ? 1 : MAX_PHOTOS);
-  const checked = checkDraft({ ...draft, isCategory }, photosInUse.length);
+  const checked = checkDraft(
+    { ...draft, isCategory },
+    photoIsOptional ? 1 : photosInUse.length,
+  );
   // Stay quiet until the first try. After that, messages go as soon as they are fixed.
   const problems = (failedChecks > 0 && checked.problems) || {};
   // A list made in this form comes with sizeLists too, once the page loads them again.

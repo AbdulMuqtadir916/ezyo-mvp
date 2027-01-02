@@ -5,6 +5,7 @@ import { deleteUnusedPhotos } from "./photos";
 const server = {
   items: [] as { image_urls: string[] }[],
   sizes: [] as { image_url: string }[],
+  categories: [] as { image_url: string }[],
   down: false,
   deleted: [] as string[],
 };
@@ -19,8 +20,13 @@ const supabase = createClient("http://supabase.test", "key", {
       }
       if (server.down)
         return Response.json({ message: "Down" }, { status: 500 });
+      const table = pathname.split("/").at(-1);
       return Response.json(
-        pathname.endsWith("/size_variant") ? server.sizes : server.items,
+        table === "size_variant"
+          ? server.sizes
+          : table === "shop_category"
+            ? server.categories
+            : server.items,
       );
     },
   },
@@ -28,13 +34,23 @@ const supabase = createClient("http://supabase.test", "key", {
 vi.mock("@/lib/supabase/client", () => ({ getSupabase: () => supabase }));
 
 beforeEach(() => {
-  Object.assign(server, { items: [], sizes: [], down: false, deleted: [] });
+  Object.assign(server, {
+    items: [],
+    sizes: [],
+    categories: [],
+    down: false,
+    deleted: [],
+  });
 });
 
-it("deletes only the photos that no item and no size uses", async () => {
+it("deletes only the photos that nothing uses", async () => {
   server.items = [{ image_urls: ["shop/copy.jpg", "shop/other.jpg"] }];
   server.sizes = [{ image_url: "shop/size.jpg" }];
-  await deleteUnusedPhotos(["shop/copy.jpg", "shop/size.jpg", "shop/old.jpg"]);
+  server.categories = [{ image_url: "ezyo/bakery.jpg" }];
+  await deleteUnusedPhotos([
+    ...["shop/copy.jpg", "shop/size.jpg", "ezyo/bakery.jpg"],
+    "shop/old.jpg",
+  ]);
   expect(server.deleted).toEqual(["shop/old.jpg"]);
 });
 

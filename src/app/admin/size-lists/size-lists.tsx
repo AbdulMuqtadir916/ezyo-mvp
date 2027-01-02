@@ -120,18 +120,15 @@ function SizeListSheet({
         problems.name || problems.sizes
           ? undefined
           : async () => {
-              await savePreset(
-                {
-                  id: list.id,
-                  name,
-                  values: sizes,
-                  // A category that was deleted since then falls out.
-                  linked_shop_category_ids: categories
-                    .map(({ id }) => id)
-                    .filter((id) => linked.includes(id)),
-                },
-                list.values,
-              );
+              await savePreset({
+                id: list.id,
+                name,
+                values: sizes,
+                // A category that was deleted since then falls out.
+                linked_shop_category_ids: categories
+                  .map(({ id }) => id)
+                  .filter((id) => linked.includes(id)),
+              });
               showToast("Saved");
               onSaved();
             }

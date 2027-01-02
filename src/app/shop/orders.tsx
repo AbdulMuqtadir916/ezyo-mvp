@@ -21,6 +21,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { dayInIndia } from "@/lib/dates";
 import { formatPaise } from "@/lib/money";
+import { SELLER_LINKS } from "@/lib/shop/ezyo-list";
 import type { MyShop } from "@/lib/shop/my-shop";
 import { useOrderChanges } from "@/lib/shop/order-changes";
 import {
@@ -44,6 +45,7 @@ import { useNow } from "@/lib/use-now";
 import { cn } from "@/lib/utils";
 import { MainPage } from "./main-page";
 import { OrderDetails } from "./order-details";
+import { FillCards } from "./products/fill-cards";
 import { LoadFailed, LoadingRows } from "./shop-gate";
 import { ShopNav } from "./shop-nav";
 
@@ -135,6 +137,14 @@ export function Orders({ shop }: { shop: MyShop }) {
         {subscription.data === undefined ? null : (
           <SubscriptionNotice subscription={subscription.data} />
         )}
+        {shop.can("catalogue.edit") ? (
+          <FillCards
+            shopId={shop.id}
+            links={SELLER_LINKS}
+            onlyWhenEmpty
+            className="flex flex-col gap-3"
+          />
+        ) : null}
         {shop.hasAlerts && !hasSound ? (
           <p className="text-body-sm text-fg-secondary">
             Tap the screen once to hear a sound when an order comes in.

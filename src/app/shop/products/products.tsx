@@ -8,11 +8,13 @@ import {
   FolderX,
   Package,
   Plus,
+  Tag,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { Breadcrumb } from "@/components/breadcrumb";
 import { CARD_LINK } from "@/components/card";
 import { EmptyState } from "@/components/empty-state";
 import { WidePage } from "@/components/list-page";
@@ -25,9 +27,9 @@ import {
   loadItems,
   pathTo,
   priceLine,
-  type Category,
   type Item,
 } from "@/lib/shop/catalogue";
+import { loadFilling, SELLER_LINKS } from "@/lib/shop/ezyo-list";
 import { saveOrder } from "@/lib/shop/manage";
 import type { MyShop } from "@/lib/shop/my-shop";
 import { photoUrl } from "@/lib/shop/photos";
@@ -35,6 +37,7 @@ import { useLoad } from "@/lib/use-load";
 import { cn } from "@/lib/utils";
 import { LoadFailed, LoadingRows, ShopGate } from "../shop-gate";
 import { ShopNav } from "../shop-nav";
+import { FillCards, ListCard } from "./fill-cards";
 import { ItemSheet } from "./item-sheet";
 import { addItemHref, levelHref } from "./links";
 import { ReorderLevel } from "./reorder-list";
@@ -64,10 +67,17 @@ function Level({ shop, parentId }: { shop: MyShop; parentId: string | null }) {
       loadCategories(shop.id),
       loadItems(shop.id, parentId),
     ]);
-    return { categories, path: pathTo(categories, parentId), items };
+    // Only an empty shop needs to know what waits. The page also works without it.
+    const filling =
+      items.length === 0 && !parentId && shop.can("catalogue.edit")
+        ? await loadFilling(shop.id).catch(() => undefined)
+        : undefined;
+    return { categories, path: pathTo(categories, parentId), items, filling };
   });
   const items = level.data?.items;
   const canEdit = shop.can("catalogue.edit");
+  const filling = level.data?.filling;
+  const waiting = filling?.waiting ?? 0;
 
   // After adding or editing an item, the address ends in its id. Scroll to it once.
   useEffect(() => {
@@ -135,7 +145,11 @@ function Level({ shop, parentId }: { shop: MyShop; parentId: string | null }) {
         ) : (
           <>
             <div className="flex items-start justify-between gap-3 px-4 pt-1">
-              <Breadcrumb path={level.data.path} />
+              <Breadcrumb
+                top="Products"
+                path={level.data.path}
+                href={levelHref}
+              />
               {canEdit && level.data.items.length > 1 ? (
                 <Button
                   variant="tertiary"
@@ -148,7 +162,35 @@ function Level({ shop, parentId }: { shop: MyShop; parentId: string | null }) {
                 </Button>
               ) : null}
             </div>
-            {level.data.items.length === 0 ? (
+            {waiting > 0 ? (
+              filling?.canChoose ? (
+                <div className="px-4 pt-3">
+                  <ListCard isEmpty={false} href={SELLER_LINKS.choose} />
+                </div>
+              ) : null
+            ) : canEdit && !parentId ? (
+              <FillCards
+                shopId={shop.id}
+                links={SELLER_LINKS}
+                className="flex flex-col gap-3 px-4 pt-3 empty:hidden"
+              />
+            ) : null}
+            {waiting > 0 ? (
+              <EmptyState
+                icon={Tag}
+                title={
+                  waiting === 1
+                    ? "Your item needs a price first"
+                    : `Your ${waiting} items need a price first`
+                }
+                subtitle="They show up here, and customers can see them, once they have one."
+                action={
+                  <Button asChild>
+                    <Link href={SELLER_LINKS.prices}>Fill in the prices</Link>
+                  </Button>
+                }
+              />
+            ) : level.data.items.length === 0 ? (
               <EmptyState
                 icon={Package}
                 title="Nothing here yet"
@@ -194,28 +236,6 @@ function Level({ shop, parentId }: { shop: MyShop; parentId: string | null }) {
         />
       ) : null}
     </>
-  );
-}
-
-/** The way back up, for a level inside a category. */
-function Breadcrumb({ path }: { path: Category[] }) {
-  if (path.length === 0) return null;
-  const above = [{ id: null, name: "Products" }, ...path.slice(0, -1)];
-
-  return (
-    <nav aria-label="Breadcrumb" className="min-w-0">
-      <ol className="flex flex-wrap items-center text-label-md">
-        {above.map(({ id, name }) => (
-          <li key={id} className="flex items-center text-fg-secondary">
-            <Link href={levelHref(id)} className="flex h-11 items-center">
-              {name}
-            </Link>
-            <ChevronRight aria-hidden className="mx-1 size-4 shrink-0" />
-          </li>
-        ))}
-        <li aria-current="page">{path.at(-1)?.name}</li>
-      </ol>
-    </nav>
   );
 }
 
