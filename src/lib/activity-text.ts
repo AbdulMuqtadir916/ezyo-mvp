@@ -1,4 +1,5 @@
 import type { ActivityType, Change, Entry, Names, Row } from "@/lib/activity";
+import { FIELD_TYPES } from "@/lib/admin/item-fields";
 import { formatDate } from "@/lib/dates";
 import { formatPaise } from "@/lib/money";
 import {
@@ -172,6 +173,22 @@ const FIELDS: Record<string, Record<string, Field>> = {
       show: (value) => String((value as string[]).length),
     },
   },
+  item_field: {
+    name: text("Name"),
+    field_type: oneOf("Type", FIELD_TYPES),
+    choices: text("Choices"),
+    retired_choices: text("No longer offered"),
+    help_text: text("Help"),
+    for_all_shops: flag("For all shops", "for all shops", "not for all shops"),
+    show_to_customers: flag(
+      "Shown to customers",
+      "shown to customers",
+      "not shown to customers",
+    ),
+    archived_at: time("Archived"),
+    sort_order: text("Place in the list"),
+  },
+  item_field_category: { shop_category_id: named("Kind of shop") },
   staff_member: {
     role_preset: oneOf(
       "Role",
@@ -261,6 +278,7 @@ const SKIPPED = new Set([
   "shop_id",
   "node_id",
   "product_node_id",
+  "field_id",
   "order_id",
   "customer_id",
   "size_variant_id",
@@ -365,6 +383,8 @@ function titleOf(change: Change, names: Names): string {
       return names[productOf(change) ?? ""] ?? "Product";
     case "size_variant":
       return `${names[productOf(change) ?? ""] ?? "Product"}, ${row.label}`;
+    case "item_field_category":
+      return names[String(row.field_id)] ?? "Something deleted";
     case "staff_member":
       return names[String(row.user_id)] ?? "Someone";
     case "subscription":
@@ -532,7 +552,39 @@ function aboutOrder({ order_id, changes }: Entry): Deed {
     : [`changed ${order}`];
 }
 
+function aboutFields(changes: Change[], names: Names): Deed {
+  const fields = changes.filter(({ entity }) => entity === "item_field");
+  const [field] = fields;
+  const title = listed(
+    (field ? fields : changes).map((one) => titleOf(one, names)),
+  );
+  if (field && field.action !== "update") {
+    return [`${VERBS[field.action]} the item field ${title}`];
+  }
+  if (fields.length > 0 && changes.every((c) => changesOnly(c, "sort_order"))) {
+    return ["changed the order of the item fields"];
+  }
+  if (field && changesOnly(field, "archived_at")) {
+    const what = rowOf(field).archived_at ? "archived" : "restored";
+    return [`${what} the item field ${title}`];
+  }
+  const kinds = changes.filter(({ entity }) => entity !== "item_field");
+  return [
+    `changed the item field ${title}`,
+    [
+      ...(field ? allInWords(field, names) : []),
+      ...kinds.map((one) => {
+        const kind = names[String(rowOf(one).shop_category_id)] ?? "a category";
+        return one.action === "insert" ? `now for ${kind}` : `not for ${kind}`;
+      }),
+    ],
+  ];
+}
+
 function aboutProducts({ changes }: Entry, names: Names): Deed {
+  if (changes.some(({ entity }) => entity.startsWith("item_field"))) {
+    return aboutFields(changes, names);
+  }
   const nodes = changes.filter(({ entity }) => NODES.has(entity));
   const ids = [...new Set(changes.map(productOf).filter((id) => id !== null))];
   const [change] = changes;

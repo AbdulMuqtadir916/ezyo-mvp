@@ -12,7 +12,7 @@ Source: studio step 1, the two specs in `docs/source/`.
 6. Onboarding: Super Admin creates shop, category, map pin and owner phone → owner logs in with OTP → sets hours, radius, fees, payment, staff → builds catalogue → shop live once catalogue in and subscription active.
 
 ## Admin, support and back-office needs
-Super Admin screens for shops and owners, shop categories, admin size templates, timeout settings and subscription confirmation; Super Admin dashboard (shops with subscription status, payments to confirm, today's orders, orders waiting over 5 minutes); full activity log for all shops; owner dashboard (today and week orders, completed value with deliveries and pickups, average accept time, cancellations and rejections with reasons); owner activity log for their shop.
+Super Admin screens for shops and owners, shop categories, item fields, admin size templates, timeout settings and subscription confirmation; Super Admin dashboard (shops with subscription status, payments to confirm, today's orders, orders waiting over 5 minutes); full activity log for all shops; owner dashboard (today and week orders, completed value with deliveries and pickups, average accept time, cancellations and rejections with reasons); owner activity log for their shop.
 
 ## Functional requirements
 | ID | Story | Priority | Acceptance criteria |
